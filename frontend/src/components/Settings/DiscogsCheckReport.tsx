@@ -3,9 +3,10 @@ import axios from 'axios';
 import { ExternalLink } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { applyDiscogsSelection, getDiscogsReport, startDiscogsCheck, stopDiscogsApply } from '../../api/discogsSync';
+import { refreshItemFromDiscogs } from '../../api/collection';
 import { useCollectionData } from '../../hooks/collection/useCollectionData';
 import { toastService } from '../../utils/toast';
-import type { DiscogsApplySelection, DiscogsReportFlag, DiscogsSyncReport } from '../../types/discogsAccount.types';
+import type { DiscogsApplySelection, DiscogsReportFlag, DiscogsReportUpdated, DiscogsSyncReport } from '../../types/discogsAccount.types';
 import DiscogsApplyStatus from './DiscogsApplyStatus';
 import { useDiscogsPending } from '../../context/DiscogsPendingContext';
 
@@ -24,9 +25,11 @@ interface RowProps {
     /** The row can't be ticked yet; `detail` says why. */
     disabled?: boolean;
     onToggle?: () => void;
+    /** A button at the end of the row. */
+    action?: React.ReactNode;
 }
 
-const Row: React.FC<RowProps> = ({ artist, title, detail, discogsId, checked, disabled, onToggle }) => {
+const Row: React.FC<RowProps> = ({ artist, title, detail, discogsId, checked, disabled, onToggle, action }) => {
     const { t } = useTranslation();
     return (
         <li className="py-1 text-sm flex items-center gap-2">
@@ -56,6 +59,7 @@ const Row: React.FC<RowProps> = ({ artist, title, detail, discogsId, checked, di
                     <ExternalLink size={13} />
                 </a>
             )}
+            {action && <span className="ml-auto shrink-0 pl-2">{action}</span>}
         </li>
     );
 };
@@ -64,6 +68,15 @@ const FLAG_TEXT: Record<DiscogsReportFlag['kind'], string> = {
     possibleMove: 'discogsCheck.flagPossibleMove',
     possibleDuplicate: 'discogsCheck.flagPossibleDuplicate',
     sharedRelease: 'discogsCheck.flagSharedRelease'
+};
+
+const UPDATED_FIELD_TEXT: Record<DiscogsReportUpdated['fields'][number], string> = {
+    title: 'discogsCheck.fieldTitle',
+    artist: 'discogsCheck.fieldArtist',
+    year: 'discogsCheck.fieldYear',
+    genres: 'discogsCheck.fieldGenres',
+    styles: 'discogsCheck.fieldStyles',
+    labels: 'discogsCheck.fieldLabels'
 };
 
 /** A flagged record: what it may be, with both releases to look at. Information only. */
@@ -102,9 +115,11 @@ interface SectionProps {
     selected?: number;
     onSelectAll?: () => void;
     onSelectNone?: () => void;
+    /** Rows past the cap have buttons, so they must be reachable too. */
+    revealable?: boolean;
 }
 
-const Section: React.FC<SectionProps> = ({ title, hint, count, children, selected, onSelectAll, onSelectNone }) => {
+const Section: React.FC<SectionProps> = ({ title, hint, count, children, selected, onSelectAll, onSelectNone, revealable }) => {
     const { t } = useTranslation();
     const [showAll, setShowAll] = useState(false);
     if (count === 0) return null;
@@ -130,7 +145,7 @@ const Section: React.FC<SectionProps> = ({ title, hint, count, children, selecte
                 {count > MAX_ROWS && !showAll && (
                     <p className="text-xs text-base-content/50 mt-2">
                         {t(tickable ? 'discogsApply.moreHidden' : 'discogsCheck.moreRows', { count: count - MAX_ROWS })}
-                        {tickable && (
+                        {(tickable || revealable) && (
                             <button type="button" className="btn btn-ghost btn-xs ml-1" onClick={() => setShowAll(true)}>
                                 {t('discogsApply.showAll')}
                             </button>
@@ -176,6 +191,8 @@ const DiscogsCheckReport: React.FC = () => {
     const [isStarting, setIsStarting] = useState(false);
     const [ticks, setTicksState] = useState<Ticks>({ result: null, untickedNew: new Set(), tickedOptIn: new Set(), tickedMerged: new Set() });
     const [confirm, setConfirm] = useState<Confirm>(null);
+    // One refresh at a time: each one calls Discogs.
+    const [refreshingId, setRefreshingId] = useState<string | null>(null);
     const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const wasApplying = useRef(false);
     const wasChecking = useRef(false);
@@ -269,7 +286,25 @@ const DiscogsCheckReport: React.FC = () => {
         }
     };
 
+    /** Same as "Refresh from Discogs" on the record's page; the server then drops the row from the report. */
+    const refreshRecord = async ({ item, locallyModified }: DiscogsReportUpdated) => {
+        if (locallyModified && !window.confirm(t('album.confirmDiscardLocalEdits'))) return;
+        setRefreshingId(item.itemId);
+        try {
+            await refreshItemFromDiscogs(item.itemId);
+            toastService.success(t('album.refreshed'));
+            void refreshCollection({ silent: true });
+            await load();
+        } catch (error) {
+            console.error('Failed to refresh from Discogs:', error);
+            toastService.error(t('album.failedRefresh'));
+        } finally {
+            setRefreshingId(null);
+        }
+    };
+
     const completed = report?.status === 'completed' ? report : null;
+    const updated = completed?.updated ?? [];
 
     // "Apply all" adds every new record, ticked or not, except the opt-in ones, and relinks nothing: merges are opt-in.
     const selectionOf = (all: boolean): DiscogsApplySelection => ({
@@ -352,7 +387,7 @@ const DiscogsCheckReport: React.FC = () => {
                             </button>
                         </div>
                     )}
-                    {completed.counts.newOnDiscogs + completed.counts.merged + completed.counts.onlyInMusivault === 0 && (
+                    {completed.counts.newOnDiscogs + completed.counts.merged + completed.counts.onlyInMusivault + updated.length === 0 && (
                         <p className="text-sm text-success">{t('discogsCheck.inSync')}</p>
                     )}
 
@@ -427,6 +462,40 @@ const DiscogsCheckReport: React.FC = () => {
                                 discogsId={m.release.releaseId}
                                 checked={selectedMerged.has(m.item.itemId)}
                                 onToggle={() => setTicks({ tickedMerged: toggle(current.tickedMerged, m.item.itemId) })}
+                            />
+                        ))}
+                    </Section>
+                    <Section
+                        title={t('discogsCheck.updatedTitle')}
+                        hint={t('discogsCheck.updatedHint')}
+                        count={updated.length}
+                        revealable
+                    >
+                        {updated.map(u => (
+                            <Row
+                                key={u.item.itemId}
+                                artist={u.item.artist}
+                                title={u.item.title}
+                                detail={[
+                                    u.item.format,
+                                    t('discogsCheck.updatedFields', {
+                                        fields: u.fields.map(field => t(UPDATED_FIELD_TEXT[field])).join(', ')
+                                    }),
+                                    u.locallyModified && t('discogsCheck.updatedLocalEdits')
+                                ].filter(Boolean).join(' · ')}
+                                discogsId={u.item.discogsId}
+                                action={
+                                    <button
+                                        type="button"
+                                        className="btn btn-outline btn-xs"
+                                        disabled={busy || refreshingId !== null}
+                                        onClick={() => void refreshRecord(u)}
+                                        aria-label={`${t('discogsCheck.refresh')}: ${u.item.artist} — ${u.item.title}`}
+                                    >
+                                        {refreshingId === u.item.itemId && <span className="loading loading-spinner loading-xs"></span>}
+                                        {t('discogsCheck.refresh')}
+                                    </button>
+                                }
                             />
                         ))}
                     </Section>

@@ -268,6 +268,9 @@ export interface DiscogsCollectionRelease {
         year: number;
         thumb?: string;
         artists?: { name: string }[];
+        genres?: string[];
+        styles?: string[];
+        labels?: { name: string; catno: string }[];
         formats?: { name: string; descriptions?: string[] }[];
     };
 }

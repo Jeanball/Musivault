@@ -10,6 +10,7 @@ import { csvImportService, upsertAlbumFromDiscogs } from '../services/import.ser
 import { csvExportService } from '../services/export.service';
 import { getMarketplaceStats, mapReleaseToAlbumUpdate } from '../services/discogs.service';
 import { buildPriceCache, getPriceTTLHours, isPriceStale } from '../utils/price.utils';
+import { dropUpdatedRelease } from '../services/discogsSync.service';
 import { getUserStyles } from '../services/collection.service';
 import { discogsRequest, stripArtistSuffixes } from '../utils/discogs.utils';
 import type { DiscogsReleaseResponse } from '../types/discogs.types';
@@ -821,6 +822,7 @@ const REFRESHABLE_ALBUM_FIELDS = ['title', 'artist', 'year', 'cover_image', 'thu
  * added date, price, and the format itself. A tracklist or labels the release no longer lists are kept.
  * Replies with the updated item and `changed`, the names of the fields that differed (empty = up to date).
  * The album is shared with every user who owns that release, so they see the update too.
+ * The release also leaves the "updated on Discogs" list of the user's last Discogs check.
  */
 export async function refreshItemFromDiscogs(req: Request, res: Response) {
   try {
@@ -877,6 +879,7 @@ export async function refreshItemFromDiscogs(req: Request, res: Response) {
 
     if (changed.length > 0) await album.save();
     if (formatChanged || overridesCleared) await item.save();
+    await dropUpdatedRelease(req.user._id, album.discogsId);
 
     const updatedItem = await CollectionItem.findById(itemId).populate('album');
     res.status(200).json({

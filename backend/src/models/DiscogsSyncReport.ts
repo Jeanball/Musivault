@@ -53,6 +53,19 @@ export interface IDiscogsReportFlag {
     other?: IDiscogsReportItem;
 }
 
+/** The album fields the check compares with the Discogs collection list, in the order they are reported. */
+export const DISCOGS_UPDATED_FIELDS = ['title', 'artist', 'year', 'genres', 'styles', 'labels'] as const;
+
+export type DiscogsUpdatedField = typeof DISCOGS_UPDATED_FIELDS[number];
+
+/** A matched record whose release details on Discogs differ from the album saved in Musivault. */
+export interface IDiscogsReportUpdated {
+    item: IDiscogsReportItem;
+    fields: DiscogsUpdatedField[];
+    /** The user edited this record's album data, which refreshing it discards. */
+    locallyModified: boolean;
+}
+
 /** A record the last apply could not add or relink. */
 export interface IDiscogsApplyFailure {
     kind: 'add' | 'relink';
@@ -112,6 +125,8 @@ export interface IDiscogsSyncReport extends Document {
     onlyInMusivault: IDiscogsReportItem[];
     /** Absent on reports saved before flags existed. */
     flags?: IDiscogsReportFlag[];
+    /** Absent on reports saved before this was compared. */
+    updated?: IDiscogsReportUpdated[];
     /** Absent until the user applies something. */
     apply?: IDiscogsApply;
 }
@@ -149,6 +164,12 @@ const flagSchema = new Schema<IDiscogsReportFlag>({
     item: { type: itemSchema, required: true },
     release: { type: releaseSchema, required: true },
     other: { type: itemSchema }
+}, { _id: false });
+
+const updatedSchema = new Schema<IDiscogsReportUpdated>({
+    item: { type: itemSchema, required: true },
+    fields: { type: [{ type: String, enum: DISCOGS_UPDATED_FIELDS }], default: [] },
+    locallyModified: { type: Boolean, default: false }
 }, { _id: false });
 
 const applyFailureSchema = new Schema<IDiscogsApplyFailure>({
@@ -203,6 +224,7 @@ const discogsSyncReportSchema = new Schema<IDiscogsSyncReport>({
     merged: { type: [mergedSchema], default: [] },
     onlyInMusivault: { type: [itemSchema], default: [] },
     flags: { type: [flagSchema], default: [] },
+    updated: { type: [updatedSchema], default: [] },
     apply: { type: applySchema }
 });
 
