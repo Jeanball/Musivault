@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getVersion } from '../../api/system';
 import type { VersionInfo } from '../../types/system.types';
+import { commitLabel, isStableBuild } from '../../utils/buildInfo';
 
 const AboutSettings: React.FC = () => {
     const { t, i18n } = useTranslation();
@@ -17,6 +18,8 @@ const AboutSettings: React.FC = () => {
     if (!versionInfo) {
         return null;
     }
+
+    const commitDate = versionInfo.commitDate ? new Date(versionInfo.commitDate) : null;
 
     return (
         <div className="card bg-base-200 shadow-card">
@@ -33,7 +36,7 @@ const AboutSettings: React.FC = () => {
                         <div className="stat-title">{t('settings.version')}</div>
                         <div className="stat-value text-primary text-2xl">
                             v{versionInfo.version}
-                            {versionInfo.channel && !['latest', 'stable', ''].includes(versionInfo.channel) && (
+                            {versionInfo.channel && !isStableBuild(versionInfo) && (
                                 <span className="text-warning text-base ml-2">({versionInfo.channel})</span>
                             )}
                         </div>
@@ -47,22 +50,24 @@ const AboutSettings: React.FC = () => {
                     </div>
 
                     <div className="stat">
-                        <div className="stat-title">{t('settings.buildDate')}</div>
+                        <div className="stat-title">{t('settings.commitDate')}</div>
                         <div className="stat-value text-sm">
-                            {new Date(versionInfo.buildDate).toLocaleDateString(i18n.language, {
-                                year: 'numeric',
-                                month: 'long',
-                                day: 'numeric'
-                            })}
+                            {commitDate
+                                ? commitDate.toLocaleDateString(i18n.language, {
+                                    year: 'numeric',
+                                    month: 'long',
+                                    day: 'numeric'
+                                })
+                                : t('settings.unknownValue')}
                         </div>
-                        <div className="stat-desc">
-                            {new Date(versionInfo.buildDate).toLocaleTimeString(i18n.language)}
-                        </div>
+                        {commitDate && (
+                            <div className="stat-desc">{commitDate.toLocaleTimeString(i18n.language)}</div>
+                        )}
                     </div>
 
                     <div className="stat">
                         <div className="stat-title">{t('settings.commit')}</div>
-                        <div className="stat-value text-sm font-mono">{versionInfo.commitSha.substring(0, 7)}</div>
+                        <div className="stat-value text-sm font-mono">{commitLabel(versionInfo) ?? t('settings.unknownValue')}</div>
                         <div className="stat-desc">{t('settings.gitSha')}</div>
                     </div>
                 </div>
