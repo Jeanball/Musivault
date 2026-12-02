@@ -53,7 +53,76 @@ describe('compareCollections', () => {
             flags: [],
             newOnDiscogs: [],
             merged: [],
-            onlyInMusivault: []
+            onlyInMusivault: [],
+            updated: []
+        });
+    });
+
+    describe('updated on Discogs', () => {
+        /** An entry and an item that agree on every compared field. */
+        const listed = (info: Partial<DiscogsCollectionRelease['basic_information']> = {}) => {
+            const release = entry(1);
+            Object.assign(release.basic_information, {
+                genres: ['Rock'],
+                styles: ['Grunge', 'Alternative Rock'],
+                labels: [{ name: 'Sub Pop', catno: 'SP 34' }]
+            }, info);
+            return release;
+        };
+        const stored = (overrides: Partial<ComparableItem> = {}) => item({
+            discogsId: 1,
+            artist: 'Artist 1',
+            title: 'Title 1',
+            album: { genres: ['Rock'], styles: ['Alternative Rock', 'Grunge'], labels: [{ name: 'Sub Pop', catno: 'SP 34' }] },
+            ...overrides
+        });
+        const fieldsOf = (release: DiscogsCollectionRelease, record = stored()) =>
+            compareCollections([release], [record]).updated.flatMap(u => u.fields);
+
+        it('reports nothing when the details agree, whatever the list order', () => {
+            expect(fieldsOf(listed())).toEqual([]);
+        });
+
+        it.each([
+            ['title', { title: 'Title 1 (Remastered)' }],
+            ['artist', { artists: [{ name: 'Artist One' }] }],
+            ['year', { year: 1991 }],
+            ['genres', { genres: ['Rock', 'Pop'] }],
+            ['styles', { styles: ['Grunge'] }],
+            ['labels', { labels: [{ name: 'Sub Pop', catno: 'SP34' }] }]
+        ])('reports a changed %s', (field, change) => {
+            expect(fieldsOf(listed(change))).toEqual([field]);
+        });
+
+        it('ignores differences in case only', () => {
+            const release = listed({
+                title: 'TITLE 1', artists: [{ name: 'ARtist 1' }], genres: ['rock'], labels: [{ name: 'SUB POP', catno: 'sp 34' }]
+            });
+            expect(fieldsOf(release)).toEqual([]);
+        });
+
+        it('ignores what Discogs leaves empty', () => {
+            expect(fieldsOf(listed({ title: '', artists: [], year: 0, genres: [], styles: [], labels: [] }))).toEqual([]);
+        });
+
+        it('ignores the "(2)" of a Discogs artist name and "none" as a catalog number', () => {
+            const release = listed({ artists: [{ name: 'Artist 1 (2)' }], labels: [{ name: 'Sub Pop', catno: 'none' }] });
+            const record = stored();
+            record.album = { ...record.album, labels: [{ name: 'Sub Pop', catno: '' }] };
+            expect(fieldsOf(release, record)).toEqual([]);
+        });
+
+        it('says when the record has local edits, and keeps internal data out of the row', () => {
+            const record = stored({ locallyModified: true, instanceId: 11 });
+            const [row] = compareCollections([listed({ year: 1991 })], [record]).updated;
+            expect(row.locallyModified).toBe(true);
+            expect(row.item).not.toHaveProperty('album');
+            expect(row.item).not.toHaveProperty('locallyModified');
+            expect(row.item).not.toHaveProperty('instanceId');
+        });
+
+        it('leaves out items that are not matched by release id', () => {
+            expect(compareCollections([listed({ year: 1991 })], [stored({ discogsId: 2 })]).updated).toEqual([]);
         });
     });
 

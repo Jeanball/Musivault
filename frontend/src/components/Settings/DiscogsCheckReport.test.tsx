@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import DiscogsCheckReport from './DiscogsCheckReport';
 import { applyDiscogsSelection, getDiscogsReport, startDiscogsCheck, stopDiscogsApply } from '../../api/discogsSync';
+import { refreshItemFromDiscogs } from '../../api/collection';
 import { toastService } from '../../utils/toast';
 import type { DiscogsApply, DiscogsSyncReport } from '../../types/discogsAccount.types';
 
@@ -18,6 +19,7 @@ vi.mock('../../api/discogsSync', () => ({
     applyDiscogsSelection: vi.fn(),
     stopDiscogsApply: vi.fn()
 }));
+vi.mock('../../api/collection', () => ({ refreshItemFromDiscogs: vi.fn() }));
 vi.mock('../../hooks/collection/useCollectionData', () => ({
     useCollectionData: () => ({ refreshCollection })
 }));
@@ -791,5 +793,68 @@ describe('DiscogsCheckReport', () => {
 
             await waitFor(() => expect(toastService.error).toHaveBeenCalledWith('discogsApply.startFailed'));
         });
+    });
+});
+
+describe('DiscogsCheckReport: updated on Discogs', () => {
+    const row = (locallyModified = false) => ({
+        item: { itemId: 'i1', artist: 'Warzone', title: 'Old School', discogsId: 9 },
+        fields: ['artist' as const, 'labels' as const],
+        locallyModified
+    });
+    const button = () => screen.findByRole('button', { name: 'discogsCheck.refresh: Warzone — Old School' });
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+    });
+
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    it('lists the record instead of saying everything is in sync', async () => {
+        vi.mocked(getDiscogsReport).mockResolvedValue(report({ updated: [row()] }));
+
+        render(<DiscogsCheckReport />);
+
+        expect(await screen.findByText('discogsCheck.updatedTitle')).toBeInTheDocument();
+        expect(screen.getByText(/discogsCheck.updatedFields:.*fieldArtist, discogsCheck.fieldLabels/)).toBeInTheDocument();
+        expect(screen.queryByText('discogsCheck.inSync')).not.toBeInTheDocument();
+    });
+
+    it('refreshes the record and re-reads the report and the collection', async () => {
+        vi.mocked(getDiscogsReport).mockResolvedValueOnce(report({ updated: [row()] })).mockResolvedValue(report());
+        vi.mocked(refreshItemFromDiscogs).mockResolvedValue({ item: {} as never, changed: ['artist'] });
+
+        render(<DiscogsCheckReport />);
+        fireEvent.click(await button());
+
+        await waitFor(() => expect(screen.queryByText('discogsCheck.updatedTitle')).not.toBeInTheDocument());
+        expect(refreshItemFromDiscogs).toHaveBeenCalledWith('i1');
+        expect(refreshCollection).toHaveBeenCalledWith({ silent: true });
+        expect(toastService.success).toHaveBeenCalledWith('album.refreshed');
+    });
+
+    it('keeps local edits when the user declines to discard them', async () => {
+        vi.mocked(getDiscogsReport).mockResolvedValue(report({ updated: [row(true)] }));
+        const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+
+        render(<DiscogsCheckReport />);
+        fireEvent.click(await button());
+
+        expect(confirm).toHaveBeenCalledWith('album.confirmDiscardLocalEdits');
+        expect(refreshItemFromDiscogs).not.toHaveBeenCalled();
+    });
+
+    it('keeps the row and says so when the refresh fails', async () => {
+        vi.mocked(getDiscogsReport).mockResolvedValue(report({ updated: [row()] }));
+        vi.mocked(refreshItemFromDiscogs).mockRejectedValue(new Error('429'));
+        vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+        render(<DiscogsCheckReport />);
+        fireEvent.click(await button());
+
+        await waitFor(() => expect(toastService.error).toHaveBeenCalledWith('album.failedRefresh'));
+        expect(await button()).toBeEnabled();
     });
 });

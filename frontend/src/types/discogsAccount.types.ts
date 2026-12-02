@@ -48,6 +48,14 @@ export interface DiscogsReportFlag {
     other?: DiscogsReportItem;
 }
 
+/** A matched record whose release details changed on Discogs; see the backend's `IDiscogsReportUpdated`. */
+export interface DiscogsReportUpdated {
+    item: DiscogsReportItem;
+    fields: ('title' | 'artist' | 'year' | 'genres' | 'styles' | 'labels')[];
+    /** Refreshing discards the user's local edits of this record. */
+    locallyModified: boolean;
+}
+
 export interface DiscogsApplyFailure {
     kind: 'add' | 'relink';
     artist: string;
@@ -105,6 +113,8 @@ export interface DiscogsSyncReport {
     onlyInMusivault: DiscogsReportItem[];
     /** Absent on reports saved before flags existed. */
     flags?: DiscogsReportFlag[];
+    /** Absent on reports saved before this was compared. */
+    updated?: DiscogsReportUpdated[];
     apply?: DiscogsApply;
 }
 

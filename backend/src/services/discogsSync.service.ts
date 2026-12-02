@@ -6,11 +6,15 @@ import DiscogsSyncReport, {
     IDiscogsReportItem,
     IDiscogsReportMerged,
     IDiscogsReportRelease,
-    IDiscogsSyncReport
+    IDiscogsReportUpdated,
+    IDiscogsSyncReport,
+    DiscogsUpdatedField
 } from '../models/DiscogsSyncReport';
 import User, { IUser } from '../models/User';
+import type { ILabel } from '../models/Album';
 import { logger } from '../config/logger.config';
 import { DiscogsCollectionPage, DiscogsCollectionRelease } from '../types/discogs.types';
+import { hasAlbumOverrides } from '../utils/albumOverrides.utils';
 import { decryptSecret } from '../utils/crypto.utils';
 import { discogsRequest, normalizeString, parseDiscogsCondition, stripArtistSuffixes, withRateLimitRetry } from '../utils/discogs.utils';
 
@@ -32,6 +36,10 @@ export class DiscogsCheckError extends Error {
 export interface ComparableItem extends IDiscogsReportItem {
     addedAt: Date;
     instanceId?: number;
+    /** The rest of the shared album's compared data; without it the item is never reported as updated. */
+    album?: { genres?: string[]; styles?: string[]; labels?: Pick<ILabel, 'name' | 'catno'>[] };
+    /** The user has local edits of the album data. */
+    locallyModified?: boolean;
 }
 
 export interface InstanceLink {
@@ -50,6 +58,8 @@ export interface ComparisonResult {
     newOnDiscogs: IDiscogsReportRelease[];
     merged: IDiscogsReportMerged[];
     onlyInMusivault: IDiscogsReportItem[];
+    /** Items matched by release id whose release details changed on Discogs. */
+    updated: IDiscogsReportUpdated[];
 }
 
 function releaseOf(entry: DiscogsCollectionRelease): IDiscogsReportRelease {
@@ -84,7 +94,46 @@ function yearFits(item: ComparableItem, entry: DiscogsCollectionRelease): boolea
     return !(itemYear && releaseYear && itemYear !== releaseYear);
 }
 
-const reportItem = ({ addedAt: _addedAt, instanceId: _instanceId, ...item }: ComparableItem): IDiscogsReportItem => item;
+const reportItem = ({
+    addedAt: _addedAt, instanceId: _instanceId, album: _album, locallyModified: _locallyModified, ...item
+}: ComparableItem): IDiscogsReportItem => item;
+
+/**
+ * Text as the update comparison sees it. Case is ignored because the collection list and the release can
+ * spell the same name differently ("Warzone" and "WarZone"), which no refresh would settle.
+ */
+const fold = (text: string) => text.toLowerCase();
+
+const asSet = (values: string[]) => JSON.stringify([...new Set(values.map(fold))].sort());
+
+/** Labels as comparable text. Discogs writes "none" for a missing catalog number. */
+const labelKeys = (labels: Pick<ILabel, 'name' | 'catno'>[]) => labels.map(label => {
+    const catno = (label.catno ?? '').trim();
+    return `${(label.name ?? '').trim()}|${catno.toLowerCase() === 'none' ? '' : catno}`;
+});
+
+/**
+ * The album fields that differ between an item's shared album and its entry in the Discogs collection
+ * list, ignoring case and list order. A field Discogs leaves empty never counts: that is more likely incomplete data than a removal.
+ * The list has no tracklist, and covers can't be compared with the local copies, so neither is checked. Pure.
+ */
+function changedFields(item: ComparableItem, entry: DiscogsCollectionRelease): DiscogsUpdatedField[] {
+    const { album } = item;
+    if (!album) return [];
+    const info = entry.basic_information;
+    const listDiffers = (mine: string[] | undefined, theirs: string[] | undefined) =>
+        !!theirs?.length && asSet(mine ?? []) !== asSet(theirs);
+    const artist = stripArtistSuffixes((info.artists ?? []).map(a => a.name).join(', '));
+    const differs: Record<DiscogsUpdatedField, boolean> = {
+        title: !!info.title && fold(info.title) !== fold(item.title),
+        artist: !!artist && fold(artist) !== fold(item.artist),
+        year: !!info.year && String(info.year) !== String(item.year ?? ''),
+        genres: listDiffers(album.genres, info.genres),
+        styles: listDiffers(album.styles, info.styles),
+        labels: listDiffers(labelKeys(album.labels ?? []), labelKeys(info.labels ?? []))
+    };
+    return (Object.keys(differs) as DiscogsUpdatedField[]).filter(field => differs[field]);
+}
 
 /**
  * Relate the items left "only in Musivault" to what they might be, for the user to judge (see
@@ -158,6 +207,8 @@ function findFlags(
  *   link would later move the wrong record.
  * - `flags`: leftovers related to a release or another item, for the user to look at (see `findFlags`).
  *   Flagged rows stay in `onlyInMusivault` and `newOnDiscogs`.
+ * - `updated`: items matched by release id whose release details differ (see `changedFields`). Items
+ *   matched any other way are left out: relinking replaces their album anyway.
  * - `newOnDiscogs`: releases in Discogs that no item has and that no merge explains.
  * - `onlyInMusivault`: items left over, including manually added albums with no Discogs id.
  *
@@ -184,8 +235,7 @@ export function compareCollections(discogs: DiscogsCollectionRelease[], items: C
         const entry = comparable.instanceId !== undefined ? byInstance.get(comparable.instanceId) : undefined;
         // `itemReleaseIds` also rules out an entry that is still on the item's own release.
         if (entry && !itemReleaseIds.has(entry.id) && !paired.has(entry.id)) {
-            const { addedAt: _addedAt, instanceId: _instanceId, ...item } = comparable;
-            merged.push({ item, release: releaseOf(entry), match: 'instance' });
+            merged.push({ item: reportItem(comparable), release: releaseOf(entry), match: 'instance' });
             paired.add(entry.id);
         } else {
             unmoved.push(comparable);
@@ -197,6 +247,7 @@ export function compareCollections(discogs: DiscogsCollectionRelease[], items: C
     const matchedItems: ComparisonResult['matchedItems'] = [];
     const unmatched: ComparableItem[] = [];
     const ownedReleaseIds = new Set<number>();
+    const updated: IDiscogsReportUpdated[] = [];
 
     for (const item of unmoved) {
         const entry = item.discogsId !== undefined ? earliestByRelease.get(item.discogsId) : undefined;
@@ -207,6 +258,10 @@ export function compareCollections(discogs: DiscogsCollectionRelease[], items: C
         matched++;
         ownedReleaseIds.add(entry.id);
         matchedItems.push({ itemId: item.itemId, release: releaseOf(entry) });
+        const fields = changedFields(item, entry);
+        if (fields.length > 0) {
+            updated.push({ item: reportItem(item), fields, locallyModified: !!item.locallyModified });
+        }
         if (Math.abs(item.addedAt.getTime() - new Date(entry.date_added).getTime()) > DATE_TOLERANCE_MS) {
             dateDiffers++;
         }
@@ -224,7 +279,7 @@ export function compareCollections(discogs: DiscogsCollectionRelease[], items: C
 
     const onlyInMusivault: IDiscogsReportItem[] = [];
     for (const comparable of unmatched) {
-        const { addedAt: _addedAt, instanceId: _instanceId, ...item } = comparable;
+        const item = reportItem(comparable);
         const options = candidates.get(pairKey(item.artist, item.title)) ?? [];
         const index = options.findIndex(entry => formatFits(comparable, entry) && yearFits(comparable, entry));
         if (index === -1) {
@@ -261,7 +316,8 @@ export function compareCollections(discogs: DiscogsCollectionRelease[], items: C
         flags,
         newOnDiscogs: stillNew,
         merged,
-        onlyInMusivault
+        onlyInMusivault,
+        updated
     };
 }
 
@@ -304,7 +360,9 @@ function fetchPage(username: string, token: string, page: number): Promise<Disco
 /** The user's items as the comparison reads them. Items whose album is gone are left out. */
 export async function loadItems(userId: mongoose.Types.ObjectId): Promise<ComparableItem[]> {
     const items = await CollectionItem.find({ user: userId })
-        .populate<{ album: { discogsId?: number; title: string; artist: string; year: string } }>('album', 'discogsId title artist year')
+        .populate<{ album: { discogsId?: number; title: string; artist: string; year: string } & NonNullable<ComparableItem['album']> }>(
+            'album', 'discogsId title artist year genres styles labels'
+        )
         .lean();
     return items
         .filter(item => item.album)
@@ -316,7 +374,9 @@ export async function loadItems(userId: mongoose.Types.ObjectId): Promise<Compar
             format: item.format?.name,
             discogsId: item.album.discogsId,
             addedAt: item.addedAt,
-            instanceId: item.discogsInstanceId ?? undefined
+            instanceId: item.discogsInstanceId ?? undefined,
+            album: { genres: item.album.genres, styles: item.album.styles, labels: item.album.labels },
+            locallyModified: hasAlbumOverrides(item.albumOverrides)
         }));
 }
 
@@ -381,7 +441,8 @@ export async function saveResult(
             newOnDiscogs: result.newOnDiscogs,
             merged: result.merged,
             onlyInMusivault: result.onlyInMusivault,
-            flags: result.flags
+            flags: result.flags,
+            updated: result.updated
         }
     });
 }
@@ -479,7 +540,8 @@ async function beginCheck(userId: mongoose.Types.ObjectId): Promise<{ report: ID
                 newOnDiscogs: [],
                 merged: [],
                 onlyInMusivault: [],
-                flags: []
+                flags: [],
+                updated: []
             },
             $unset: { errorCode: '', finishedAt: '', apply: '' }
         },
@@ -561,6 +623,14 @@ export async function getPendingSummary(user: IUser): Promise<PendingSummary | n
         merged: report.counts.merged,
         flagged: report.flags?.length ?? 0
     };
+}
+
+/**
+ * Take a release off the "updated on Discogs" list of the user's report, after its album was refreshed.
+ * The album is shared by the user's items on that release, so all their rows go.
+ */
+export async function dropUpdatedRelease(userId: mongoose.Types.ObjectId, discogsId: number): Promise<void> {
+    await DiscogsSyncReport.updateOne({ user: userId }, { $pull: { updated: { 'item.discogsId': discogsId } } });
 }
 
 /** The user's latest check, or null if they never ran one. */
