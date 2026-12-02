@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - Keep a " - " in the master title on the versions page instead of cutting it at the first one
+- Split search result titles at the first " - " so an album title containing one is no longer shown as part of the artist
 - Show "Unknown" for a missing commit or date instead of the time the backend started, give pull request and manual image builds a commit date, and drop the channel badge when the image tag is pinned to a release such as `1.16.2`
 - Validate and protect the admin user routes: creating a user no longer always makes an administrator and checks the username, email and a 6-character password; editing checks the same and refuses a username or email another user has; you cannot delete your own account, and the last administrator cannot be demoted; reading a user no longer returns the password hash or the encrypted Discogs token
 - Lint the backend with ESLint, with `npm run lint` and a lint step in the CI workflow. `no-explicit-any` is reported as a warning for now (45 existing uses)
