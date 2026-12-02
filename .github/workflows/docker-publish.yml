@@ -85,6 +85,11 @@ jobs:
         id: version
         run: echo "version=$(cat VERSION)" >> $GITHUB_OUTPUT
 
+      # From the checkout, not the event: pull request and manual runs have no head_commit.
+      - name: Read commit date
+        id: commit
+        run: echo "date=$(git log -1 --format=%cI)" >> $GITHUB_OUTPUT
+
       - name: Determine version type
         id: version_type
         run: |
@@ -142,7 +147,7 @@ jobs:
           build-args: |
             VERSION=${{ steps.version.outputs.version }}
             COMMIT_SHA=${{ github.sha }}
-            BUILD_DATE=${{ github.event.head_commit.timestamp }}
+            BUILD_DATE=${{ steps.commit.outputs.date }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
           platforms: ${{ inputs.platforms || 'linux/amd64' }}

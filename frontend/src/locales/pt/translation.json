@@ -146,7 +146,8 @@
         "currentRelease": "Release Atual",
         "environment": "Ambiente",
         "runningMode": "Modo de Execução",
-        "buildDate": "Data de Build",
+        "commitDate": "Data do commit",
+        "unknownValue": "Desconhecido",
         "commit": "Commit",
         "gitSha": "Git SHA",
         "madeWith": "Feito com por"

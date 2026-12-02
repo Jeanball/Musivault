@@ -7,7 +7,7 @@ import path from 'path';
 
 // Config
 import { connectDB } from "./config/database.config"
-import { VERSION, NODE_ENV, COMMIT_SHA, IMAGE_TAG } from "./config/version.config"
+import { VERSION, NODE_ENV, IMAGE_TAG, getBuildInfo } from "./config/version.config"
 import { logger } from "./config/logger.config"
 import { allowsLocalNetworkOrigins, getCorsOrigins, isLocalNetworkOrigin } from "./config/cors.config"
 import { ensureUploadDirs } from "./config/uploads.config"
@@ -44,7 +44,10 @@ const app = express()
 
 // Identity first: this is what you look for when opening a container's logs.
 logger.info(`Musivault API v${VERSION} (channel: ${IMAGE_TAG})`);
-logger.info(`env=${NODE_ENV} commit=${COMMIT_SHA.substring(0, 7)} node=${process.version}`);
+void getBuildInfo().then(({ commitSha, dirty }) => {
+    const commit = commitSha ? `${commitSha.substring(0, 7)}${dirty ? '+changes' : ''}` : 'unknown';
+    logger.info(`env=${NODE_ENV} commit=${commit} node=${process.version}`);
+});
 
 // Trust proxy setting for Docker environments (behind Nginx)
 const trustProxy = process.env.NODE_ENV === 'production' || process.env.TRUST_PROXY === 'true';

@@ -1,30 +1,25 @@
 import { useState, useEffect } from 'react';
 import { getVersion } from '../../api/system';
+import { buildLabel } from '../../utils/buildInfo';
+import type { VersionInfo } from '../../types/system.types';
 
 const Footer = () => {
-    const [version, setVersion] = useState<string>('');
-    const [channel, setChannel] = useState<string>('');
+    const [info, setInfo] = useState<VersionInfo | null>(null);
 
     useEffect(() => {
         getVersion()
-            .then(info => {
-                setVersion(info.version);
-                setChannel(info.channel || '');
-            })
-            .catch(() => setVersion(''));
+            .then(setInfo)
+            .catch(() => setInfo(null));
     }, []);
 
-    // Only show channel badge for non-stable releases
-    const showChannelBadge = channel && !['latest', 'stable', ''].includes(channel);
+    const build = info && buildLabel(info);
 
     return (
         <footer className="footer footer-horizontal px-4 py-2 bg-neutral text-neutral-content flex flex-row justify-between items-center">
             <p className="text-xs inline-flex items-center flex-wrap gap-1">
                 <span>© {new Date().getFullYear()} Jeanball</span>
-                {version && <span className="opacity-60">v{version}</span>}
-                {showChannelBadge && (
-                    <span className="opacity-60">({channel})</span>
-                )}
+                {info?.version && <span className="opacity-60">v{info.version}</span>}
+                {build && <span className="opacity-60">({build})</span>}
             </p>
             <div className="flex gap-2">
                 <a href="https://musivault.dev" target="_blank" rel="noopener noreferrer" className="btn btn-ghost btn-xs">
