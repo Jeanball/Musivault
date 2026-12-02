@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { logger } from './logger.config';
+import { createBuildInfoReader } from '../utils/buildInfo';
 
 // Read version from environment variable (Docker) or VERSION file (development)
 const getVersion = (): string => {
@@ -27,7 +28,6 @@ const getVersion = (): string => {
 };
 
 export const VERSION = getVersion();
-export const BUILD_DATE = process.env.BUILD_DATE || new Date().toISOString();
-export const COMMIT_SHA = process.env.COMMIT_SHA || 'dev';
+export const getBuildInfo = createBuildInfoReader();
 export const NODE_ENV = process.env.NODE_ENV || 'development';
 export const IMAGE_TAG = process.env.IMAGE_TAG || 'dev'; // Release channel: nightly, beta, latest, or dev
