@@ -117,9 +117,11 @@ interface SectionProps {
     onSelectNone?: () => void;
     /** Rows past the cap have buttons, so they must be reachable too. */
     revealable?: boolean;
+    /** A button for the whole section, shown under the hint. */
+    action?: React.ReactNode;
 }
 
-const Section: React.FC<SectionProps> = ({ title, hint, count, children, selected, onSelectAll, onSelectNone, revealable }) => {
+const Section: React.FC<SectionProps> = ({ title, hint, count, children, selected, onSelectAll, onSelectNone, revealable, action }) => {
     const { t } = useTranslation();
     const [showAll, setShowAll] = useState(false);
     if (count === 0) return null;
@@ -132,6 +134,7 @@ const Section: React.FC<SectionProps> = ({ title, hint, count, children, selecte
             </summary>
             <div className="collapse-content">
                 <p className="text-xs text-base-content/60 mb-2">{hint}</p>
+                {action && <div className="mb-2">{action}</div>}
                 {onSelectAll && onSelectNone && (
                     <div className="flex items-center gap-2 mb-2 text-xs">
                         <span>{t('discogsApply.selected', { selected, count })}</span>
@@ -163,6 +166,8 @@ type Confirm = 'all' | 'selected' | 'dates' | null;
 const SECONDS_PER_RECORD = 5;
 /** From this many records to add, the user is told it will take a while before it starts. */
 const LARGE_APPLY = 100;
+/** Pause between two records in "Refresh all", to stay under Discogs' rate limit (a refresh is a call plus a cover download). */
+const REFRESH_ALL_GAP_MS = 1100;
 
 /**
  * What the user changed from the default ticks, for the result identified by `result` (its finish time).
@@ -193,6 +198,8 @@ const DiscogsCheckReport: React.FC = () => {
     const [confirm, setConfirm] = useState<Confirm>(null);
     // One refresh at a time: each one calls Discogs.
     const [refreshingId, setRefreshingId] = useState<string | null>(null);
+    // Set while "Refresh all" works through the list.
+    const [refreshAllProgress, setRefreshAllProgress] = useState<{ done: number; total: number } | null>(null);
     const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const wasApplying = useRef(false);
     const wasChecking = useRef(false);
@@ -300,6 +307,37 @@ const DiscogsCheckReport: React.FC = () => {
             toastService.error(t('album.failedRefresh'));
         } finally {
             setRefreshingId(null);
+        }
+    };
+
+    /**
+     * Refresh every listed record, one at a time (each calls Discogs, so they are spaced out), then reload the report once.
+     * Records with local edits are refreshed only if the user agrees once up front. A failure stops the run: it is most
+     * likely Discogs' rate limit, and the records left stay in the report to try again.
+     */
+    const refreshAll = async (rows: DiscogsReportUpdated[]) => {
+        const withEdits = rows.filter(row => row.locallyModified).length;
+        const includeEdited = withEdits > 0 && window.confirm(t('discogsCheck.refreshAllLocalEdits', { count: withEdits }));
+        const queue = rows.filter(row => includeEdited || !row.locallyModified);
+        let done = 0;
+        setRefreshAllProgress({ done, total: queue.length });
+        try {
+            for (const row of queue) {
+                if (done > 0) await new Promise(resolve => setTimeout(resolve, REFRESH_ALL_GAP_MS));
+                setRefreshingId(row.item.itemId);
+                await refreshItemFromDiscogs(row.item.itemId);
+                done += 1;
+                setRefreshAllProgress({ done, total: queue.length });
+            }
+            toastService.success(t('discogsCheck.refreshAllDone', { count: done }));
+        } catch (error) {
+            console.error('Failed to refresh from Discogs:', error);
+            toastService.error(t('discogsCheck.refreshAllStopped', { done, total: queue.length }));
+        } finally {
+            setRefreshingId(null);
+            setRefreshAllProgress(null);
+            void refreshCollection({ silent: true });
+            await load();
         }
     };
 
@@ -470,6 +508,19 @@ const DiscogsCheckReport: React.FC = () => {
                         hint={t('discogsCheck.updatedHint')}
                         count={updated.length}
                         revealable
+                        action={
+                            <button
+                                type="button"
+                                className="btn btn-outline btn-sm"
+                                disabled={busy || refreshingId !== null}
+                                onClick={() => void refreshAll(updated)}
+                            >
+                                {refreshAllProgress && <span className="loading loading-spinner loading-xs"></span>}
+                                {refreshAllProgress
+                                    ? t('discogsCheck.refreshAllProgress', refreshAllProgress)
+                                    : t('discogsCheck.refreshAll', { count: updated.length })}
+                            </button>
+                        }
                     >
                         {updated.map(u => (
                             <Row
