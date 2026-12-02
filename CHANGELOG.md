@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Show the artist under the title on the master versions page
 - Add a "Refresh all" button to the "Updated on Discogs" list of the Discogs check, which refreshes the listed records one after another and stops if Discogs stops answering
 - List records whose title, artist, year, genres, styles or labels changed on Discogs in the Discogs check, with a "Refresh" button for each; covers and tracklists are not compared
 - Show the commit and its date in the footer of development, nightly and other pre-release builds, for example `v1.16.2 (dev · 0e338c2 · 2026-11-28)`; in local development they come from Git, update on reload without a backend restart, and uncommitted changes are marked `+changes`

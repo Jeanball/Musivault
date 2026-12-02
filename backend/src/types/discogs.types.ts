@@ -88,6 +88,7 @@ export interface DiscogsReleaseResponse {
 
 export interface DiscogsMasterDetailsResponse {
     title: string;
+    artists?: { name: string }[];
     main_release?: number;
     images?: { uri: string }[];
     filter_facets?: { id: string; values: { value: string; count: number }[] }[];
@@ -187,6 +188,8 @@ export interface CleanedReleaseDetails {
 
 export interface CleanedMasterVersions {
     masterTitle: string;
+    /** The master's artists joined with ", ", without Discogs' "(n)" suffixes; empty when Discogs lists none. */
+    masterArtist: string;
     coverImage: string;
     main_release?: number;
     formatCounts: { [key: string]: number };

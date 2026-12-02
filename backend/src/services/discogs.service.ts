@@ -390,7 +390,7 @@ async function fetchAllVersions(masterId: string): Promise<DiscogsVersion[]> {
 /**
  * Get master versions with format filtering and counts.
  * `masterTitle` is the master's title as Discogs has it: /masters/:id titles carry no artist prefix and may
- * contain " - " themselves, so they must not be split.
+ * contain " - " themselves, so they must not be split. The artist comes separately, as `masterArtist`.
  */
 export async function getMasterVersions(masterId: string): Promise<CleanedMasterVersions> {
     const auth = getAuthParams();
@@ -431,6 +431,7 @@ export async function getMasterVersions(masterId: string): Promise<CleanedMaster
 
     return {
         masterTitle: detailsResponse.data.title,
+        masterArtist: stripArtistSuffixes((detailsResponse.data.artists ?? []).map(a => a.name).join(', ')),
         coverImage: detailsResponse.data.images?.[0]?.uri || '',
         main_release: detailsResponse.data.main_release,
         formatCounts,

@@ -23,11 +23,31 @@ describe('getMasterVersions', () => {
         get.mockImplementation(async (url: string) =>
             url.endsWith('/versions')
                 ? { data: { versions: [], pagination: { pages: 1 } } }
-                : { data: { title: "12 Inch L.P. Hardcore Circa '96 - '97", images: [] } }
+                : { data: { title: "12 Inch L.P. Hardcore Circa '96 - '97", artists: [{ name: 'Kill Your Idols' }], images: [] } }
         );
 
         const result = await getMasterVersions('9001');
 
         expect(result.masterTitle).toBe("12 Inch L.P. Hardcore Circa '96 - '97");
+    });
+
+    it('returns the master artists apart from the title, without the "(n)" suffix', async () => {
+        get.mockImplementation(async (url: string) =>
+            url.endsWith('/versions')
+                ? { data: { versions: [], pagination: { pages: 1 } } }
+                : { data: { title: 'Split', artists: [{ name: 'Bane (2)' }, { name: 'Grade' }], images: [] } }
+        );
+
+        expect((await getMasterVersions('9002')).masterArtist).toBe('Bane, Grade');
+    });
+
+    it('returns an empty artist when Discogs lists none', async () => {
+        get.mockImplementation(async (url: string) =>
+            url.endsWith('/versions')
+                ? { data: { versions: [], pagination: { pages: 1 } } }
+                : { data: { title: 'Untitled', images: [] } }
+        );
+
+        expect((await getMasterVersions('9003')).masterArtist).toBe('');
     });
 });
