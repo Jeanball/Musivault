@@ -3,7 +3,11 @@ import { loginUser, signupUser } from './auth.controller';
 import User from '../models/User';
 import { audit } from '../services/audit.service';
 import { isSignupEnabled } from '../config/auth.config';
+import bcrypt from 'bcryptjs';
 
+vi.mock('bcryptjs', async importOriginal => ({
+    default: { ...(await importOriginal<typeof import('bcryptjs')>()).default, compare: vi.fn().mockResolvedValue(false) },
+}));
 vi.mock('../config/logger.config', () => ({ logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() } }));
 vi.mock('../config/auth.config', () => ({ isSignupEnabled: vi.fn(() => true) }));
 vi.mock('../config/oidc.config', () => ({ isOIDCEnabled: vi.fn(() => false) }));
@@ -72,6 +76,29 @@ describe('login auditing', () => {
         expect(res.status).toHaveBeenCalledWith(400);
         expect(audit).not.toHaveBeenCalled();
     });
+
+    it('rejects a non-string password with 400 instead of letting it reach bcrypt (black-box F)', async () => {
+        const res = await login({ identifier: 'sam', password: { $ne: null } });
+
+        expect(res.status).toHaveBeenCalledWith(400);
+        expect(User.findOne).not.toHaveBeenCalled();
+    });
+
+    it('rejects a non-string identifier with 400 instead of letting it reach the query (black-box F)', async () => {
+        const res = await login({ identifier: { $gt: '' }, password: 'x' });
+
+        expect(res.status).toHaveBeenCalledWith(400);
+        expect(User.findOne).not.toHaveBeenCalled();
+    });
+
+    it('still runs a bcrypt compare for an unknown identifier, so the response takes the same shape of work either way (black-box D)', async () => {
+        vi.mocked(User.findOne).mockResolvedValue(null as never);
+
+        const res = await login({ identifier: 'nobody', password: 'x' });
+
+        expect(res.status).toHaveBeenCalledWith(401);
+        expect(bcrypt.compare).toHaveBeenCalledWith('x', expect.stringMatching(/^\$2[aby]\$/));
+    });
 });
 
 describe('signup auditing', () => {
@@ -106,5 +133,20 @@ describe('signup auditing', () => {
         await signup({ username: 'alex', email: 'sam@example.com', password: 'secret1' });
 
         expect(audit).toHaveBeenCalledWith(expect.anything(), { action: 'signup', outcome: 'failure', reason: 'user_exists' });
+    });
+
+    it('also checks the username, not just the email, for a conflict (black-box C)', async () => {
+        await signup({ username: 'sam', email: 'new@example.com', password: 'secret1' });
+
+        expect(User.findOne).toHaveBeenCalledWith({ $or: [{ email: 'new@example.com' }, { username: 'sam' }] });
+    });
+
+    it('never echoes the password hash back in the response (black-box A)', async () => {
+        const res = await signup({ username: 'alex', email: 'alex@example.com', password: 'secret1' });
+
+        expect(res.status).toHaveBeenCalledWith(201);
+        const body = vi.mocked(res.json).mock.calls[0][0];
+        expect(body.newUser).not.toHaveProperty('password');
+        expect(JSON.stringify(body)).not.toContain('secret1');
     });
 });
