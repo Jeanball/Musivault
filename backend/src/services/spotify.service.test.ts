@@ -5,11 +5,6 @@ vi.mock('axios');
 vi.mock('../config/logger.config', () => ({
     logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
-vi.mock('../utils/cover.utils', () => ({
-    downloadCoverToLocal: vi.fn(async () => '/uploads/covers/spotify.jpg'),
-}));
-
-import { downloadCoverToLocal } from '../utils/cover.utils';
 import {
     InvalidSpotifyUrlError,
     MissingSpotifyCredentialsError,
@@ -72,7 +67,7 @@ describe('spotify.service', () => {
         expect(formatSpotifyDuration(61_000)).toBe('1:01');
     });
 
-    it('imports metadata, every track page and the localized cover', async () => {
+    it("imports metadata, every track page and Spotify's own cover URL, not yet downloaded", async () => {
         vi.mocked(axios.post).mockResolvedValue({
             data: { access_token: 'token', expires_in: 3600 },
         } as never);
@@ -98,7 +93,7 @@ describe('spotify.service', () => {
             title: 'Blue Train',
             artist: 'John Coltrane',
             year: '1957',
-            coverImage: '/uploads/covers/spotify.jpg',
+            coverImage: 'https://i.scdn.co/image/large',
             spotifyId: ALBUM_ID,
             externalUrl: ALBUM_URL,
         });
@@ -108,7 +103,6 @@ describe('spotify.service', () => {
         ]);
         expect(axios.post).toHaveBeenCalledTimes(1);
         expect(axios.get).toHaveBeenCalledTimes(2);
-        expect(downloadCoverToLocal).toHaveBeenCalledWith('https://i.scdn.co/image/large', 'Spotify cover');
     });
 
     it('reports missing credentials before calling Spotify', async () => {

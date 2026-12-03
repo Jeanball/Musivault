@@ -9,7 +9,6 @@
 
 import axios from 'axios';
 import { logger } from '../config/logger.config';
-import { downloadCoverToLocal } from '../utils/cover.utils';
 
 const TOKEN_URL = 'https://accounts.spotify.com/api/token';
 const API_BASE = 'https://api.spotify.com/v1';
@@ -224,7 +223,12 @@ export function normalizeSpotifyAlbum(
   };
 }
 
-/** Fetch and normalize an album from a pasted Spotify URL or URI. */
+/**
+ * Fetch and normalize an album from a pasted Spotify URL or URI. The cover is left as
+ * Spotify's own CDN URL, not downloaded here: this preview runs before the user decides
+ * to save anything, and the add-manual-album endpoint downloads it at that point instead
+ * (see `resolveNewManualCover`), so a preview nobody saves never leaves a file behind.
+ */
 export async function importSpotifyAlbum(input: string): Promise<SpotifyAlbumImport> {
   const spotifyId = parseSpotifyAlbumId(input);
   const token = await getAccessToken();
@@ -233,7 +237,6 @@ export async function importSpotifyAlbum(input: string): Promise<SpotifyAlbumImp
   const remoteCover = [...(album.images || [])].sort(
     (a, b) => (b.width || 0) - (a.width || 0)
   )[0]?.url;
-  const coverImage = remoteCover ? await downloadCoverToLocal(remoteCover, 'Spotify cover') : '';
 
-  return normalizeSpotifyAlbum(album, spotifyId, input, coverImage);
+  return normalizeSpotifyAlbum(album, spotifyId, input, remoteCover || '');
 }

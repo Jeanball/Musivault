@@ -1,11 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { addManualAlbum, updateManualAlbum } from './collection.controller';
 import { validateCustomFieldValues } from './customFields.controller';
+import { downloadCoverToLocal } from '../utils/cover.utils';
 import Album from '../models/Album';
 import CollectionItem from '../models/CollectionItem';
 
 vi.mock('../config/logger.config', () => ({
     logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
+}));
+
+vi.mock('../utils/cover.utils', () => ({
+    downloadCoverToLocal: vi.fn(async () => '/uploads/covers/spotify-localized.jpg'),
 }));
 
 vi.mock('../models/Album', () => ({
@@ -94,7 +99,7 @@ describe('manual album custom fields', () => {
         expect(res.status).toHaveBeenCalledWith(201);
     });
 
-    it('stores a cover localized by the Spotify importer', async () => {
+    it('downloads the Spotify-prefilled cover at save time instead of trusting an already-local path', async () => {
         vi.mocked(validateCustomFieldValues).mockResolvedValue({ valid: true, sanitized: {} });
 
         const res = response();
@@ -103,16 +108,39 @@ describe('manual album custom fields', () => {
                 title: 'Blue Train',
                 artist: 'John Coltrane',
                 format: 'Vinyl',
-                coverImage: '/uploads/covers/spotify.jpg',
+                coverImage: 'https://i.scdn.co/image/large',
             }),
             res as never
         );
 
+        expect(downloadCoverToLocal).toHaveBeenCalledWith('https://i.scdn.co/image/large', 'Spotify cover');
         expect(vi.mocked(Album)).toHaveBeenCalledWith(
             expect.objectContaining({
-                cover_image: '/uploads/covers/spotify.jpg',
-                thumb: '/uploads/covers/spotify.jpg',
+                cover_image: '/uploads/covers/spotify-localized.jpg',
+                thumb: '/uploads/covers/spotify-localized.jpg',
             })
+        );
+        expect(res.status).toHaveBeenCalledWith(201);
+    });
+
+    it('ignores an already-local cover path sent by the client (A-7): only its own upload or a Spotify CDN URL are trusted', async () => {
+        vi.mocked(validateCustomFieldValues).mockResolvedValue({ valid: true, sanitized: {} });
+
+        const res = response();
+        await addManualAlbum(
+            request({
+                title: 'Someone Else\'s Cover',
+                artist: 'Attacker',
+                format: 'Vinyl',
+                // A path to a cover file this request never produced (e.g. another user's).
+                coverImage: '/uploads/covers/victim-cover.jpg',
+            }),
+            res as never
+        );
+
+        expect(downloadCoverToLocal).not.toHaveBeenCalled();
+        expect(vi.mocked(Album)).toHaveBeenCalledWith(
+            expect.objectContaining({ cover_image: '', thumb: '' })
         );
         expect(res.status).toHaveBeenCalledWith(201);
     });
