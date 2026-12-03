@@ -36,7 +36,7 @@ export async function signupUser(req: Request, res: Response) {
             return;
         }
         const newUser = new User({ username, email, password, createdAt })
-        const token = generateToken(newUser.id);
+        const token = generateToken(newUser.id, newUser.tokenVersion);
         res.cookie('jwt', token, {
             httpOnly: true,
             secure: process.env.NODE_ENV === "production",
@@ -91,7 +91,7 @@ export async function loginUser(req: Request, res: Response) {
             return;
         }
 
-        const token = generateToken(user.id.toString());
+        const token = generateToken(user.id.toString(), user.tokenVersion);
 
         user.lastLogin = new Date();
         await user.save();
@@ -147,6 +147,11 @@ export async function userVerification(req: Request, res: Response) {
 
         const decoded = jwt.verify(token, process.env.JWT_SECRET) as JwtPayload;
         const user = await User.findById(decoded.id).select("-password");
+
+        if (user && (decoded.v ?? 0) !== user.tokenVersion) {
+            res.json({ status: false, message: "Session expired" });
+            return;
+        }
 
         if (user) {
             res.json({
