@@ -48,8 +48,10 @@ RUN npm ci --omit=dev && \
     npm cache clean --force && \
     rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx /root/.npm
 
-# Install su-exec, and tzdata so the TZ env var actually resolves
-RUN apk add --no-cache su-exec tzdata
+# Install su-exec, and tzdata so the TZ env var actually resolves. `apk upgrade` pulls in the OS
+# security fixes published since the base image was built (busybox, OpenSSL...). Package versions are
+# not pinned: Alpine removes old ones from its mirrors, so a pin would break the build.
+RUN apk upgrade --no-cache && apk add --no-cache su-exec tzdata
 
 
 # Copy built files from builder
@@ -59,10 +61,9 @@ COPY --from=builder /app/dist ./dist
 COPY docker-entrypoint.sh /app/docker-entrypoint.sh
 RUN chmod +x /app/docker-entrypoint.sh && \
     addgroup -g 1001 -S nodejs && \
-    adduser -S nodejs -u 1001
-
-# Create logs directory inside /app (will be owned by root, then fixed by entrypoint)
-RUN mkdir -p /app/logs/imports
+    adduser -S nodejs -u 1001 && \
+    mkdir -p /app/logs/imports
+# /app/logs is owned by root here, then fixed by the entrypoint
 
 # ENTRYPOINT will start as root to fix perms, then drop to user
 ENTRYPOINT ["/app/docker-entrypoint.sh"]

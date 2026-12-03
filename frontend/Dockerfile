@@ -34,6 +34,9 @@ LABEL version=$VERSION
 LABEL commit=$COMMIT_SHA
 LABEL build_date=$BUILD_DATE
 
+# Pull in the OS security fixes published since the base image was built
+RUN apk upgrade --no-cache
+
 # Copy nginx config template for runtime substitution
 COPY nginx.conf.template /etc/nginx/nginx.conf.template
 
