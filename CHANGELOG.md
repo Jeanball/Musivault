@@ -53,6 +53,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Update the backend, frontend and root dependencies with `npm audit fix` (lockfiles only, no version range changed): `npm audit` goes from 24 findings to none in the backend, from 23 to one moderate in the frontend (`i18next` needs a major bump) and from 5 to none at the root
 - Add tests that run the real Express, multer and express-rate-limit stack over HTTP: cover and CSV uploads (type, size, field name, memory against disk) and the login rate limit (the 101st attempt, shared by login and signup, never applied to `/verify` or `/config`)
 - Keep the Discogs key and secret out of the logs when a Discogs request fails: axios 1.21 puts the raw request, with the credentials in its URL, on the error, and the logger printed it. Axios errors are now logged as status, method, a URL with credentials redacted and a short response body
+- Store an uploaded cover under the extension for its validated image type, not the uploaded file's own name, so it is served back with the content type that was checked
+- Refuse to download a cover from a URL that resolves to a loopback, link-local or private address, and stop following redirects when fetching one
+- Look a new album up on Discogs before creating the shared record for it, instead of creating it straight from the add request, so one user's add can no longer set its title, tracklist or cover for everyone who later owns that release
+- Give a manually added album an owner: matching and editing one by title and artist is now scoped to the user who added it, instead of across every user with a same-titled manual album. A migration splits an existing manual album still shared this way, keeping the earliest owner on the original
+- Clear the local password when a local account is linked to an OIDC identity by email, so it can no longer be logged into with a password set before the link
 
 ---
 
