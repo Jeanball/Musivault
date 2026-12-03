@@ -1,5 +1,7 @@
 # Monthly, one grouped pull request for every ecosystem, against develop.
 # Dependabot reads this file from the default branch (main), so it starts working with the next release merge.
+# A 7-day cooldown on every entry: a release that was pulled or found malicious within its first week never reaches us.
+# Actions are pinned by commit hash (with the version in a trailing comment); Dependabot keeps both in step.
 version: 2
 
 multi-ecosystem-groups:
@@ -13,33 +15,45 @@ updates:
     target-branch: "develop"
     patterns: ["*"]
     multi-ecosystem-group: "dependencies"
+    cooldown:
+      default-days: 7
 
   - package-ecosystem: "npm"
     directory: "/frontend"
     target-branch: "develop"
     patterns: ["*"]
     multi-ecosystem-group: "dependencies"
+    cooldown:
+      default-days: 7
 
   - package-ecosystem: "npm"
     directory: "/backend"
     target-branch: "develop"
     patterns: ["*"]
     multi-ecosystem-group: "dependencies"
+    cooldown:
+      default-days: 7
 
   - package-ecosystem: "github-actions"
     directory: "/"
     target-branch: "develop"
     patterns: ["*"]
     multi-ecosystem-group: "dependencies"
+    cooldown:
+      default-days: 7
 
   - package-ecosystem: "docker"
     directory: "/frontend"
     target-branch: "develop"
     patterns: ["*"]
     multi-ecosystem-group: "dependencies"
+    cooldown:
+      default-days: 7
 
   - package-ecosystem: "docker"
     directory: "/backend"
     target-branch: "develop"
     patterns: ["*"]
     multi-ecosystem-group: "dependencies"
+    cooldown:
+      default-days: 7
