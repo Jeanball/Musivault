@@ -484,6 +484,13 @@ export async function addToCollection(req: Request, res: Response) {
 
     const { discogsId, title, artist, year, thumb, cover_image, format, genres, styles, tracklist, labels, mediaCondition, sleeveCondition } = req.body as AddToCollectionBody;
 
+    // discogsId goes straight into a Mongo query below; anything but a plain positive integer
+    // (e.g. a query operator object) must be rejected here, not passed through (A-17).
+    if (!Number.isInteger(discogsId) || discogsId <= 0) {
+      res.status(400).json({ message: 'discogsId must be a positive integer' });
+      return;
+    }
+
     // Find or create album
     let album = await Album.findOne({ discogsId });
     if (!album) {
