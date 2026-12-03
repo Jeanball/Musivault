@@ -5,7 +5,6 @@ import Album from '../models/Album';
 import CollectionItem from '../models/CollectionItem';
 import { fetchByReleaseId, getMarketplaceStats } from '../services/discogs.service';
 import { upsertAlbumFromDiscogs } from '../services/import.service';
-import { downloadCoverToLocal } from '../utils/cover.utils';
 
 vi.mock('../config/logger.config', () => ({
     logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
