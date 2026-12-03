@@ -8,7 +8,7 @@ import Album, { IAlbum, ITrack, ILabel } from '../models/Album';
 import CollectionItem, { ICollectionItem, IAlbumOverrides } from '../models/CollectionItem';
 import { csvImportService, upsertAlbumFromDiscogs } from '../services/import.service';
 import { csvExportService } from '../services/export.service';
-import { getMarketplaceStats, mapReleaseToAlbumUpdate } from '../services/discogs.service';
+import { fetchByReleaseId, getMarketplaceStats, mapReleaseToAlbumUpdate } from '../services/discogs.service';
 import { buildPriceCache, getPriceTTLHours, isPriceStale } from '../utils/price.utils';
 import { dropUpdatedRelease } from '../services/discogsSync.service';
 import { getUserStyles } from '../services/collection.service';
@@ -487,22 +487,30 @@ export async function addToCollection(req: Request, res: Response) {
     // Find or create album
     let album = await Album.findOne({ discogsId });
     if (!album) {
-      // Discogs only serves remote images; keep a local copy so the cover
-      // survives a changed URL and can go into the CSV backup.
-      const localCover = await downloadCoverToLocal(cover_image || thumb, 'Discogs cover');
-      album = new Album({
-        discogsId,
-        title,
-        artist: stripArtistSuffixes(artist),
-        year,
-        thumb: localCover || thumb,
-        cover_image: localCover || cover_image,
-        genres: genres || [],
-        styles: styles || [],
-        tracklist: tracklist || [],
-        labels: labels || []
-      });
-      await album.save();
+      // A new album's metadata comes from Discogs itself, not the request body: the body
+      // is only trusted for which release and format to add (A-2 — the shared Album record
+      // is otherwise first-writer-wins from whatever a client claims it to be).
+      const found = discogsId ? await fetchByReleaseId(discogsId) : null;
+      if (found) {
+        album = await upsertAlbumFromDiscogs(found);
+      } else {
+        // Discogs lookup failed (rate limit, network, unknown id); fall back to what the
+        // client sent rather than block the add, same as a missing cover never blocking it.
+        const localCover = await downloadCoverToLocal(cover_image || thumb, 'Discogs cover');
+        album = new Album({
+          discogsId,
+          title,
+          artist: stripArtistSuffixes(artist),
+          year,
+          thumb: localCover || thumb,
+          cover_image: localCover || cover_image,
+          genres: genres || [],
+          styles: styles || [],
+          tracklist: tracklist || [],
+          labels: labels || []
+        });
+        await album.save();
+      }
     } else if (album.cover_image && /^https?:\/\//i.test(album.cover_image)) {
       // Albums added before covers were copied locally still point at Discogs.
       // Copy them once, on the next add, instead of on every read.
@@ -1143,6 +1151,7 @@ export async function addManualAlbum(req: Request, res: Response) {
     // Create manual album
     const album = new Album({
       isManual: true,
+      user: req.user._id,
       title,
       artist,
       year: trimmedString(body.year),
@@ -1204,6 +1213,12 @@ export async function updateManualAlbum(req: Request, res: Response) {
     const album = item.album;
     if (!album || !album.isManual) {
       res.status(400).json({ message: 'Only manually added albums can be edited' });
+      return;
+    }
+    // A manual album from before it carried an owner may still be shared with another
+    // user's collection item (matched by title+artist); don't let an edit here reach it.
+    if (album.user && !album.user.equals(req.user._id)) {
+      res.status(404).json({ message: 'Item not found in your collection' });
       return;
     }
 
