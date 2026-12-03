@@ -117,14 +117,3 @@ export function startTaskScheduler() {
     checkAndRunDueTasks();
   }, SCHEDULER_INTERVAL_MS);
 }
-
-/**
- * Stop the scheduler (for testing/graceful shutdown).
- */
-export function stopTaskScheduler() {
-  if (schedulerInterval) {
-    clearInterval(schedulerInterval);
-    schedulerInterval = null;
-    logger.info('[Scheduler] Scheduler stopped.');
-  }
-}
