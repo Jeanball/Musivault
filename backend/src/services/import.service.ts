@@ -310,10 +310,13 @@ async function createManualAlbumFromRow(
 ): Promise<ProcessRowResult> {
     const format = row.formatName || row.format || 'Vinyl';
 
-    let album = await Album.findOne({ isManual: true, title: row.album, artist: row.artist });
+    // Scoped to this user: a manual album has no Discogs id to dedupe on, and title+artist
+    // alone is not an identity another user's import should be able to match into (A-3).
+    let album = await Album.findOne({ isManual: true, user: userId, title: row.album, artist: row.artist });
     if (!album) {
         album = new Album({
             isManual: true,
+            user: userId,
             title: row.album,
             artist: row.artist,
             year: row.year || '',

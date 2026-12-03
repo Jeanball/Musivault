@@ -17,6 +17,14 @@ export interface ILabel {
 export interface IAlbum extends Document {
   discogsId?: number;
   isManual: boolean;
+  /**
+   * Owner of a manual album; unset for Discogs albums, which are meant to be shared by
+   * every user who owns the release (per-user differences live in `CollectionItem.albumOverrides`
+   * instead). A manual album is matched and edited by title+artist, so without an owner one
+   * user's edit could silently change what another user, coincidentally matching the same
+   * title and artist, sees.
+   */
+  user?: mongoose.Types.ObjectId;
   title: string;
   artist: string;
   year: string;
@@ -52,6 +60,11 @@ const albumSchema = new Schema<IAlbum>({
   isManual: {
     type: Boolean,
     default: false,
+  },
+  user: {
+    type: Schema.Types.ObjectId,
+    ref: 'User',
+    index: true,
   },
   title: {
     type: String,
