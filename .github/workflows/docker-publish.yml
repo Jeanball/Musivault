@@ -7,8 +7,15 @@ on:
     branches: ['develop']
     tags: ['v*']
   # Build on PR to validate changes (no push)
+  # Docs and issue forms can't change an image, so a docs-only PR skips the build
+  # (push and tag runs stay unfiltered, so nightly always matches develop).
   pull_request:
     branches: ['main', 'develop']
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
+      - '.github/ISSUE_TEMPLATE/**'
+      - '.github/pull_request_template.md'
   # Manual trigger for testing
   workflow_dispatch:
     inputs:
@@ -17,6 +24,12 @@ on:
         required: false
         default: 'linux/amd64'
         type: string
+
+# Two quick merges would build and publish nightly twice, the first one overwritten seconds later.
+# Only PR builds are cancelled: a superseded push or tag run may be mid-publish.
+concurrency:
+  group: docker-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   REGISTRY: ghcr.io
@@ -122,8 +135,7 @@ jobs:
             # Branch-based tags
             type=ref,event=branch
             type=ref,event=pr
-            # Develop branch gets 'develop' and 'nightly' tags
-            type=raw,value=develop,enable=${{ github.ref == 'refs/heads/develop' }}
+            # Develop branch also gets 'nightly' (its 'develop' tag comes from type=ref,event=branch)
             type=raw,value=nightly,enable=${{ github.ref == 'refs/heads/develop' }}
             # Version tags for releases
             type=semver,pattern={{version}}
