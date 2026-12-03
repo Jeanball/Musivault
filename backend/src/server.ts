@@ -62,7 +62,7 @@ const corsOrigins = getCorsOrigins();
 const acceptLocalNetwork = allowsLocalNetworkOrigins();
 // Resolved rather than raw: getCorsOrigins branches on NODE_ENV, and this is
 // the first thing worth checking when the frontend hits a CORS block.
-logger.info(`cors origins: ${corsOrigins === true ? 'any' : corsOrigins.join(', ')}${acceptLocalNetwork ? ' (and any localhost or LAN origin)' : ''}`);
+logger.info(`cors origins: ${corsOrigins === true ? 'any' : corsOrigins.length ? corsOrigins.join(', ') : 'none (same-origin only; set CORS_ORIGINS for a cross-origin deployment)'}${acceptLocalNetwork ? ' (and any localhost or LAN origin)' : ''}`);
 
 app.use(cors({
     origin: corsOrigins === true

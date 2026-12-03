@@ -2,9 +2,13 @@ const DEV_DEFAULT_ORIGINS = ['http://localhost:5173', 'http://localhost:3000'];
 
 /**
  * The origins the API accepts, from `CORS_ORIGINS` and `NODE_ENV`: `true` for any,
- * otherwise an explicit list. `CORS_ORIGINS=*` means any; in production without
- * `CORS_ORIGINS` it is any too (the reverse proxy makes that safe); in
- * development without it, it is the Vite and Docker dev ports on localhost.
+ * otherwise an explicit list. `CORS_ORIGINS=*` means any; in development without it,
+ * it is the Vite and Docker dev ports on localhost. In production without it, it is
+ * an empty list: the standard deployment (the shipped frontend's nginx proxies `/api`
+ * to the backend) is same-origin regardless, which this never restricts (see
+ * `server.ts`'s `if (!origin) return callback(null, true)`); only a deployment that
+ * puts the frontend and the API on genuinely different origins, with nothing unifying
+ * them, needs to set `CORS_ORIGINS` explicitly.
  */
 export function getCorsOrigins(env: NodeJS.ProcessEnv = process.env): string[] | true {
     if (env.CORS_ORIGINS === '*') {
@@ -14,7 +18,7 @@ export function getCorsOrigins(env: NodeJS.ProcessEnv = process.env): string[] |
         return env.CORS_ORIGINS.split(',').map(o => o.trim());
     }
     if (env.NODE_ENV === 'production') {
-        return true;
+        return [];
     }
     return DEV_DEFAULT_ORIGINS;
 }
