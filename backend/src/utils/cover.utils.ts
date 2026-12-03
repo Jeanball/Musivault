@@ -1,5 +1,7 @@
 import axios from 'axios';
+import dns from 'dns';
 import fs from 'fs';
+import net from 'net';
 import path from 'path';
 import { COVERS_DIR } from '../config/uploads.config';
 import { logger } from '../config/logger.config';
@@ -119,6 +121,43 @@ export async function saveCoverFromBase64(raw: string | null | undefined): Promi
 }
 
 /**
+ * True for loopback, link-local, private and other non-public ranges (IPv4 and IPv6),
+ * including IPv4-mapped IPv6 addresses. Used to keep the cover downloader off the
+ * server's own network.
+ */
+export function isPrivateAddress(ip: string): boolean {
+    const version = net.isIP(ip);
+    if (version === 4) {
+        const [a, b] = ip.split('.').map(Number);
+        return (
+            a === 127 || a === 10 || a === 0 ||
+            (a === 169 && b === 254) ||
+            (a === 172 && b >= 16 && b <= 31) ||
+            (a === 192 && b === 168)
+        );
+    }
+    if (version === 6) {
+        const lower = ip.toLowerCase();
+        if (lower === '::1' || lower === '::') return true;
+        if (lower.startsWith('::ffff:')) return isPrivateAddress(lower.slice(7));
+        const firstGroup = parseInt(lower.split(':')[0], 16);
+        return (firstGroup & 0xfe00) === 0xfc00 /* fc00::/7, unique local */ ||
+            (firstGroup & 0xffc0) === 0xfe80 /* fe80::/10, link-local */;
+    }
+    return true; // not a parseable IP; treat as unsafe
+}
+
+/** Rejects a URL whose hostname is, or resolves to, a private/loopback/link-local address. */
+async function hasOnlyPublicAddresses(hostname: string): Promise<boolean> {
+    try {
+        const records = await dns.promises.lookup(hostname, { all: true, verbatim: true });
+        return records.length > 0 && records.every(record => !isPrivateAddress(record.address));
+    } catch {
+        return false;
+    }
+}
+
+/**
  * Copy a remote image (a Discogs cover) into the local covers directory and
  * return the path to serve it from. Anything that is not a remote http(s) URL is
  * returned untouched, and so is the original URL when the download or the image
@@ -133,6 +172,17 @@ export async function downloadCoverToLocal(
     if (value.startsWith('/uploads/covers/')) return value;
     if (!/^https?:\/\//i.test(value)) return value;
 
+    let hostname: string;
+    try {
+        hostname = new URL(value).hostname;
+    } catch {
+        return value;
+    }
+    if (!(await hasOnlyPublicAddresses(hostname))) {
+        logger.warn({ url: value }, `[Cover] ${label} host resolves to a non-public address; refusing to fetch it`);
+        return value;
+    }
+
     try {
         const response = await axios.get<ArrayBuffer>(value, {
             responseType: 'arraybuffer',
@@ -140,7 +190,9 @@ export async function downloadCoverToLocal(
             headers: DISCOGS_HEADERS,
             timeout: 15000,
             maxContentLength: MAX_COVER_BYTES,
-            maxBodyLength: MAX_COVER_BYTES
+            maxBodyLength: MAX_COVER_BYTES,
+            // A redirect to a private address would otherwise bypass the host check above.
+            maxRedirects: 0
         });
 
         const buffer = Buffer.from(response.data);
