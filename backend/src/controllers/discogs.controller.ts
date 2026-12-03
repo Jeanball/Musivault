@@ -8,6 +8,18 @@ import * as discogsService from '../services/discogs.service';
 import { handleDiscogsError } from '../utils/discogs.utils';
 
 /**
+ * A Discogs id as a plain positive integer, or null when it isn't one. Every id below
+ * reaches `api.discogs.com` as a path segment with the server's own credentials, so
+ * anything else (an encoded path, an operator, a non-numeric string) must be rejected
+ * here rather than forwarded (A-19).
+ */
+function positiveIntegerId(value: string): number | null {
+    // Digits only: Number() would otherwise also accept hex (0x10), exponential
+    // notation, leading/trailing whitespace and signs.
+    return /^[1-9]\d*$/.test(value) ? Number(value) : null;
+}
+
+/**
  * Search for albums (masters + orphan releases)
  * GET /api/discogs/search?q=query
  */
@@ -75,6 +87,11 @@ export async function getArtistReleases(req: Request, res: Response) {
     const { artistId } = req.params;
     const { sort = 'year', order = 'desc' } = req.query;
 
+    if (positiveIntegerId(artistId) === null) {
+        res.status(400).json({ message: "The 'artistId' parameter must be a positive integer." });
+        return;
+    }
+
     try {
         const result = await discogsService.getArtistReleases(artistId, String(sort), String(order));
         res.status(200).json(result);
@@ -89,6 +106,11 @@ export async function getArtistReleases(req: Request, res: Response) {
  */
 export async function getReleaseDetails(req: Request, res: Response) {
     const { releaseId } = req.params;
+
+    if (positiveIntegerId(releaseId) === null) {
+        res.status(400).json({ message: "The 'releaseId' parameter must be a positive integer." });
+        return;
+    }
 
     try {
         const result = await discogsService.getReleaseDetails(releaseId);
@@ -131,6 +153,10 @@ export async function getLabelInfo(req: Request, res: Response) {
         res.status(400).json({ message: "Either the 'id' or the 'name' query parameter is required." });
         return;
     }
+    if (id && positiveIntegerId(String(id)) === null) {
+        res.status(400).json({ message: "The 'id' parameter must be a positive integer." });
+        return;
+    }
 
     try {
         const result = id
@@ -155,6 +181,11 @@ export async function getLabelInfo(req: Request, res: Response) {
 export async function getMasterVersions(req: Request, res: Response) {
     const { masterId } = req.params;
 
+    if (positiveIntegerId(masterId) === null) {
+        res.status(400).json({ message: "The 'masterId' parameter must be a positive integer." });
+        return;
+    }
+
     try {
         const result = await discogsService.getMasterVersions(masterId);
         res.status(200).json(result);
@@ -176,6 +207,11 @@ export async function lookupByReference(req: Request, res: Response) {
     }
 
     const lookupType = type === 'catno' ? 'catno' : 'discogsId';
+
+    if (lookupType === 'discogsId' && positiveIntegerId(ref) === null) {
+        res.status(400).json({ message: "The 'ref' parameter must be a positive integer for a discogsId lookup." });
+        return;
+    }
 
     try {
         const results = await discogsService.lookupByReference(ref, lookupType);
