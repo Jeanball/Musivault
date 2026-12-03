@@ -22,7 +22,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Pin the GitHub Actions to commit hashes, bump the ones in the Docker publish workflow, and give Dependabot a 7-day cooldown
 - Skip the Docker build on docs-only pull requests and cancel a superseded pull request build; the `develop` image tag is unchanged (it comes from the branch name)
 - Remove npm from the backend image (the app starts with `node`) and add a health check to the frontend image
-- Remove the unused `express-validator`, `@types/bcryptjs` and `@types/uuid` from the backend
+- Remove the unused `express-validator`, `@types/bcryptjs` and `@types/uuid` from the backend, and the unused `stopTaskScheduler` and `getRunningTaskState`
+- Apply the OS security updates (`apk upgrade`) when building the backend and frontend images
+- Update `i18next` to 27 and `react-i18next` to 18 (the old `i18next` has a prototype-pollution advisory), and fix the `cross-spawn` advisory in both lockfiles
 
 ### Fixed
 - Changing your password now signs out every other session instead of leaving a token valid for the rest of its 15 days
