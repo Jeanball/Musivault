@@ -1,6 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
 import multer from 'multer';
-import path from 'path';
 import { COVERS_DIR } from '../config/uploads.config';
 import { logger } from '../config/logger.config';
 
@@ -16,6 +15,16 @@ export const csvUpload = multer({
     limits: { fileSize: MAX_CSV_FILE_SIZE }
 });
 
+// Maps a validated cover mimetype to the extension we store it under. Covers are served
+// statically by extension (server.ts, `/uploads`), so the extension must come from this
+// allowlist rather than the client-supplied filename, or a client-chosen extension (e.g.
+// `.html`) gets served back with that content type regardless of what mimetype it declared.
+const EXTENSION_BY_MIMETYPE: Record<string, string> = {
+    'image/jpeg': '.jpg',
+    'image/png': '.png',
+    'image/webp': '.webp'
+};
+
 // Cover image storage (on disk)
 const coverStorage = multer.diskStorage({
     destination: (req, file, cb) => {
@@ -23,7 +32,7 @@ const coverStorage = multer.diskStorage({
     },
     filename: (req, file, cb) => {
         const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-        cb(null, uniqueSuffix + path.extname(file.originalname));
+        cb(null, uniqueSuffix + EXTENSION_BY_MIMETYPE[file.mimetype]);
     }
 });
 
@@ -31,8 +40,7 @@ const coverUpload = multer({
     storage: coverStorage,
     limits: { fileSize: MAX_FILE_SIZE },
     fileFilter: (req, file, cb) => {
-        const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
-        if (allowedTypes.includes(file.mimetype)) {
+        if (EXTENSION_BY_MIMETYPE[file.mimetype]) {
             cb(null, true);
         } else {
             cb(new Error('Only JPEG, PNG, and WebP images are allowed'));
