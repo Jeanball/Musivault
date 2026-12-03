@@ -51,5 +51,9 @@ EXPOSE 80
 ENV BACKEND_HOST=backend
 ENV BACKEND_PORT=5000
 
+# Health check (busybox wget ships with nginx:alpine)
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
+    CMD wget -q --spider http://127.0.0.1/ || exit 1
+
 # Use entrypoint script to substitute env vars and start nginx
 ENTRYPOINT ["/docker-entrypoint.sh"]

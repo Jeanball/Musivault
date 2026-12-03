@@ -41,9 +41,12 @@ LABEL build_date=$BUILD_DATE
 
 WORKDIR /app
 
-# Install production dependencies only
+# Install production dependencies only. npm is removed afterwards: the app starts with
+# `node`, and npm's bundled tar/glob/minimatch only add unreachable findings to image scans.
 COPY package*.json ./
-RUN npm ci --only=production
+RUN npm ci --omit=dev && \
+    npm cache clean --force && \
+    rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx /root/.npm
 
 # Install su-exec, and tzdata so the TZ env var actually resolves
 RUN apk add --no-cache su-exec tzdata
