@@ -15,6 +15,7 @@ import { cleanupArtistNames } from './cleanup-artist-names';
 import { migrateAlbumData } from './migrate-album-data';
 import { backfillValueSnapshots } from './backfill-value-snapshots';
 import { backfillCustomFieldUuids } from './backfill-custom-field-uuids';
+import { backfillUsernameUniqueness } from './backfill-username-uniqueness';
 import { logger } from '../config/logger.config';
 
 interface MigrationDefinition {
@@ -111,6 +112,15 @@ const MIGRATIONS: MigrationDefinition[] = [
     run: async () => {
       await migrateAlbumData();
       return 'Discogs genres backfill complete';
+    }
+  },
+  {
+    id: '2026-12-03_username-uniqueness',
+    description: 'Rename a duplicate username and add the unique index on it',
+    type: 'blocking',
+    run: async () => {
+      await backfillUsernameUniqueness();
+      return 'Username uniqueness ensured';
     }
   },
 ];
