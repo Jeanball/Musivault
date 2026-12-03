@@ -15,12 +15,18 @@ export const formatDistance = (km: number, locale: string): string => {
     return new Intl.NumberFormat(locale).format(Number(value));
 };
 
+/**
+ * Split a Discogs search title, "Artist - Album", into its two parts.
+ * Splits at the first " - ", like the backend's `cleanAlbumTitle`: album titles often contain " - "
+ * ("Hangover Heartattack - A Tribute To Poison Idea"), artist names almost never do. A title with
+ * no " - " is returned as the album with an empty artist.
+ */
 export const parseTitle = (fullTitle: string): { artist: string; album: string } => {
-    const parts = fullTitle.split(' - ');
-    if (parts.length > 1) {
-        const album = parts.pop()?.trim() || fullTitle;
-        const artist = stripDiscogsSuffix(parts.join(' - ').trim());
-        return { artist, album };
-    }
-    return { artist: "", album: fullTitle };
+    const separator = ' - ';
+    const index = fullTitle.indexOf(separator);
+    if (index === -1) return { artist: '', album: fullTitle };
+    return {
+        artist: stripDiscogsSuffix(fullTitle.slice(0, index).trim()),
+        album: fullTitle.slice(index + separator.length).trim() || fullTitle
+    };
 };

@@ -27,6 +27,7 @@ interface MasterVersion {
 }
 interface VersionsPageData {
     masterTitle: string;
+    masterArtist?: string;
     coverImage: string;
     formatCounts: { [key: string]: number };
     countryCounts: { [key: string]: number };
@@ -312,6 +313,7 @@ const MasterPage: React.FC = () => {
                         <img src={pageData.coverImage} alt={`Pochette de ${pageData.masterTitle}`} className="w-full h-auto object-cover rounded-box shadow-card" />
                     )}
                     <h1 className="text-2xl font-bold mt-4">{pageData.masterTitle}</h1>
+                    {pageData.masterArtist && <p className="text-lg text-base-content/80">{pageData.masterArtist}</p>}
                     <p className="text-base-content/70">
                         {isRematchMode ? t('rematch.instructions') : t('versions.chooseVersion')}
                     </p>

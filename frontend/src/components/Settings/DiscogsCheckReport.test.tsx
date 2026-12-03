@@ -857,4 +857,50 @@ describe('DiscogsCheckReport: updated on Discogs', () => {
         await waitFor(() => expect(toastService.error).toHaveBeenCalledWith('album.failedRefresh'));
         expect(await button()).toBeEnabled();
     });
+    describe('Refresh all', () => {
+        const rowOf = (id: string, locallyModified = false) => ({
+            item: { itemId: id, artist: 'Warzone', title: `Old School ${id}`, discogsId: 9 },
+            fields: ['title' as const],
+            locallyModified
+        });
+        const refreshAll = () => screen.findByRole('button', { name: 'discogsCheck.refreshAll:{"count":2}' });
+
+        it('refreshes every listed record once and reloads the report', async () => {
+            vi.mocked(getDiscogsReport).mockResolvedValueOnce(report({ updated: [rowOf('a'), rowOf('b')] })).mockResolvedValue(report());
+            vi.mocked(refreshItemFromDiscogs).mockResolvedValue({ item: {} as never, changed: ['title'] });
+
+            render(<DiscogsCheckReport />);
+            fireEvent.click(await refreshAll());
+
+            await waitFor(() => expect(toastService.success).toHaveBeenCalledWith('discogsCheck.refreshAllDone:{"count":2}'), { timeout: 3000 });
+            expect(vi.mocked(refreshItemFromDiscogs).mock.calls).toEqual([['a'], ['b']]);
+            expect(screen.queryByText('discogsCheck.updatedTitle')).not.toBeInTheDocument();
+        });
+
+        it('skips records with local edits unless the user agrees once', async () => {
+            vi.mocked(getDiscogsReport).mockResolvedValue(report({ updated: [rowOf('a'), rowOf('b', true)] }));
+            vi.mocked(refreshItemFromDiscogs).mockResolvedValue({ item: {} as never, changed: ['title'] });
+            const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+
+            render(<DiscogsCheckReport />);
+            fireEvent.click(await refreshAll());
+
+            await waitFor(() => expect(toastService.success).toHaveBeenCalledWith('discogsCheck.refreshAllDone:{"count":1}'));
+            expect(confirm).toHaveBeenCalledTimes(1);
+            expect(confirm).toHaveBeenCalledWith('discogsCheck.refreshAllLocalEdits:{"count":1}');
+            expect(vi.mocked(refreshItemFromDiscogs).mock.calls).toEqual([['a']]);
+        });
+
+        it('stops at the first failure and says how far it got', async () => {
+            vi.mocked(getDiscogsReport).mockResolvedValue(report({ updated: [rowOf('a'), rowOf('b')] }));
+            vi.mocked(refreshItemFromDiscogs).mockRejectedValue(new Error('429'));
+            vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+            render(<DiscogsCheckReport />);
+            fireEvent.click(await refreshAll());
+
+            await waitFor(() => expect(toastService.error).toHaveBeenCalledWith('discogsCheck.refreshAllStopped:{"done":0,"total":2}'));
+            expect(refreshItemFromDiscogs).toHaveBeenCalledTimes(1);
+        });
+    });
 });
