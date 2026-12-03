@@ -53,6 +53,12 @@ describe('crypto.utils', () => {
             expect(() => decryptSecret(payload)).toThrow('ENCRYPTION_KEY not configured');
         });
 
+        it('rejects a value whose auth tag was shortened', () => {
+            const [iv, tag, data] = encryptSecret('x').split(':');
+            const shortTag = Buffer.from(tag, 'base64').subarray(0, 4).toString('base64');
+            expect(() => decryptSecret([iv, shortTag, data].join(':'))).toThrow('Malformed encrypted value');
+        });
+
         it('cannot decrypt after the key changed', () => {
             const payload = encryptSecret('x');
             process.env.ENCRYPTION_KEY = 'test-key-two';
