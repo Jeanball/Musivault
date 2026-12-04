@@ -26,6 +26,7 @@ const Navbar: React.FC<NavbarProps> = ({ username, isAdmin, onLogout }) => {
   const isSearchActive = path === '/app' || startsWithAny('/app/master', '/app/release', '/app/artist');
   const isDiscoverActive = startsWithAny('/app/discover');
   const isCollectionActive = startsWithAny('/app/collection', '/app/album');
+  const isWantlistActive = startsWithAny('/app/wantlist');
   const isStatsActive = startsWithAny('/app/stats');
   const isAccountActive = startsWithAny('/app/settings', '/app/admin');
 
@@ -60,6 +61,12 @@ const Navbar: React.FC<NavbarProps> = ({ username, isAdmin, onLogout }) => {
               <Link to="/app/collection" className={isCollectionActive ? 'menu-active font-bold' : 'font-medium'}>
                 <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" /></svg>
                 {t('nav.collection', 'Collection')}
+              </Link>
+            </li>
+            <li>
+              <Link to="/app/wantlist" className={isWantlistActive ? 'menu-active font-bold' : 'font-medium'}>
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" /></svg>
+                {t('nav.wantlist', 'Wantlist')}
               </Link>
             </li>
             <li>
@@ -103,7 +110,7 @@ const Navbar: React.FC<NavbarProps> = ({ username, isAdmin, onLogout }) => {
           <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9" /></svg>
           <span className="dock-label text-xs font-medium">{t('nav.discover', 'Discover')}</span>
         </Link>
-        <Link to="/app/collection" className={`${isCollectionActive ? 'dock-active text-primary' : 'text-base-content/60 hover:text-primary'} transition-colors`}>
+        <Link to="/app/collection" className={`${isCollectionActive || isWantlistActive ? 'dock-active text-primary' : 'text-base-content/60 hover:text-primary'} transition-colors`}>
           <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" /></svg>
           <span className="dock-label text-xs font-medium">{t('nav.collection', 'Collection')}</span>
         </Link>

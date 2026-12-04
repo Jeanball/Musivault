@@ -282,3 +282,30 @@ export interface DiscogsCollectionPage {
     pagination: { page: number; pages: number; items: number };
     releases: DiscogsCollectionRelease[];
 }
+
+// ===== User wantlist =====
+
+/** One entry of `/users/{username}/wants`. Only the fields the wantlist keeps. */
+export interface DiscogsWantEntry {
+    id: number;
+    date_added: string;
+    basic_information: {
+        id: number;
+        /** 0 or missing when the release has no master. */
+        master_id?: number;
+        title: string;
+        year: number;
+        thumb?: string;
+        cover_image?: string;
+        artists?: { name: string }[];
+        labels?: { name: string; catno: string }[];
+        formats?: { name: string; descriptions?: string[] }[];
+        genres?: string[];
+        styles?: string[];
+    };
+}
+
+export interface DiscogsWantsPage {
+    pagination: { page: number; pages: number; items: number };
+    wants: DiscogsWantEntry[];
+}

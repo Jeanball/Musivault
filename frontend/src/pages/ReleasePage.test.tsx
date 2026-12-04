@@ -18,6 +18,7 @@ vi.mock('react-router', () => ({
 vi.mock('../api/discogs', () => ({ getRelease: vi.fn() }));
 vi.mock('../api/collection', () => ({ addToCollection: vi.fn() }));
 vi.mock('../api/preferences', () => ({ getPreferences: vi.fn() }));
+vi.mock('../components/Wantlist/WantlistButton', () => ({ default: () => null }));
 vi.mock('../hooks/collection/useCollectionData', () => ({ useCollectionData: vi.fn() }));
 vi.mock('../hooks/useReleasePrice', () => ({ useReleasePrice: () => ({ price: 10, isLoading: false }) }));
 vi.mock('../utils/toast', () => ({ toastService: { success: vi.fn(), error: vi.fn() } }));

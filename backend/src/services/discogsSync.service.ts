@@ -22,9 +22,12 @@ const PAGE_SIZE = 100;
 /** Added dates closer than this are the same day for our purposes (timezones, import time of day). */
 export const DATE_TOLERANCE_MS = 24 * 60 * 60 * 1000;
 
-/** Thrown by `startCheck` when the user can't run a check; `code` is what the API reports. */
+/**
+ * Thrown by `startCheck` (and the wantlist refresh) when the user can't start a Discogs job; `code` is what
+ * the API reports. `busy`: the user already has a check or an apply running. `unavailable`: the server has no Discogs credentials to use.
+ */
 export class DiscogsCheckError extends Error {
-    constructor(readonly code: 'notConnected' | 'needsReconnect', message: string) {
+    constructor(readonly code: 'notConnected' | 'needsReconnect' | 'busy' | 'unavailable', message: string) {
         super(message);
     }
 }

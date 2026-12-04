@@ -12,6 +12,7 @@ import { stripDiscogsSuffix } from '../utils/formatters';
 import { type AlbumDetails, type FormatDetails } from '../types/album.types';
 import ConfirmAddModal from '../components/Modal/ConfirmAddModal';
 import BackButton from '../components/Common/BackButton';
+import WantlistButton from '../components/Wantlist/WantlistButton';
 import PageLoadError from '../components/Common/PageLoadError';
 import { getImageUrl } from '../utils/imageUrl';
 import { getFormatButtonStyle } from '../utils/formatColors';
@@ -157,6 +158,10 @@ const ReleasePage: React.FC = () => {
                     <h1 className="text-3xl font-bold">{albumDetails.title}</h1>
                     <p className="text-xl text-base-content/70 mt-2">{stripDiscogsSuffix(albumDetails.artist)}</p>
                     <p className="text-base-content/50 mt-1">{albumDetails.year}</p>
+
+                    <div className="mt-4">
+                        <WantlistButton releaseId={albumDetails.discogsId} />
+                    </div>
 
                     {/* Format selection - direct click to add */}
                     {formats.length > 0 && (

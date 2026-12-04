@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef } from 'react';
 import { useLocation } from 'react-router';
 import CollectionContent from '../components/Collection/CollectionContent';
+import CollectionWantlistSwitch from '../components/Wantlist/CollectionWantlistSwitch';
 import { useCollectionData } from '../hooks/collection/useCollectionData';
 import { useRefreshOnVisible } from '../hooks/useRefreshOnVisible';
 
@@ -47,6 +48,7 @@ const CollectionPage: React.FC = () => {
 
     return (
         <div className="p-2 md:p-4">
+            <CollectionWantlistSwitch />
             <CollectionContent
                 collection={collection}
                 isLoading={isLoading}
