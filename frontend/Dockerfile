@@ -34,6 +34,9 @@ LABEL version=$VERSION
 LABEL commit=$COMMIT_SHA
 LABEL build_date=$BUILD_DATE
 
+# Pull in the OS security fixes published since the base image was built
+RUN apk upgrade --no-cache
+
 # Copy nginx config template for runtime substitution
 COPY nginx.conf.template /etc/nginx/nginx.conf.template
 
@@ -50,6 +53,10 @@ EXPOSE 80
 # Environment variables for backend connection (can be overridden)
 ENV BACKEND_HOST=backend
 ENV BACKEND_PORT=5000
+
+# Health check (busybox wget ships with nginx:alpine)
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
+    CMD wget -q --spider http://127.0.0.1/ || exit 1
 
 # Use entrypoint script to substitute env vars and start nginx
 ENTRYPOINT ["/docker-entrypoint.sh"]

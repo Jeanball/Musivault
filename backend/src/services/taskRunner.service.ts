@@ -33,13 +33,6 @@ export function isTaskRunning(taskId: string): boolean {
 }
 
 /**
- * Get the current state of a task (or null if idle/never started).
- */
-export function getRunningTaskState(taskId: string): RunningTaskState | null {
-  return runningTasks.get(taskId) ?? null;
-}
-
-/**
  * Start a task in the background. Returns true if started, false if already running.
  * The task runs independently of any SSE subscriber.
  */
