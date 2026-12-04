@@ -1,0 +1,48 @@
+import React from 'react';
+import { Link } from 'react-router';
+import { ExternalLink } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import type { WantItem } from '../../types/wantlist.types';
+import { getImageUrl } from '../../utils/imageUrl';
+import { sellMasterUrl, sellReleaseUrl } from '../../utils/wantlist';
+
+interface Props {
+    want: WantItem;
+}
+
+/** One wanted release: cover, details, and links to its copies for sale on Discogs. */
+const WantCard: React.FC<Props> = ({ want }) => {
+    const { t } = useTranslation();
+    const details = [want.year, want.format, want.label].filter(Boolean).join(' · ');
+    const descriptions = want.formatDescriptions.join(', ');
+
+    return (
+        <div className="card card-side bg-base-100 shadow-panel" data-testid="want-card">
+            <figure className="w-28 shrink-0 bg-base-200">
+                <img src={getImageUrl(want.thumb || want.cover)} alt="" loading="lazy" className="h-full w-full object-cover" />
+            </figure>
+            <div className="card-body min-w-0 gap-1 p-3">
+                <Link to={`/app/release/${want.releaseId}`} className="min-w-0 hover:text-primary">
+                    <h3 className="truncate font-semibold">{want.title}</h3>
+                    <p className="truncate text-sm text-base-content/70">{want.artist}</p>
+                </Link>
+                {details && <p className="truncate text-xs text-base-content/60">{details}</p>}
+                {descriptions && <p className="truncate text-xs text-base-content/60">{descriptions}</p>}
+                <div className="mt-auto flex flex-wrap gap-2 pt-2">
+                    <a href={sellReleaseUrl(want.releaseId)} target="_blank" rel="noopener noreferrer" className="btn btn-primary btn-xs">
+                        {t('wantlist.copiesForSale', 'Copies for sale')}
+                        <ExternalLink size={12} aria-hidden="true" />
+                    </a>
+                    {want.masterId && (
+                        <a href={sellMasterUrl(want.masterId)} target="_blank" rel="noopener noreferrer" className="btn btn-ghost btn-xs">
+                            {t('wantlist.allPressings', 'All pressings')}
+                            <ExternalLink size={12} aria-hidden="true" />
+                        </a>
+                    )}
+                </div>
+            </div>
+        </div>
+    );
+};
+
+export default WantCard;

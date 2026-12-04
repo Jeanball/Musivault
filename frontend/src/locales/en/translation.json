@@ -46,6 +46,7 @@
     "nav": {
         "search": "Search",
         "collection": "Collection",
+        "wantlist": "Wantlist",
         "discover": "Discover",
         "settings": "Settings",
         "administration": "Administration",
@@ -53,6 +54,33 @@
         "signedInAs": "Signed in as",
         "hi": "Hi",
         "account": "Account"
+    },
+    "wantlist": {
+        "title": "Wantlist",
+        "copiesForSale": "Copies for sale",
+        "allPressings": "All pressings",
+        "refresh": "Update from Discogs",
+        "refreshed": "Wantlist updated: {{added}} new, {{total}} on Discogs.",
+        "notConnected": "Connect your Discogs account in Settings first.",
+        "busy": "Discogs is busy or needs reconnecting. Check Settings and try again.",
+        "refreshFailed": "Could not read your Discogs wantlist.",
+        "loadFailed": "Could not load your wantlist.",
+        "empty": "Your wantlist is empty here. Copy the records you want from your Discogs account.",
+        "connectInSettings": "Connect Discogs in Settings",
+        "emptyNotConnected": "Your wantlist is empty here. Once your Discogs account is connected, you can copy the records you want from it.",
+        "connectHint": "Connect your Discogs account in Settings to copy your wantlist from Discogs.",
+        "reconnectHint": "Discogs no longer accepts your token. Reconnect your account in Settings to update the wantlist.",
+        "reconnectInSettings": "Reconnect in Settings",
+        "searchPlaceholder": "Search artist, title, label, style…",
+        "sortBy": "Sort by",
+        "sort": {
+            "added": "Recently added",
+            "artist": "Artist",
+            "title": "Title",
+            "year": "Year"
+        },
+        "noMatches": "No wants match your search.",
+        "attribution": "Data provided by Discogs."
     },
     "auth": {
         "login": "Login",

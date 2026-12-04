@@ -46,6 +46,7 @@
     "nav": {
         "search": "Cerca",
         "collection": "Collezione",
+        "wantlist": "Wantlist",
         "discover": "Scopri",
         "settings": "Impostazioni",
         "administration": "Amministrazione",
@@ -53,6 +54,33 @@
         "signedInAs": "Accesso effettuato come",
         "hi": "Ciao",
         "account": "Account"
+    },
+    "wantlist": {
+        "title": "Wantlist",
+        "copiesForSale": "Copie in vendita",
+        "allPressings": "Tutte le edizioni",
+        "refresh": "Aggiorna da Discogs",
+        "refreshed": "Wantlist aggiornata: {{added}} nuovi, {{total}} su Discogs.",
+        "notConnected": "Collega prima il tuo account Discogs nelle Impostazioni.",
+        "busy": "Discogs è occupato o va ricollegato. Controlla le Impostazioni e riprova.",
+        "refreshFailed": "Impossibile leggere la tua wantlist di Discogs.",
+        "loadFailed": "Impossibile caricare la tua wantlist.",
+        "empty": "La tua wantlist qui è vuota. Copia i dischi che desideri dal tuo account Discogs.",
+        "connectInSettings": "Collega Discogs nelle Impostazioni",
+        "emptyNotConnected": "La tua wantlist qui è vuota. Dopo aver collegato il tuo account Discogs, potrai copiare da lì i dischi che desideri.",
+        "connectHint": "Collega il tuo account Discogs nelle Impostazioni per copiare la wantlist da Discogs.",
+        "reconnectHint": "Discogs non accetta più il tuo token. Ricollega il tuo account nelle Impostazioni per aggiornare la wantlist.",
+        "reconnectInSettings": "Ricollega nelle Impostazioni",
+        "searchPlaceholder": "Cerca artista, titolo, etichetta, stile…",
+        "sortBy": "Ordina per",
+        "sort": {
+            "added": "Aggiunti di recente",
+            "artist": "Artista",
+            "title": "Titolo",
+            "year": "Anno"
+        },
+        "noMatches": "Nessun disco desiderato corrisponde alla ricerca.",
+        "attribution": "Dati forniti da Discogs."
     },
     "auth": {
         "login": "Accedi",

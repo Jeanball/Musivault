@@ -46,6 +46,7 @@
     "nav": {
         "search": "Suche",
         "collection": "Sammlung",
+        "wantlist": "Wantlist",
         "discover": "Entdecken",
         "settings": "Einstellungen",
         "administration": "Verwaltung",
@@ -53,6 +54,33 @@
         "signedInAs": "Angemeldet als",
         "hi": "Hallo",
         "account": "Konto"
+    },
+    "wantlist": {
+        "title": "Wantlist",
+        "copiesForSale": "Exemplare zum Verkauf",
+        "allPressings": "Alle Pressungen",
+        "refresh": "Von Discogs aktualisieren",
+        "refreshed": "Wantlist aktualisiert: {{added}} neu, {{total}} auf Discogs.",
+        "notConnected": "Verbinde zuerst dein Discogs-Konto in den Einstellungen.",
+        "busy": "Discogs ist beschäftigt oder muss neu verbunden werden. Prüfe die Einstellungen und versuche es erneut.",
+        "refreshFailed": "Deine Discogs-Wantlist konnte nicht gelesen werden.",
+        "loadFailed": "Deine Wantlist konnte nicht geladen werden.",
+        "empty": "Deine Wantlist ist hier leer. Übernimm die gewünschten Platten aus deinem Discogs-Konto.",
+        "connectInSettings": "Discogs in den Einstellungen verbinden",
+        "emptyNotConnected": "Deine Wantlist ist hier leer. Sobald dein Discogs-Konto verbunden ist, kannst du die gewünschten Platten von dort übernehmen.",
+        "connectHint": "Verbinde dein Discogs-Konto in den Einstellungen, um deine Wantlist von Discogs zu übernehmen.",
+        "reconnectHint": "Discogs akzeptiert dein Token nicht mehr. Verbinde dein Konto in den Einstellungen neu, um die Wantlist zu aktualisieren.",
+        "reconnectInSettings": "In den Einstellungen neu verbinden",
+        "searchPlaceholder": "Künstler, Titel, Label, Stil suchen…",
+        "sortBy": "Sortieren nach",
+        "sort": {
+            "added": "Zuletzt hinzugefügt",
+            "artist": "Künstler",
+            "title": "Titel",
+            "year": "Jahr"
+        },
+        "noMatches": "Keine Wünsche passen zur Suche.",
+        "attribution": "Daten von Discogs."
     },
     "auth": {
         "login": "Anmelden",

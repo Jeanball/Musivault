@@ -20,6 +20,7 @@ import ReleasesPage from './pages/ReleasesPage';
 import RecordShopsPage from './pages/RecordShopsPage';
 import ConcertsPage from './pages/ConcertsPage';
 import StatsPage from './pages/StatsPage';
+import WantlistPage from './pages/WantlistPage';
 import SharedCollectionLayout from './components/Layout/SharedCollectionLayout';
 import { ThemeProvider } from './context/ThemeContext';
 import PrivateLayout from './components/Layout/PrivateLayout';
@@ -61,6 +62,7 @@ const App = () => {
             <Route path="/app" element={<PrivateLayout />}>
               <Route index element={<HomePage />} />
               <Route path="collection" element={<CollectionPage />} />
+              <Route path="wantlist" element={<WantlistPage />} />
               <Route path="stats" element={<StatsPage />} />
               <Route path="album/:itemId" element={<AlbumDetailPage />} />
               <Route path="master/:masterId" element={<MasterPage />} />

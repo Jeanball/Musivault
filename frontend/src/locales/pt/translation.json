@@ -46,6 +46,7 @@
     "nav": {
         "search": "Buscar",
         "collection": "Coleção",
+        "wantlist": "Wantlist",
         "discover": "Descobrir",
         "settings": "Configurações",
         "administration": "Administração",
@@ -53,6 +54,33 @@
         "signedInAs": "Logado como",
         "hi": "Olá",
         "account": "Conta"
+    },
+    "wantlist": {
+        "title": "Wantlist",
+        "copiesForSale": "Cópias à venda",
+        "allPressings": "Todas as edições",
+        "refresh": "Atualizar a partir do Discogs",
+        "refreshed": "Wantlist atualizada: {{added}} novos, {{total}} no Discogs.",
+        "notConnected": "Liga primeiro a tua conta Discogs nas Definições.",
+        "busy": "O Discogs está ocupado ou precisa de ser religado. Verifica as Definições e tenta de novo.",
+        "refreshFailed": "Não foi possível ler a tua wantlist do Discogs.",
+        "loadFailed": "Não foi possível carregar a tua wantlist.",
+        "empty": "A tua wantlist está vazia aqui. Copia os discos que queres da tua conta Discogs.",
+        "connectInSettings": "Ligar o Discogs nas Definições",
+        "emptyNotConnected": "A tua wantlist está vazia aqui. Quando ligares a tua conta Discogs, poderás copiar daí os discos que queres.",
+        "connectHint": "Liga a tua conta Discogs nas Definições para copiares a tua wantlist do Discogs.",
+        "reconnectHint": "O Discogs já não aceita o teu token. Volta a ligar a tua conta nas Definições para atualizar a wantlist.",
+        "reconnectInSettings": "Religar nas Definições",
+        "searchPlaceholder": "Pesquisar artista, título, editora, estilo…",
+        "sortBy": "Ordenar por",
+        "sort": {
+            "added": "Adicionados recentemente",
+            "artist": "Artista",
+            "title": "Título",
+            "year": "Ano"
+        },
+        "noMatches": "Nenhum disco desejado corresponde à pesquisa.",
+        "attribution": "Dados fornecidos pelo Discogs."
     },
     "auth": {
         "login": "Entrar",
