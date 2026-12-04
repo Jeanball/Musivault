@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import WantlistPage from './WantlistPage';
-import { getWantlist, refreshWantlist } from '../api/wantlist';
+import { getWantlist, refreshWantlist, removeFromWantlist } from '../api/wantlist';
 import { ApiError } from '../api/errors';
 import { toastService } from '../utils/toast';
 import type { WantItem, WantlistConnection } from '../types/wantlist.types';
@@ -10,7 +10,7 @@ import type { WantItem, WantlistConnection } from '../types/wantlist.types';
 vi.mock('react-i18next', () => ({
     useTranslation: () => ({ t: (key: string) => key })
 }));
-vi.mock('../api/wantlist', () => ({ getWantlist: vi.fn(), refreshWantlist: vi.fn() }));
+vi.mock('../api/wantlist', () => ({ getWantlist: vi.fn(), refreshWantlist: vi.fn(), removeFromWantlist: vi.fn() }));
 vi.mock('../hooks/useArtistSortPreference', () => ({ useArtistSortPreference: () => false }));
 vi.mock('../utils/toast', () => ({ toastService: { success: vi.fn(), error: vi.fn() } }));
 
@@ -153,6 +153,45 @@ describe('WantlistPage', () => {
 
             expect(await screen.findByTestId('wantlist-connection-hint')).toBeInTheDocument();
             expect(screen.queryByRole('button', { name: /wantlist.refresh/ })).not.toBeInTheDocument();
+        });
+    });
+
+    describe('wants kept only in Musivault', () => {
+        const local = want({ releaseId: 7, artist: 'Shelter', title: 'Quest For Certainty', origin: 'musivault' });
+
+        it('marks them, and lets the user remove one', async () => {
+            vi.mocked(getWantlist).mockResolvedValue(list([symbolic, local]));
+            vi.mocked(removeFromWantlist).mockResolvedValue();
+            renderPage();
+            await screen.findByText('Quest For Certainty');
+            expect(screen.getAllByText('wantlist.musivaultOnly')).toHaveLength(1);
+
+            fireEvent.click(screen.getByRole('button', { name: 'wantlist.removeFromList' }));
+
+            await waitFor(() => expect(screen.queryByText('Quest For Certainty')).not.toBeInTheDocument());
+            expect(removeFromWantlist).toHaveBeenCalledWith(local._id);
+            expect(screen.getByText('Symbolic')).toBeInTheDocument();
+        });
+
+        it('keeps the want and says so when the removal fails', async () => {
+            vi.mocked(getWantlist).mockResolvedValue(list([local]));
+            vi.mocked(removeFromWantlist).mockRejectedValue(new ApiError({ status: 500, message: 'x' }));
+            renderPage();
+            await screen.findByText('Quest For Certainty');
+
+            fireEvent.click(screen.getByRole('button', { name: 'wantlist.removeFromList' }));
+
+            await waitFor(() => expect(toastService.error).toHaveBeenCalledWith('wantlist.removeFailed'));
+            expect(screen.getByText('Quest For Certainty')).toBeInTheDocument();
+        });
+
+        it('has no remove button on a want copied from Discogs', async () => {
+            vi.mocked(getWantlist).mockResolvedValue(list([symbolic]));
+            renderPage();
+            await screen.findByText('Symbolic');
+
+            expect(screen.queryByRole('button', { name: 'wantlist.removeFromList' })).not.toBeInTheDocument();
+            expect(screen.queryByText('wantlist.musivaultOnly')).not.toBeInTheDocument();
         });
     });
 });

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router';
-import { ExternalLink } from 'lucide-react';
+import { ExternalLink, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { WantItem } from '../../types/wantlist.types';
 import { getImageUrl } from '../../utils/imageUrl';
@@ -8,10 +8,12 @@ import { sellMasterUrl, sellReleaseUrl } from '../../utils/wantlist';
 
 interface Props {
     want: WantItem;
+    /** Remove a want kept only in Musivault. Wants copied from Discogs have no remove button. */
+    onRemove?: (want: WantItem) => void;
 }
 
 /** One wanted release: cover, details, and links to its copies for sale on Discogs. */
-const WantCard: React.FC<Props> = ({ want }) => {
+const WantCard: React.FC<Props> = ({ want, onRemove }) => {
     const { t } = useTranslation();
     const details = [want.year, want.format, want.label].filter(Boolean).join(' · ');
     const descriptions = want.formatDescriptions.join(', ');
@@ -22,6 +24,20 @@ const WantCard: React.FC<Props> = ({ want }) => {
                 <img src={getImageUrl(want.thumb || want.cover)} alt="" loading="lazy" className="h-full w-full object-cover" />
             </figure>
             <div className="card-body min-w-0 gap-1 p-3">
+                {want.origin === 'musivault' && (
+                    <div className="flex items-center gap-1">
+                        <span className="badge badge-ghost badge-sm">{t('wantlist.musivaultOnly', 'Musivault only')}</span>
+                        {onRemove && (
+                            <button
+                                className="btn btn-ghost btn-xs btn-circle ml-auto"
+                                onClick={() => onRemove(want)}
+                                aria-label={t('wantlist.removeFromList', 'Remove from wantlist')}
+                            >
+                                <X size={14} aria-hidden="true" />
+                            </button>
+                        )}
+                    </div>
+                )}
                 <Link to={`/app/release/${want.releaseId}`} className="min-w-0 hover:text-primary">
                     <h3 className="truncate font-semibold">{want.title}</h3>
                     <p className="truncate text-sm text-base-content/70">{want.artist}</p>

@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Add an "Add to wantlist" button to the release page: the want is kept only in Musivault, marked "Musivault only" and removable, and becomes the Discogs one when the next update finds it on your Discogs wantlist
 - Add a Wantlist menu item on desktop and a Collection / Wantlist switch at the top of both pages on phones, whose bottom bar has no room for a sixth entry; Collection stays the default page
 - Add a Wantlist page with search (artist, title, label, catalogue number, year, format, genre, style), sorting, and a "Copies for sale" and an "All pressings" link on each record that open the Discogs marketplace, cheapest first
 - Copy your Discogs wantlist into Musivault with "Update from Discogs" on the Wantlist page: new records are added and known ones refreshed, nothing is removed

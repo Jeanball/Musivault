@@ -1,7 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import mongoose from 'mongoose';
 
-const { users, known, bulkWrite, discogsRequest, userUpdateOne } = vi.hoisted(() => ({
+const { users, known, bulkWrite, discogsRequest, userUpdateOne, wantFindOne, wantCreate, wantDeleteOne, getReleaseDetails } = vi.hoisted(() => ({
+    wantFindOne: vi.fn(),
+    wantCreate: vi.fn(),
+    wantDeleteOne: vi.fn(),
+    getReleaseDetails: vi.fn(),
     users: [] as { _id: unknown; discogs: { enabled: boolean; source: string; username: string; needsReconnect?: boolean } }[],
     known: [] as { releaseId: number }[],
     bulkWrite: vi.fn(),
@@ -24,7 +28,10 @@ vi.mock('../models/User', () => ({
         updateOne: userUpdateOne
     }
 }));
-vi.mock('../models/WantItem', () => ({ default: { find: vi.fn(() => query(known)), bulkWrite } }));
+vi.mock('../models/WantItem', () => ({
+    default: { find: vi.fn(() => query(known)), findOne: (...args: unknown[]) => query(wantFindOne(...args)), create: wantCreate, deleteOne: wantDeleteOne, bulkWrite }
+}));
+vi.mock('./discogs.service', () => ({ getReleaseDetails }));
 vi.mock('../models/CollectionItem', () => ({ default: {} }));
 vi.mock('../models/DiscogsSyncReport', () => ({ default: {} }));
 vi.mock('../utils/discogs.utils', async importOriginal => ({
@@ -34,7 +41,7 @@ vi.mock('../utils/discogs.utils', async importOriginal => ({
 }));
 
 import { DiscogsCheckError, enqueueJob } from './discogsSync.service';
-import { connectionOf, refreshWantlist, wantFieldsOf } from './wantlist.service';
+import { addWant, connectionOf, getWantStatus, refreshWantlist, removeWant, wantFieldsOf } from './wantlist.service';
 import type { IUser } from '../models/User';
 
 const entry = (id: number, overrides: Record<string, unknown> = {}) => ({
@@ -120,17 +127,25 @@ describe('refreshWantlist', () => {
         expect(result.total).toBe(2);
     });
 
-    it('never removes a want that is no longer on Discogs, and never overwrites the date it was added', async () => {
+    it('never removes a want that is no longer on Discogs', async () => {
         const user = addUser();
         known.push({ releaseId: 99 });
         discogsRequest.mockResolvedValueOnce(page([entry(1)]));
 
         await refreshWantlist(user._id as mongoose.Types.ObjectId);
 
-        const operations: { updateOne?: { update: Record<string, Record<string, unknown>> }; deleteOne?: unknown; deleteMany?: unknown }[] = bulkWrite.mock.calls[0][0];
+        const operations: { deleteOne?: unknown; deleteMany?: unknown }[] = bulkWrite.mock.calls[0][0];
         expect(operations.some(op => op.deleteOne || op.deleteMany)).toBe(false);
-        expect(operations[0].updateOne?.update.$set).not.toHaveProperty('dateAdded');
-        expect(operations[0].updateOne?.update.$setOnInsert).toHaveProperty('dateAdded');
+    });
+
+    it('makes a want kept only in Musivault the Discogs one when it shows up on Discogs, taking its date', async () => {
+        const user = addUser();
+        discogsRequest.mockResolvedValueOnce(page([entry(1)]));
+
+        await refreshWantlist(user._id as mongoose.Types.ObjectId);
+
+        const { update } = bulkWrite.mock.calls[0][0][0].updateOne;
+        expect(update.$set).toMatchObject({ origin: 'discogs', dateAdded: new Date('2024-03-01T10:00:00-08:00') });
     });
 
     it('unsets a field that Discogs no longer has instead of storing null', async () => {
@@ -202,5 +217,106 @@ describe('connectionOf', () => {
 
     it('is connected otherwise', () => {
         expect(connectionOf(userWith({ enabled: true, needsReconnect: false }))).toBe('connected');
+    });
+});
+
+describe('addWant', () => {
+    const userId = new mongoose.Types.ObjectId();
+    const release = {
+        discogsId: 1396918, master_id: 15896, title: 'Symbolic', artist: 'Death (2)', year: '1995', cover_image: 'cover.jpg',
+        genres: ['Rock'], styles: ['Death Metal'], tracklist: [],
+        availableFormats: [{ name: 'Vinyl', descriptions: ['LP', 'Album'], text: '' }],
+        labels: [{ name: 'Roadrunner Records', catno: 'RR 8957-1' }]
+    };
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        wantFindOne.mockReset();
+        wantCreate.mockReset();
+    });
+
+    it('stores the release as a want kept only in Musivault, with the release data from Discogs', async () => {
+        wantFindOne.mockReturnValue(null);
+        getReleaseDetails.mockResolvedValue(release);
+        wantCreate.mockResolvedValue({ _id: new mongoose.Types.ObjectId() });
+
+        const result = await addWant(userId, 1396918);
+
+        expect(result.created).toBe(true);
+        expect(result.want.origin).toBe('musivault');
+        expect(getReleaseDetails).toHaveBeenCalledWith('1396918');
+        expect(wantCreate).toHaveBeenCalledWith(expect.objectContaining({
+            user: userId, releaseId: 1396918, masterId: 15896, artist: 'Death', title: 'Symbolic', year: 1995,
+            format: 'Vinyl', formatDescriptions: ['LP', 'Album'], label: 'Roadrunner Records', catno: 'RR 8957-1', origin: 'musivault'
+        }));
+    });
+
+    it('does nothing, and does not call Discogs, when the release is already wanted', async () => {
+        const id = new mongoose.Types.ObjectId();
+        wantFindOne.mockReturnValue({ _id: id, origin: 'discogs' });
+
+        const result = await addWant(userId, 1396918);
+
+        expect(result).toEqual({ want: { _id: id, origin: 'discogs' }, created: false });
+        expect(getReleaseDetails).not.toHaveBeenCalled();
+        expect(wantCreate).not.toHaveBeenCalled();
+    });
+
+    it('treats a duplicate-key error from a simultaneous request as already added', async () => {
+        const id = new mongoose.Types.ObjectId();
+        wantFindOne.mockReturnValueOnce(null).mockReturnValueOnce({ _id: id, origin: 'musivault' });
+        getReleaseDetails.mockResolvedValue(release);
+        wantCreate.mockRejectedValue(Object.assign(new Error('E11000'), { code: 11000 }));
+
+        expect(await addWant(userId, 1396918)).toEqual({ want: { _id: id, origin: 'musivault' }, created: false });
+    });
+
+    it('lets a Discogs failure through (no want is stored)', async () => {
+        wantFindOne.mockReturnValue(null);
+        getReleaseDetails.mockRejectedValue(rejected(404));
+
+        await expect(addWant(userId, 1)).rejects.toBeTruthy();
+        expect(wantCreate).not.toHaveBeenCalled();
+    });
+});
+
+describe('removeWant and getWantStatus', () => {
+    const userId = new mongoose.Types.ObjectId();
+    const wantId = new mongoose.Types.ObjectId();
+
+    beforeEach(() => {
+        wantFindOne.mockReset();
+        wantDeleteOne.mockReset();
+    });
+
+    it('removes a want kept only in Musivault, scoped to the user', async () => {
+        wantFindOne.mockReturnValue({ _id: wantId, origin: 'musivault' });
+
+        expect(await removeWant(userId, String(wantId))).toBe('removed');
+        expect(wantFindOne).toHaveBeenCalledWith({ _id: String(wantId), user: userId });
+        expect(wantDeleteOne).toHaveBeenCalledWith({ _id: String(wantId), user: userId });
+    });
+
+    it('refuses one copied from Discogs, which the next update would bring back', async () => {
+        wantFindOne.mockReturnValue({ _id: wantId, origin: 'discogs' });
+
+        expect(await removeWant(userId, String(wantId))).toBe('fromDiscogs');
+        expect(wantDeleteOne).not.toHaveBeenCalled();
+    });
+
+    it("does not find another user's want, or a malformed id", async () => {
+        wantFindOne.mockReturnValue(null);
+
+        expect(await removeWant(userId, String(wantId))).toBe('notFound');
+        expect(await removeWant(userId, 'not-an-id')).toBe('notFound');
+        expect(wantDeleteOne).not.toHaveBeenCalled();
+    });
+
+    it('reports where a want comes from, or null', async () => {
+        wantFindOne.mockReturnValueOnce({ _id: wantId, origin: 'musivault' }).mockReturnValueOnce(null);
+
+        expect(await getWantStatus(userId, 5)).toEqual({ _id: wantId, origin: 'musivault' });
+        expect(await getWantStatus(userId, 6)).toBeNull();
+        expect(wantFindOne).toHaveBeenCalledWith({ user: userId, releaseId: 5 });
     });
 });

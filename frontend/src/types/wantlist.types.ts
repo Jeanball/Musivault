@@ -35,3 +35,9 @@ export interface Wantlist {
     wants: WantItem[];
     connection: WantlistConnection;
 }
+
+/** Where a want comes from, and its id (needed to remove one kept only in Musivault). */
+export interface WantStatus {
+    _id: string;
+    origin: 'discogs' | 'musivault';
+}

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { RefreshCw, Search } from 'lucide-react';
 import CollectionWantlistSwitch from '../components/Wantlist/CollectionWantlistSwitch';
 import WantCard from '../components/Wantlist/WantCard';
-import { getWantlist, refreshWantlist } from '../api/wantlist';
+import { getWantlist, refreshWantlist, removeFromWantlist } from '../api/wantlist';
 import { isApiError, isCanceledError } from '../api/errors';
 import { useArtistSortPreference } from '../hooks/useArtistSortPreference';
 import { useDebounce } from '../hooks/useDebounce';
@@ -61,6 +61,16 @@ const WantlistPage: React.FC = () => {
             );
         } finally {
             setIsRefreshing(false);
+        }
+    }, [t]);
+
+    const handleRemove = useCallback(async (want: WantItem) => {
+        try {
+            await removeFromWantlist(want._id);
+            setWants(current => current.filter(w => w._id !== want._id));
+            toastService.success(t('wantlist.removed', 'Removed from your wantlist.'));
+        } catch {
+            toastService.error(t('wantlist.removeFailed', 'Could not remove it from your wantlist.'));
         }
     }, [t]);
 
@@ -152,7 +162,7 @@ const WantlistPage: React.FC = () => {
                         <p className="py-12 text-center text-base-content/60">{t('wantlist.noMatches', 'No wants match your search.')}</p>
                     ) : (
                         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-3">
-                            {visible.map(want => <WantCard key={want._id} want={want} />)}
+                            {visible.map(want => <WantCard key={want._id} want={want} onRemove={handleRemove} />)}
                         </div>
                     )}
                 </>

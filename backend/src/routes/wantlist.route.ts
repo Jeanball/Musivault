@@ -1,10 +1,13 @@
 import express from 'express';
 import protectRoute from '../middlewares/protectRoute.middleware';
-import { getWantlist, refreshWantlistFromDiscogs } from '../controllers/wantlist.controller';
+import { addToWantlist, getWantlist, getWantStatusOfRelease, refreshWantlistFromDiscogs, removeFromWantlist } from '../controllers/wantlist.controller';
 
 const router = express.Router();
 
 router.get('/', protectRoute, getWantlist);
 router.post('/refresh', protectRoute, refreshWantlistFromDiscogs);
+router.get('/status/:releaseId', protectRoute, getWantStatusOfRelease);
+router.post('/', protectRoute, addToWantlist);
+router.delete('/:id', protectRoute, removeFromWantlist);
 
 export default router;
