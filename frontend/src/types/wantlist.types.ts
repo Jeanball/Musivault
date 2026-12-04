@@ -9,6 +9,14 @@ export interface WantMarket {
     checkedAt: string;
 }
 
+/** A wanted release that is already in the collection. */
+export interface WantOwned {
+    /** The first copy, to link to. */
+    itemId: string;
+    /** The condition of each copy; empty when condition grading is not in use. */
+    copies: { mediaCondition?: string; sleeveCondition?: string }[];
+}
+
 /** A release on the user's wantlist, as the backend stores it. */
 export interface WantItem {
     _id: string;
@@ -32,6 +40,10 @@ export interface WantItem {
     origin: 'discogs' | 'musivault';
     /** Absent before the first price check. */
     market?: WantMarket;
+    /** This exact release is in the collection. */
+    owned?: WantOwned;
+    /** Collection records with the same artist and title but another release (a guess); not set when `owned` is. */
+    otherPressings?: number;
 }
 
 /** What a refresh from Discogs did. Nothing is ever removed. */

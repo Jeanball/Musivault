@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import mongoose from 'mongoose';
 
-const { users, known, bulkWrite, discogsRequest, userUpdateOne, wantFindOne, wantCreate, wantDeleteOne, getReleaseDetails } = vi.hoisted(() => ({
+const { ownedItems, users, known, bulkWrite, discogsRequest, userUpdateOne, wantFindOne, wantCreate, wantDeleteOne, getReleaseDetails } = vi.hoisted(() => ({
+    ownedItems: [] as unknown[],
     wantFindOne: vi.fn(),
     wantCreate: vi.fn(),
     wantDeleteOne: vi.fn(),
@@ -15,9 +16,11 @@ const { users, known, bulkWrite, discogsRequest, userUpdateOne, wantFindOne, wan
 
 /** A mongoose-like query: awaitable, with `.select()` and `.lean()` returning the same value. */
 const query = <T>(value: T) => {
-    const q: Promise<T> & { select?: () => unknown; lean?: () => unknown } = Promise.resolve(value);
+    const q: Promise<T> & Record<string, () => unknown> = Promise.resolve(value) as never;
     q.select = () => q;
     q.lean = () => q;
+    q.sort = () => q;
+    q.populate = () => q;
     return q;
 };
 
@@ -32,7 +35,7 @@ vi.mock('../models/WantItem', () => ({
     default: { find: vi.fn(() => query(known)), findOne: (...args: unknown[]) => query(wantFindOne(...args)), create: wantCreate, deleteOne: wantDeleteOne, bulkWrite }
 }));
 vi.mock('./discogs.service', () => ({ getReleaseDetails }));
-vi.mock('../models/CollectionItem', () => ({ default: {} }));
+vi.mock('../models/CollectionItem', () => ({ default: { find: vi.fn(() => query(ownedItems)) } }));
 vi.mock('../models/DiscogsSyncReport', () => ({ default: {} }));
 vi.mock('../utils/discogs.utils', async importOriginal => ({
     ...(await importOriginal<typeof import('../utils/discogs.utils')>()),
@@ -41,7 +44,7 @@ vi.mock('../utils/discogs.utils', async importOriginal => ({
 }));
 
 import { DiscogsCheckError, enqueueJob } from './discogsSync.service';
-import { addWant, connectionOf, getWantStatus, refreshWantlist, removeWant, wantFieldsOf } from './wantlist.service';
+import { addWant, connectionOf, getWantStatus, listWants, refreshWantlist, removeWant, wantFieldsOf, withOwnership, type OwnedItem } from './wantlist.service';
 import type { IUser } from '../models/User';
 
 const entry = (id: number, overrides: Record<string, unknown> = {}) => ({
@@ -318,5 +321,79 @@ describe('removeWant and getWantStatus', () => {
         expect(await getWantStatus(userId, 5)).toEqual({ _id: wantId, origin: 'musivault' });
         expect(await getWantStatus(userId, 6)).toBeNull();
         expect(wantFindOne).toHaveBeenCalledWith({ user: userId, releaseId: 5 });
+    });
+});
+
+describe('withOwnership', () => {
+    const want = (releaseId: number, artist = 'Death', title = 'Symbolic') => ({ releaseId, artist, title });
+    const item = (over: Partial<OwnedItem>): OwnedItem => ({ itemId: 'i1', artist: 'Death', title: 'Symbolic', ...over });
+
+    it('marks a want whose exact release is in the collection, with the condition of each copy', () => {
+        const [result] = withOwnership([want(100)], [
+            item({ itemId: 'a', discogsId: 100, mediaCondition: 'VG+', sleeveCondition: 'VG' }),
+            item({ itemId: 'b', discogsId: 100, mediaCondition: 'NM' })
+        ]);
+
+        expect(result.owned).toEqual({ itemId: 'a', copies: [{ mediaCondition: 'VG+', sleeveCondition: 'VG' }, { mediaCondition: 'NM', sleeveCondition: undefined }] });
+        expect(result.otherPressings).toBeUndefined();
+    });
+
+    it('counts other pressings of the same album when the exact release is not owned', () => {
+        const [result] = withOwnership([want(100)], [item({ discogsId: 200 }), item({ itemId: 'b', discogsId: 300 })]);
+
+        expect(result.owned).toBeUndefined();
+        expect(result.otherPressings).toBe(2);
+    });
+
+    it('matches the album ignoring case, punctuation and the Discogs "(n)" suffix', () => {
+        const [result] = withOwnership([want(100, 'Death (2)', 'Symbolic')], [item({ discogsId: 200, artist: 'DEATH', title: 'symbolic!' })]);
+
+        expect(result.otherPressings).toBe(1);
+    });
+
+    it('does not relate unrelated records, or a want with nothing owned', () => {
+        const [a, b] = withOwnership([want(100), want(101, 'Obituary', 'Cause Of Death')], [item({ discogsId: 200, artist: 'Death', title: 'Human' })]);
+
+        expect(a.owned).toBeUndefined();
+        expect(a.otherPressings).toBeUndefined();
+        expect(b).toEqual(want(101, 'Obituary', 'Cause Of Death'));
+    });
+
+    it('finds a manually added album (no Discogs id) as another pressing, never as the exact release', () => {
+        const [result] = withOwnership([want(100)], [item({ discogsId: undefined })]);
+
+        expect(result.owned).toBeUndefined();
+        expect(result.otherPressings).toBe(1);
+    });
+
+    it('does not change its input', () => {
+        const wants = [want(100)];
+        withOwnership(wants, [item({ discogsId: 100 })]);
+
+        expect(wants).toEqual([want(100)]);
+    });
+});
+
+describe('listWants', () => {
+    it('reads the wants and the collection and relates them', async () => {
+        known.length = 0;
+        known.push({ releaseId: 100, artist: 'Death', title: 'Symbolic' } as never);
+        ownedItems.length = 0;
+        ownedItems.push({ _id: 'item-1', album: { discogsId: 100, artist: 'Death', title: 'Symbolic' }, mediaCondition: 'VG+' });
+
+        const [want] = await listWants(new mongoose.Types.ObjectId());
+
+        expect(want.owned).toEqual({ itemId: 'item-1', copies: [{ mediaCondition: 'VG+', sleeveCondition: undefined }] });
+    });
+
+    it('leaves out collection items whose album is gone', async () => {
+        known.length = 0;
+        known.push({ releaseId: 100, artist: 'Death', title: 'Symbolic' } as never);
+        ownedItems.length = 0;
+        ownedItems.push({ _id: 'item-2', album: null });
+
+        const [want] = await listWants(new mongoose.Types.ObjectId());
+
+        expect(want.owned).toBeUndefined();
     });
 });

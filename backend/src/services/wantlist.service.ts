@@ -1,9 +1,10 @@
 import mongoose from 'mongoose';
-import WantItem from '../models/WantItem';
+import WantItem, { IWantItem } from '../models/WantItem';
+import CollectionItem from '../models/CollectionItem';
 import User, { IUser } from '../models/User';
 import { logger } from '../config/logger.config';
 import { DiscogsWantEntry, DiscogsWantsPage } from '../types/discogs.types';
-import { discogsRequest, stripArtistSuffixes, withRateLimitRetry } from '../utils/discogs.utils';
+import { discogsRequest, normalizeString, stripArtistSuffixes, withRateLimitRetry } from '../utils/discogs.utils';
 import { getReleaseDetails } from './discogs.service';
 import { DiscogsCheckError, enqueueJob, flagRejectedToken, hasActiveJob, resolveToken } from './discogsSync.service';
 
@@ -139,9 +140,93 @@ export async function refreshWantlist(userId: mongoose.Types.ObjectId): Promise<
     return result;
 }
 
-/** The user's wants, newest on the wantlist first. */
-export function listWants(userId: mongoose.Types.ObjectId) {
-    return WantItem.find({ user: userId }).sort({ dateAdded: -1 }).lean();
+/** A collection item reduced to what the ownership comparison needs. */
+export interface OwnedItem {
+    itemId: string;
+    /** Discogs release id of the item's album; missing on manually added albums. */
+    discogsId?: number;
+    artist: string;
+    title: string;
+    mediaCondition?: string;
+    sleeveCondition?: string;
+}
+
+/** A want that is already in the collection: this exact release, with the condition of each copy. */
+export interface WantOwned {
+    /** The first copy, to link to. */
+    itemId: string;
+    copies: { mediaCondition?: string; sleeveCondition?: string }[];
+}
+
+export type WantWithOwnership<T> = T & {
+    /** This exact release is in the collection. */
+    owned?: WantOwned;
+    /** Collection records with the same artist and title but another release (not set when `owned` is). */
+    otherPressings?: number;
+};
+
+const albumKey = (artist: string, title: string) => `${normalizeString(stripArtistSuffixes(artist))}|${normalizeString(title)}`;
+
+/**
+ * Relate wants to the collection, so the page can say "you have this" or "you have another pressing".
+ * - `owned`: an item whose album is this very release (a copy in better condition may still be wanted, so
+ *   nothing is removed; the copies' conditions are listed).
+ * - `otherPressings`: items with the same normalized artist and title but another release. A guess: albums
+ *   don't store their Discogs master, so a retitled pressing is missed. Not set for a want that is owned.
+ * Pure; never changes its input.
+ */
+export function withOwnership<T extends { releaseId: number; artist: string; title: string }>(
+    wants: readonly T[],
+    items: readonly OwnedItem[]
+): WantWithOwnership<T>[] {
+    const byRelease = new Map<number, OwnedItem[]>();
+    const byAlbum = new Map<string, OwnedItem[]>();
+    for (const item of items) {
+        if (item.discogsId !== undefined) byRelease.set(item.discogsId, [...(byRelease.get(item.discogsId) ?? []), item]);
+        const key = albumKey(item.artist, item.title);
+        byAlbum.set(key, [...(byAlbum.get(key) ?? []), item]);
+    }
+    return wants.map(want => {
+        const exact = byRelease.get(want.releaseId);
+        if (exact?.length) {
+            return {
+                ...want,
+                owned: {
+                    itemId: exact[0].itemId,
+                    copies: exact.map(({ mediaCondition, sleeveCondition }) => ({ mediaCondition, sleeveCondition }))
+                }
+            };
+        }
+        const others = (byAlbum.get(albumKey(want.artist, want.title)) ?? []).filter(item => item.discogsId !== want.releaseId);
+        return others.length ? { ...want, otherPressings: others.length } : { ...want };
+    });
+}
+
+/** The user's collection as the ownership comparison reads it. */
+async function loadOwnedItems(userId: mongoose.Types.ObjectId): Promise<OwnedItem[]> {
+    const items = await CollectionItem.find({ user: userId })
+        .populate<{ album: { discogsId?: number; title: string; artist: string } | null }>('album', 'discogsId title artist')
+        .select('album mediaCondition sleeveCondition')
+        .lean();
+    return items
+        .filter(item => item.album)
+        .map(item => ({
+            itemId: String(item._id),
+            discogsId: item.album!.discogsId,
+            artist: item.album!.artist,
+            title: item.album!.title,
+            mediaCondition: item.mediaCondition || undefined,
+            sleeveCondition: item.sleeveCondition || undefined
+        }));
+}
+
+/** The user's wants, newest on the wantlist first, each with what the collection already has of it. */
+export async function listWants(userId: mongoose.Types.ObjectId): Promise<WantWithOwnership<IWantItem>[]> {
+    const [wants, items] = await Promise.all([
+        WantItem.find({ user: userId }).sort({ dateAdded: -1 }).lean<IWantItem[]>(),
+        loadOwnedItems(userId)
+    ]);
+    return withOwnership(wants, items);
 }
 
 /** A want as the pages read it. */

@@ -4,7 +4,7 @@ import { ExternalLink, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { WantItem } from '../../types/wantlist.types';
 import { getImageUrl } from '../../utils/imageUrl';
-import { formatPrice, sellMasterUrl, sellReleaseUrl } from '../../utils/wantlist';
+import { formatPrice, ownedConditions, sellMasterUrl, sellReleaseUrl } from '../../utils/wantlist';
 
 interface Props {
     want: WantItem;
@@ -35,6 +35,19 @@ const WantCard: React.FC<Props> = ({ want, onRemove }) => {
                             >
                                 <X size={14} aria-hidden="true" />
                             </button>
+                        )}
+                    </div>
+                )}
+                {(want.owned || want.otherPressings) && (
+                    <div className="flex flex-wrap items-center gap-1" data-testid="want-ownership">
+                        {want.owned ? (
+                            <Link to={`/app/album/${want.owned.itemId}`} className="badge badge-success badge-sm" title={t('wantlist.conditionHint', 'Media / sleeve')}>
+                                {[t('wantlist.inCollection', 'In your collection'), ...ownedConditions(want)].join(' · ')}
+                            </Link>
+                        ) : (
+                            <span className="badge badge-info badge-soft badge-sm" title={t('wantlist.otherPressingHint', 'Same artist and title, a different release. A guess.')}>
+                                {t('wantlist.otherPressing', { count: want.otherPressings, defaultValue: 'You own another pressing' })}
+                            </span>
                         )}
                     </div>
                 )}

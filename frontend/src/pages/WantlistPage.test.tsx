@@ -413,4 +413,58 @@ describe('WantlistPage', () => {
             expect(screen.getByRole('combobox', { name: 'wantlist.sortBy' })).toHaveValue('added');
         });
     });
+
+    describe('ownership', () => {
+        const owned = want({ releaseId: 61, artist: 'Biohazard', title: 'How It Is', owned: { itemId: 'item-7', copies: [{ mediaCondition: 'VG+', sleeveCondition: 'VG' }] } });
+        const other = want({ releaseId: 62, artist: 'Death', title: 'Symbolic', otherPressings: 1 });
+        const plain = want({ releaseId: 63, artist: 'Alpha', title: 'Plain' });
+
+        it('says which wants are already in the collection, with the condition and a link to the copy', async () => {
+            vi.mocked(getWantlist).mockResolvedValue(list([owned, plain]));
+            renderPage();
+            await screen.findByText('How It Is');
+
+            const badge = screen.getByTestId('want-ownership');
+            expect(badge).toHaveTextContent('wantlist.inCollection · VG+ / VG');
+            expect(within(badge).getByRole('link')).toHaveAttribute('href', '/app/album/item-7');
+            expect(screen.getAllByTestId('want-ownership')).toHaveLength(1);
+        });
+
+        it('says when another pressing of the album is owned, without linking', async () => {
+            vi.mocked(getWantlist).mockResolvedValue(list([other]));
+            renderPage();
+            await screen.findByText('Symbolic');
+
+            const badge = screen.getByTestId('want-ownership');
+            expect(badge).toHaveTextContent('wantlist.otherPressing');
+            expect(within(badge).queryByRole('link')).not.toBeInTheDocument();
+        });
+
+        it('never removes a want that is owned: a better copy may still be wanted', async () => {
+            vi.mocked(getWantlist).mockResolvedValue(list([owned]));
+            renderPage();
+            await screen.findByText('How It Is');
+
+            expect(screen.queryByRole('button', { name: 'wantlist.removeFromList' })).not.toBeInTheDocument();
+        });
+
+        it('hides the owned wants on request, and offers that only when there are some', async () => {
+            vi.mocked(getWantlist).mockResolvedValue(list([owned, plain]));
+            renderPage();
+            await screen.findByText('How It Is');
+
+            fireEvent.click(screen.getByRole('checkbox', { name: 'wantlist.hideOwned' }));
+
+            expect(screen.queryByText('How It Is')).not.toBeInTheDocument();
+            expect(screen.getByText('Plain')).toBeInTheDocument();
+        });
+
+        it('has no hide switch when nothing is owned', async () => {
+            vi.mocked(getWantlist).mockResolvedValue(list([plain]));
+            renderPage();
+            await screen.findByText('Plain');
+
+            expect(screen.queryByRole('checkbox', { name: 'wantlist.hideOwned' })).not.toBeInTheDocument();
+        });
+    });
 });

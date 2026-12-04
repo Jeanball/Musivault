@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { WantItem } from '../types/wantlist.types';
-import { applyWantFilters, defaultOrder, filterWants, formatPrice, latestPriceCheck, sellMasterUrl, sellReleaseUrl, sortWants, wantFormats } from './wantlist';
+import { applyWantFilters, defaultOrder, filterWants, formatPrice, latestPriceCheck, ownedConditions, sellMasterUrl, sellReleaseUrl, sortWants, wantFormats } from './wantlist';
 
 const want = (over: Partial<WantItem>): WantItem => ({
     _id: String(over.releaseId ?? 1),
@@ -142,7 +142,7 @@ describe('wantFormats and applyWantFilters', () => {
     const forSale = want({ releaseId: 8, artist: 'Death', title: 'Human', format: 'CD', market: { forSale: 2, lowest: 12, currency: 'EUR', checkedAt: '2026-12-04T10:00:00.000Z' } });
     const nothing = want({ releaseId: 7, artist: 'Death', title: 'Leprosy', format: 'CD', market: { forSale: 0, checkedAt: '2026-12-04T10:00:00.000Z' } });
     const all = [symbolic, bjork, theBand, local, forSale, nothing];
-    const none = { query: '', format: 'all', forSaleOnly: false, musivaultOnly: false };
+    const none = { query: '', format: 'all', forSaleOnly: false, musivaultOnly: false, hideOwned: false };
 
     it('lists the formats present, the most common first', () => {
         expect(wantFormats([symbolic, theBand, local, bjork])).toEqual(['Vinyl', 'CD']);
@@ -206,5 +206,20 @@ describe('sortWants direction and columns', () => {
         const y = want({ releaseId: 45, artist: 'Beta', title: 'Two', year: 2000 });
 
         expect(titles(sortWants([y, x], 'year', false, 'desc'))).toEqual(['One', 'Two']);
+    });
+});
+
+describe('owned wants', () => {
+    const owned = want({ releaseId: 50, title: 'Owned', owned: { itemId: 'i1', copies: [{ mediaCondition: 'VG+', sleeveCondition: 'VG' }, { mediaCondition: 'NM' }, {}] } });
+    const other = want({ releaseId: 51, title: 'Other', otherPressings: 2 });
+    const none = { query: '', format: 'all', forSaleOnly: false, musivaultOnly: false, hideOwned: false };
+
+    it('hides the wants whose exact release is in the collection, and only those', () => {
+        expect(applyWantFilters([owned, other, symbolic], { ...none, hideOwned: true }).map(w => w.title)).toEqual(['Other', 'Symbolic']);
+    });
+
+    it('lists the condition of each owned copy as media / sleeve, skipping copies with none', () => {
+        expect(ownedConditions(owned)).toEqual(['VG+ / VG', 'NM']);
+        expect(ownedConditions(other)).toEqual([]);
     });
 });

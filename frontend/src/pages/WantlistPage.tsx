@@ -44,6 +44,7 @@ const WantlistPage: React.FC = () => {
     const [format, setFormat] = useState(ALL_FORMATS);
     const [forSaleOnly, setForSaleOnly] = useState(false);
     const [musivaultOnly, setMusivaultOnly] = useState(false);
+    const [hideOwned, setHideOwned] = useState(false);
     const debouncedQuery = useDebounce(query, 200);
 
     useEffect(() => {
@@ -142,12 +143,13 @@ const WantlistPage: React.FC = () => {
     const pricesCheckedAt = useMemo(() => latestPriceCheck(wants), [wants]);
 
     const visible = useMemo(
-        () => sortWants(applyWantFilters(wants, { query: debouncedQuery, format, forSaleOnly, musivaultOnly }), sort, ignoreLeadingArticle, order),
-        [wants, debouncedQuery, format, forSaleOnly, musivaultOnly, sort, order, ignoreLeadingArticle]
+        () => sortWants(applyWantFilters(wants, { query: debouncedQuery, format, forSaleOnly, musivaultOnly, hideOwned }), sort, ignoreLeadingArticle, order),
+        [wants, debouncedQuery, format, forSaleOnly, musivaultOnly, hideOwned, sort, order, ignoreLeadingArticle]
     );
     const formats = useMemo(() => wantFormats(wants), [wants]);
     // The switches only appear when they could change something.
     const hasPrices = pricesCheckedAt !== undefined;
+    const hasOwned = useMemo(() => wants.some(want => want.owned), [wants]);
     const hasLocalWants = useMemo(() => wants.some(want => want.origin === 'musivault'), [wants]);
 
     const canRefresh = connection === 'connected';
@@ -258,7 +260,7 @@ const WantlistPage: React.FC = () => {
                         </div>
                     </div>
 
-                    {(formats.length > 1 || hasPrices || hasLocalWants) && (
+                    {(formats.length > 1 || hasPrices || hasLocalWants || hasOwned) && (
                         <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2">
                             {formats.length > 1 && (
                                 <select
@@ -275,6 +277,12 @@ const WantlistPage: React.FC = () => {
                                 <label className="label cursor-pointer gap-2 p-0 text-sm">
                                     <input type="checkbox" className="checkbox checkbox-sm" checked={forSaleOnly} onChange={event => setForSaleOnly(event.target.checked)} />
                                     {t('wantlist.forSaleOnly', 'For sale only')}
+                                </label>
+                            )}
+                            {hasOwned && (
+                                <label className="label cursor-pointer gap-2 p-0 text-sm">
+                                    <input type="checkbox" className="checkbox checkbox-sm" checked={hideOwned} onChange={event => setHideOwned(event.target.checked)} />
+                                    {t('wantlist.hideOwned', 'Hide records I own')}
                                 </label>
                             )}
                             {hasLocalWants && (

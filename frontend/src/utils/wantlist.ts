@@ -102,9 +102,21 @@ export interface WantFilters {
     forSaleOnly: boolean;
     /** Only wants kept in Musivault, not copied from Discogs. */
     musivaultOnly: boolean;
+    /** Leave out wants whose exact release is already in the collection. */
+    hideOwned: boolean;
 }
 
 export const ALL_FORMATS = 'all';
+
+/**
+ * The conditions of the owned copies as `media / sleeve`, one entry per copy that has any; empty when the
+ * wanted release is not owned or no condition was set.
+ */
+export function ownedConditions(want: WantItem): string[] {
+    return (want.owned?.copies ?? [])
+        .map(copy => [copy.mediaCondition, copy.sleeveCondition].filter(Boolean).join(' / '))
+        .filter(Boolean);
+}
 
 /** The formats present on the wantlist, the most common first. */
 export function wantFormats(wants: readonly WantItem[]): string[] {
@@ -119,5 +131,6 @@ export function applyWantFilters(wants: readonly WantItem[], filters: WantFilter
         (filters.format === ALL_FORMATS || want.format === filters.format)
         && (!filters.forSaleOnly || (want.market?.forSale ?? 0) > 0)
         && (!filters.musivaultOnly || want.origin === 'musivault')
+        && (!filters.hideOwned || !want.owned)
     );
 }
