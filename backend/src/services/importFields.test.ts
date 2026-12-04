@@ -90,8 +90,12 @@ describe('CSV fields', () => {
 
         expect(result.success).toBe(true);
         expect(discogsService.fetchByReleaseId).not.toHaveBeenCalled();
+        // A manual album is matched and created scoped to the importing user (A-3): title+artist
+        // alone must never let one user's import join another user's manual album.
+        expect(vi.mocked(Album).findOne).toHaveBeenCalledWith(expect.objectContaining({ isManual: true, user: 'user-1' }));
         expect(vi.mocked(Album)).toHaveBeenCalledWith(expect.objectContaining({
             isManual: true,
+            user: 'user-1',
             title: 'Live at Home',
             artist: 'Local Band',
             year: '2020',

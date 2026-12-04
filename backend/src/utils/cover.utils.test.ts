@@ -12,11 +12,31 @@ vi.mock('../config/logger.config', () => ({
 }));
 vi.mock('axios', () => ({ default: { get: vi.fn() } }));
 
+// A fake DNS so the tests don't depend on (or get blocked by the lack of) real network
+// access; the hostnames below are never resolved for real.
+const dnsAddresses: Record<string, string[]> = {
+    'img.discogs.com': ['93.184.216.34'],
+    'internal.attacker.test': ['10.0.0.5'],
+    'localhost.attacker.test': ['127.0.0.1']
+};
+vi.mock('dns', () => ({
+    default: {
+        promises: {
+            lookup: vi.fn((hostname: string) => {
+                const addresses = dnsAddresses[hostname];
+                if (!addresses) return Promise.reject(new Error(`ENOTFOUND ${hostname}`));
+                return Promise.resolve(addresses.map(address => ({ address, family: 4 })));
+            })
+        }
+    }
+}));
+
 import axios from 'axios';
 import {
     decodeBase64Cover,
     detectImageType,
     downloadCoverToLocal,
+    isPrivateAddress,
     localCoverToDataUri,
     saveCoverFromBase64,
     toDataUri
@@ -114,5 +134,42 @@ describe('cover.utils', () => {
         expect(await downloadCoverToLocal('')).toBe('');
         expect(await downloadCoverToLocal(null)).toBe('');
         expect(axios.get).not.toHaveBeenCalled();
+    });
+
+    it('classifies loopback, link-local, private and unique-local addresses', () => {
+        for (const ip of ['127.0.0.1', '10.0.0.5', '172.16.0.1', '192.168.1.1', '169.254.1.1', '::1', 'fc00::1', 'fe80::1', '::ffff:127.0.0.1']) {
+            expect(isPrivateAddress(ip)).toBe(true);
+        }
+        for (const ip of ['93.184.216.34', '8.8.8.8', '2606:4700:4700::1111']) {
+            expect(isPrivateAddress(ip)).toBe(false);
+        }
+    });
+
+    it('refuses to fetch a URL whose host is a private IP literal', async () => {
+        vi.mocked(axios.get).mockClear();
+
+        expect(await downloadCoverToLocal('http://127.0.0.1:27017/')).toBe('http://127.0.0.1:27017/');
+        expect(await downloadCoverToLocal('http://10.0.0.5/secret.png')).toBe('http://10.0.0.5/secret.png');
+        expect(axios.get).not.toHaveBeenCalled();
+    });
+
+    it('refuses to fetch a URL whose hostname resolves to a private address', async () => {
+        vi.mocked(axios.get).mockClear();
+
+        expect(await downloadCoverToLocal('http://internal.attacker.test/secret.png')).toBe('http://internal.attacker.test/secret.png');
+        expect(await downloadCoverToLocal('http://localhost.attacker.test/secret.png')).toBe('http://localhost.attacker.test/secret.png');
+        expect(axios.get).not.toHaveBeenCalled();
+    });
+
+    it('does not follow redirects, so a redirect to a private address cannot bypass the host check', async () => {
+        vi.mocked(axios.get).mockClear();
+        vi.mocked(axios.get).mockResolvedValue({ data: png.buffer.slice(png.byteOffset, png.byteOffset + png.byteLength) });
+
+        await downloadCoverToLocal('https://img.discogs.com/release.png');
+
+        expect(axios.get).toHaveBeenCalledWith(
+            'https://img.discogs.com/release.png',
+            expect.objectContaining({ maxRedirects: 0 })
+        );
     });
 });
