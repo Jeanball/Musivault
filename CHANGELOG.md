@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Add a Wantlist menu item on desktop and a Collection / Wantlist switch at the top of both pages on phones, whose bottom bar has no room for a sixth entry; Collection stays the default page
+- Add a Wantlist page with search (artist, title, label, catalogue number, year, format, genre, style), sorting, and a "Copies for sale" and an "All pressings" link on each record that open the Discogs marketplace, cheapest first
+- Copy your Discogs wantlist into Musivault with "Update from Discogs" on the Wantlist page: new records are added and known ones refreshed, nothing is removed
 - Show the artist under the title on the master versions page
 - Add a "Refresh all" button to the "Updated on Discogs" list of the Discogs check, which refreshes the listed records one after another and stops if Discogs stops answering
 - List records whose title, artist, year, genres, styles or labels changed on Discogs in the Discogs check, with a "Refresh" button for each; covers and tracklists are not compared

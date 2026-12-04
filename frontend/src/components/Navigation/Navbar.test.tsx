@@ -12,7 +12,7 @@ vi.mock('../../context/DiscogsPendingContext', () => ({ useDiscogsPending: vi.fn
 const pending = (count: number) => ({
     newOnDiscogs: count, merged: 0, flagged: 0, count, showNotice: false, dismissNotice: vi.fn(), refresh: vi.fn()
 });
-const renderNavbar = () => render(<MemoryRouter><Navbar username="alex" isAdmin={false} onLogout={vi.fn()} /></MemoryRouter>);
+const renderNavbar = (path = '/app') => render(<MemoryRouter initialEntries={[path]}><Navbar username="alex" isAdmin={false} onLogout={vi.fn()} /></MemoryRouter>);
 
 describe('Navbar Discogs badge', () => {
     beforeEach(() => vi.clearAllMocks());
@@ -39,5 +39,42 @@ describe('Navbar Discogs badge', () => {
         renderNavbar();
 
         expect(screen.queryByLabelText(/discogsPending.badge/)).not.toBeInTheDocument();
+    });
+});
+
+describe('Navbar Wantlist entry', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        vi.mocked(useDiscogsPending).mockReturnValue(pending(0));
+    });
+
+    const collectionLinks = () => screen.getAllByRole('link', { name: /nav\.collection/ });
+
+    it('has a Wantlist item in the top menu but none in the bottom bar, which has no room for a sixth', () => {
+        renderNavbar();
+
+        expect(screen.getAllByRole('link', { name: /nav\.wantlist/ })).toHaveLength(1);
+        expect(document.querySelector('.dock')?.querySelector('a[href="/app/wantlist"]')).toBeNull();
+    });
+
+    it('lights the Wantlist item on the wantlist page and not the Collection item', () => {
+        renderNavbar('/app/wantlist');
+
+        const [desktopCollection] = collectionLinks();
+        expect(screen.getByRole('link', { name: /nav\.wantlist/ })).toHaveClass('menu-active');
+        expect(desktopCollection).not.toHaveClass('menu-active');
+    });
+
+    it('keeps the Collection cell of the bottom bar lit on the wantlist page, where the switch lives', () => {
+        renderNavbar('/app/wantlist');
+
+        const dockCollection = collectionLinks().find(link => link.closest('.dock'));
+        expect(dockCollection).toHaveClass('dock-active');
+    });
+
+    it('does not light the Wantlist item on the collection page', () => {
+        renderNavbar('/app/collection');
+
+        expect(screen.getByRole('link', { name: /nav\.wantlist/ })).not.toHaveClass('menu-active');
     });
 });
