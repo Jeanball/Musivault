@@ -1,18 +1,33 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { RefreshCw, Search } from 'lucide-react';
+import { ArrowDown, ArrowUp, RefreshCw, Search, Tag } from 'lucide-react';
 import CollectionWantlistSwitch from '../components/Wantlist/CollectionWantlistSwitch';
 import WantCard from '../components/Wantlist/WantCard';
-import { getWantlist, refreshWantlist, removeFromWantlist } from '../api/wantlist';
+import { getWantlist, refreshWantlist, removeFromWantlist, startPriceCheck } from '../api/wantlist';
 import { isApiError, isCanceledError } from '../api/errors';
 import { useArtistSortPreference } from '../hooks/useArtistSortPreference';
 import { useDebounce } from '../hooks/useDebounce';
 import { toastService } from '../utils/toast';
-import { filterWants, sortWants, type WantSort } from '../utils/wantlist';
-import type { WantItem, WantlistConnection } from '../types/wantlist.types';
+import { ALL_FORMATS, applyWantFilters, defaultOrder, latestPriceCheck, sortWants, wantFormats, type SortOrder, type WantSort } from '../utils/wantlist';
+import type { PriceCheck, WantItem, WantlistConnection } from '../types/wantlist.types';
 
-const SORTS: WantSort[] = ['added', 'artist', 'title', 'year'];
+/** How often the page re-reads the wantlist while a price check runs, to show prices as they arrive. */
+const PRICE_POLL_MS = 3000;
+
+const SORTS: WantSort[] = ['added', 'artist', 'title', 'year', 'format', 'label', 'price'];
+const SORT_STORAGE_KEY = 'musivault_wantlist_sort';
+
+/** The sort kept for this browser session, like the collection's; the newest wants first otherwise. */
+const initialSort = (): { sort: WantSort; order: SortOrder } => {
+    try {
+        const stored = JSON.parse(sessionStorage.getItem(SORT_STORAGE_KEY) ?? 'null');
+        if (SORTS.includes(stored?.sort) && (stored.order === 'asc' || stored.order === 'desc')) return stored;
+    } catch {
+        // No storage, or unreadable: use the default.
+    }
+    return { sort: 'added', order: defaultOrder('added') };
+};
 
 /** The user's wantlist: search, sort, and a link from each record to its copies for sale on Discogs. */
 const WantlistPage: React.FC = () => {
@@ -20,12 +35,24 @@ const WantlistPage: React.FC = () => {
     const ignoreLeadingArticle = useArtistSortPreference();
     const [wants, setWants] = useState<WantItem[]>([]);
     const [connection, setConnection] = useState<WantlistConnection>('notConnected');
+    const [priceCheck, setPriceCheck] = useState<PriceCheck | null>(null);
     const [isLoading, setIsLoading] = useState(true);
     const [loadFailed, setLoadFailed] = useState(false);
     const [isRefreshing, setIsRefreshing] = useState(false);
     const [query, setQuery] = useState('');
-    const [sort, setSort] = useState<WantSort>('added');
+    const [{ sort, order }, setSortState] = useState(initialSort);
+    const [format, setFormat] = useState(ALL_FORMATS);
+    const [forSaleOnly, setForSaleOnly] = useState(false);
+    const [musivaultOnly, setMusivaultOnly] = useState(false);
     const debouncedQuery = useDebounce(query, 200);
+
+    useEffect(() => {
+        try {
+            sessionStorage.setItem(SORT_STORAGE_KEY, JSON.stringify({ sort, order }));
+        } catch {
+            // The sort just isn't remembered.
+        }
+    }, [sort, order]);
 
     useEffect(() => {
         const controller = new AbortController();
@@ -33,6 +60,7 @@ const WantlistPage: React.FC = () => {
             .then(data => {
                 setWants(data.wants);
                 setConnection(data.connection);
+                setPriceCheck(data.priceCheck);
             })
             .catch(error => {
                 if (!isCanceledError(error)) setLoadFailed(true);
@@ -64,6 +92,43 @@ const WantlistPage: React.FC = () => {
         }
     }, [t]);
 
+    const isChecking = priceCheck?.status === 'queued' || priceCheck?.status === 'running';
+
+    // While a check runs, read the wantlist again every few seconds so prices show up as they arrive, and say
+    // how it ended once it has.
+    useEffect(() => {
+        if (!isChecking) return;
+        const timer = setInterval(() => {
+            getWantlist()
+                .then(data => {
+                    setWants(data.wants);
+                    setPriceCheck(data.priceCheck);
+                    if (data.priceCheck?.status === 'completed') toastService.success(t('wantlist.pricesUpdated', 'Prices updated.'));
+                    if (data.priceCheck?.status === 'error') {
+                        toastService.error(data.priceCheck.errorCode === 'needsReconnect'
+                            ? t('wantlist.priceCheckReconnect', 'Discogs no longer accepts your token. Reconnect in Settings.')
+                            : t('wantlist.priceCheckFailed', 'The price check stopped because Discogs did not answer. The prices found so far are kept.'));
+                    }
+                })
+                // A missed poll is retried at the next one.
+                .catch(() => undefined);
+        }, PRICE_POLL_MS);
+        return () => clearInterval(timer);
+    }, [isChecking, t]);
+
+    const handleCheckPrices = useCallback(async () => {
+        try {
+            setPriceCheck(await startPriceCheck());
+        } catch (error) {
+            const status = isApiError(error) ? error.status : 0;
+            toastService.error(
+                status === 409 ? t('wantlist.priceCheckReconnect', 'Discogs no longer accepts your token. Reconnect in Settings.')
+                    : status === 400 ? t('wantlist.priceCheckUnavailable', 'This server has no Discogs credentials to check prices with.')
+                        : t('wantlist.priceCheckFailed', 'The price check stopped because Discogs did not answer. The prices found so far are kept.')
+            );
+        }
+    }, [t]);
+
     const handleRemove = useCallback(async (want: WantItem) => {
         try {
             await removeFromWantlist(want._id);
@@ -74,10 +139,16 @@ const WantlistPage: React.FC = () => {
         }
     }, [t]);
 
+    const pricesCheckedAt = useMemo(() => latestPriceCheck(wants), [wants]);
+
     const visible = useMemo(
-        () => sortWants(filterWants(wants, debouncedQuery), sort, ignoreLeadingArticle),
-        [wants, debouncedQuery, sort, ignoreLeadingArticle]
+        () => sortWants(applyWantFilters(wants, { query: debouncedQuery, format, forSaleOnly, musivaultOnly }), sort, ignoreLeadingArticle, order),
+        [wants, debouncedQuery, format, forSaleOnly, musivaultOnly, sort, order, ignoreLeadingArticle]
     );
+    const formats = useMemo(() => wantFormats(wants), [wants]);
+    // The switches only appear when they could change something.
+    const hasPrices = pricesCheckedAt !== undefined;
+    const hasLocalWants = useMemo(() => wants.some(want => want.origin === 'musivault'), [wants]);
 
     const canRefresh = connection === 'connected';
     const refreshButton = canRefresh && (
@@ -110,8 +181,24 @@ const WantlistPage: React.FC = () => {
                     {t('wantlist.title', 'Wantlist')}
                     {wants.length > 0 && <span className="ml-2 text-base font-normal text-base-content/60">{wants.length}</span>}
                 </h1>
-                {wants.length > 0 && refreshButton}
+                {wants.length > 0 && (
+                    <div className="flex flex-wrap gap-2">
+                        <button className="btn btn-outline btn-sm" onClick={handleCheckPrices} disabled={isChecking}>
+                            <Tag size={16} aria-hidden="true" />
+                            {isChecking
+                                ? t('wantlist.checkingPrices', { done: priceCheck?.done ?? 0, total: priceCheck?.total ?? 0, defaultValue: 'Checking prices… {{done}} of {{total}}' })
+                                : t('wantlist.checkPrices', 'Check prices')}
+                        </button>
+                        {refreshButton}
+                    </div>
+                )}
             </div>
+            {pricesCheckedAt && (
+                <p className="-mt-2 mb-4 text-xs text-base-content/60" data-testid="prices-note">
+                    {t('wantlist.pricesChecked', { date: new Date(pricesCheckedAt).toLocaleString(), defaultValue: 'Prices checked {{date}}.' })}{' '}
+                    {t('wantlist.pricesNote', 'Lowest asking price anywhere, without shipping.')}
+                </p>
+            )}
 
             {!isLoading && !loadFailed && connectionHint}
 
@@ -146,17 +233,58 @@ const WantlistPage: React.FC = () => {
                                 aria-label={t('wantlist.searchPlaceholder', 'Search artist, title, label, style…')}
                             />
                         </label>
-                        <select
-                            className="select select-bordered"
-                            value={sort}
-                            onChange={event => setSort(event.target.value as WantSort)}
-                            aria-label={t('wantlist.sortBy', 'Sort by')}
-                        >
-                            {SORTS.map(option => (
-                                <option key={option} value={option}>{t(`wantlist.sort.${option}`, option)}</option>
-                            ))}
-                        </select>
+                        <div className="flex gap-2">
+                            <select
+                                className="select select-bordered grow"
+                                value={sort}
+                                onChange={event => {
+                                    // A new column starts in its natural direction, like the collection's.
+                                    const next = event.target.value as WantSort;
+                                    setSortState({ sort: next, order: defaultOrder(next) });
+                                }}
+                                aria-label={t('wantlist.sortBy', 'Sort by')}
+                            >
+                                {SORTS.map(option => (
+                                    <option key={option} value={option}>{t(`wantlist.sort.${option}`, option)}</option>
+                                ))}
+                            </select>
+                            <button
+                                className="btn btn-square btn-outline"
+                                onClick={() => setSortState({ sort, order: order === 'asc' ? 'desc' : 'asc' })}
+                                aria-label={order === 'asc' ? t('wantlist.sortAscending', 'Ascending') : t('wantlist.sortDescending', 'Descending')}
+                            >
+                                {order === 'asc' ? <ArrowUp size={16} aria-hidden="true" /> : <ArrowDown size={16} aria-hidden="true" />}
+                            </button>
+                        </div>
                     </div>
+
+                    {(formats.length > 1 || hasPrices || hasLocalWants) && (
+                        <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+                            {formats.length > 1 && (
+                                <select
+                                    className="select select-bordered select-sm"
+                                    value={format}
+                                    onChange={event => setFormat(event.target.value)}
+                                    aria-label={t('wantlist.format', 'Format')}
+                                >
+                                    <option value={ALL_FORMATS}>{t('wantlist.allFormats', 'All formats')}</option>
+                                    {formats.map(name => <option key={name} value={name}>{name}</option>)}
+                                </select>
+                            )}
+                            {hasPrices && (
+                                <label className="label cursor-pointer gap-2 p-0 text-sm">
+                                    <input type="checkbox" className="checkbox checkbox-sm" checked={forSaleOnly} onChange={event => setForSaleOnly(event.target.checked)} />
+                                    {t('wantlist.forSaleOnly', 'For sale only')}
+                                </label>
+                            )}
+                            {hasLocalWants && (
+                                <label className="label cursor-pointer gap-2 p-0 text-sm">
+                                    <input type="checkbox" className="checkbox checkbox-sm" checked={musivaultOnly} onChange={event => setMusivaultOnly(event.target.checked)} />
+                                    {t('wantlist.musivaultOnly', 'Musivault only')}
+                                </label>
+                            )}
+                        </div>
+                    )}
 
                     {visible.length === 0 ? (
                         <p className="py-12 text-center text-base-content/60">{t('wantlist.noMatches', 'No wants match your search.')}</p>

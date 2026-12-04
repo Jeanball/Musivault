@@ -1,5 +1,15 @@
 import mongoose, { Schema, Document } from 'mongoose';
 
+/** What Discogs reported about the copies for sale of a release, at `checkedAt`. */
+export interface IWantMarket {
+    /** Number of copies for sale, anywhere. 0 when there are none. */
+    forSale: number;
+    /** The lowest asking price, without shipping, in `currency`. Absent when nothing is for sale. */
+    lowest?: number;
+    currency?: string;
+    checkedAt: Date;
+}
+
 /**
  * A release the user wants. Mirrors an entry of the Discogs wantlist; the release data is copied onto the
  * want itself (not an `Album`), because a want is never a collection record and must not appear in
@@ -27,6 +37,8 @@ export interface IWantItem extends Document {
     dateAdded: Date;
     /** `discogs` for a copy of a Discogs wantlist entry; `musivault` is reserved for wants kept only here. */
     origin: 'discogs' | 'musivault';
+    /** The copies for sale as of the last price check; absent before the first one. */
+    market?: IWantMarket;
     createdAt: Date;
     updatedAt: Date;
 }
@@ -47,7 +59,16 @@ const wantItemSchema = new Schema<IWantItem>({
     genres: { type: [String], default: [] },
     styles: { type: [String], default: [] },
     dateAdded: { type: Date, required: true },
-    origin: { type: String, enum: ['discogs', 'musivault'], default: 'discogs' }
+    origin: { type: String, enum: ['discogs', 'musivault'], default: 'discogs' },
+    market: {
+        type: new Schema<IWantMarket>({
+            forSale: { type: Number, required: true },
+            lowest: { type: Number },
+            currency: { type: String },
+            checkedAt: { type: Date, required: true }
+        }, { _id: false }),
+        default: undefined
+    }
 }, { timestamps: true });
 
 wantItemSchema.index({ user: 1, releaseId: 1 }, { unique: true });

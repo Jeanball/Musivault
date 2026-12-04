@@ -3,6 +3,7 @@ import axios from 'axios';
 import { logger } from '../config/logger.config';
 import { DiscogsCheckError } from '../services/discogsSync.service';
 import { handleDiscogsError } from '../utils/discogs.utils';
+import { getPriceCheck, startPriceCheck } from '../services/wantlistPrices.service';
 import { addWant, connectionOf, getWantStatus, listWants, refreshWantlist, removeWant } from '../services/wantlist.service';
 
 const positiveInteger = (value: unknown): number | null => {
@@ -10,14 +11,17 @@ const positiveInteger = (value: unknown): number | null => {
     return Number.isSafeInteger(id) && id > 0 ? id : null;
 };
 
-/** The user's wantlist, and whether they can copy it from Discogs: `{ wants, connection }`. */
+/**
+ * The user's wantlist, whether they can copy it from Discogs, and the progress of their price check:
+ * `{ wants, connection, priceCheck }` (`priceCheck` is null when none ran since the server started).
+ */
 export async function getWantlist(req: Request, res: Response) {
     try {
         if (!req.user) {
             res.status(401).json({ message: 'Unauthorized' });
             return;
         }
-        res.status(200).json({ wants: await listWants(req.user._id), connection: connectionOf(req.user) });
+        res.status(200).json({ wants: await listWants(req.user._id), connection: connectionOf(req.user), priceCheck: getPriceCheck(req.user._id) });
     } catch (error) {
         logger.error({ err: error }, 'Error in getWantlist');
         res.status(500).json({ message: 'Internal server error' });
@@ -105,6 +109,29 @@ export async function removeFromWantlist(req: Request, res: Response) {
         else res.status(409).json({ code: 'fromDiscogs', message: 'This want comes from your Discogs wantlist: remove it there.' });
     } catch (error) {
         logger.error({ err: error }, 'Error in removeFromWantlist');
+        res.status(500).json({ message: 'Internal server error' });
+    }
+}
+
+/**
+ * Start checking the copies for sale and the lowest price of every want, in the background. Replies 202 with
+ * `{ priceCheck }`; poll `getWantlist` for progress. 409 when the token needs reconnecting; 400 when the
+ * server has no Discogs credentials.
+ */
+export async function startWantlistPriceCheck(req: Request, res: Response) {
+    try {
+        if (!req.user) {
+            res.status(401).json({ message: 'Unauthorized' });
+            return;
+        }
+        const { state } = await startPriceCheck(req.user._id);
+        res.status(202).json({ priceCheck: state });
+    } catch (error) {
+        if (error instanceof DiscogsCheckError) {
+            res.status(error.code === 'unavailable' ? 400 : 409).json({ code: error.code, message: error.message });
+            return;
+        }
+        logger.error({ err: error }, 'Error in startWantlistPriceCheck');
         res.status(500).json({ message: 'Internal server error' });
     }
 }

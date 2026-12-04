@@ -4,7 +4,7 @@ import { ExternalLink, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { WantItem } from '../../types/wantlist.types';
 import { getImageUrl } from '../../utils/imageUrl';
-import { sellMasterUrl, sellReleaseUrl } from '../../utils/wantlist';
+import { formatPrice, sellMasterUrl, sellReleaseUrl } from '../../utils/wantlist';
 
 interface Props {
     want: WantItem;
@@ -44,6 +44,22 @@ const WantCard: React.FC<Props> = ({ want, onRemove }) => {
                 </Link>
                 {details && <p className="truncate text-xs text-base-content/60">{details}</p>}
                 {descriptions && <p className="truncate text-xs text-base-content/60">{descriptions}</p>}
+                {want.market && (
+                    <p
+                        className={`text-sm font-medium ${want.market.forSale > 0 ? 'text-success' : 'text-base-content/50'}`}
+                        title={new Date(want.market.checkedAt).toLocaleString()}
+                        data-testid="want-market"
+                    >
+                        {want.market.forSale === 0
+                            ? t('wantlist.noneForSale', 'None for sale')
+                            : [
+                                t('wantlist.forSale', { count: want.market.forSale, defaultValue: '{{count}} for sale' }),
+                                want.market.lowest !== undefined
+                                    ? t('wantlist.fromPrice', { price: formatPrice(want.market.lowest, want.market.currency), defaultValue: 'from {{price}}' })
+                                    : null
+                            ].filter(Boolean).join(' · ')}
+                    </p>
+                )}
                 <div className="mt-auto flex flex-wrap gap-2 pt-2">
                     <a href={sellReleaseUrl(want.releaseId)} target="_blank" rel="noopener noreferrer" className="btn btn-primary btn-xs">
                         {t('wantlist.copiesForSale', 'Copies for sale')}
