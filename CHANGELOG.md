@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Run on Node 24 (the active LTS, Node 20 has reached end of life): `.nvmrc`, `engines`, both Dockerfiles and the CI workflow
 - In production with no `CORS_ORIGINS` set, accept only same-origin requests instead of any origin; the standard deployment is same-origin regardless and is unaffected, a deployment that puts the frontend and the API on different origins with nothing unifying them now needs to set `CORS_ORIGINS` explicitly
 - Pin the GitHub Actions to commit hashes, bump the ones in the Docker publish workflow, and give Dependabot a 7-day cooldown
+- Stop publishing a `sha-<commit>` image tag on every merge (each one stayed in the registry forever); the commit is in the image's `commit` and `org.opencontainers.image.revision` labels
 - Skip the Docker build on docs-only pull requests and cancel a superseded pull request build; the `develop` image tag is unchanged (it comes from the branch name)
 - Remove npm from the backend image (the app starts with `node`) and add a health check to the frontend image
 - Remove the unused `express-validator`, `@types/bcryptjs` and `@types/uuid` from the backend, and the unused `stopTaskScheduler` and `getRunningTaskState`
