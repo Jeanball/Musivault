@@ -56,6 +56,8 @@ export interface IUser extends Document<mongoose.Types.ObjectId> {
   lastLogin?: Date
   authProvider: 'local' | 'oidc'
   authId?: string
+  /** Bumped whenever the password changes, so a token signed before that point is rejected. */
+  tokenVersion: number
   comparePassword(password: string): Promise<boolean>
 }
 
@@ -63,6 +65,7 @@ const userSchema = new Schema<IUser>({
   username: {
     type: String,
     required: true,
+    unique: true,
   },
   email: {
     type: String,
@@ -173,10 +176,27 @@ const userSchema = new Schema<IUser>({
     type: String,
     sparse: true,
     unique: true
+  },
+  tokenVersion: {
+    type: Number,
+    default: 0
   }
 })
 
+/**
+ * The token-invalidation rule applied in the pre-save hook below (A-6), kept as a pure
+ * function so it can be tested without a database: a password change (including it being
+ * cleared, e.g. on OIDC linking) invalidates every token already signed for this account.
+ * Skipped on creation, where the token is generated from the in-memory document before
+ * this first save runs.
+ */
+export function nextTokenVersion(isNew: boolean, passwordModified: boolean, currentVersion: number): number {
+  return !isNew && passwordModified ? (currentVersion || 0) + 1 : currentVersion;
+}
+
 userSchema.pre<IUser>("save", async function (next) {
+  this.tokenVersion = nextTokenVersion(this.isNew, this.isModified("password"), this.tokenVersion);
+
   // Skip password hashing for OIDC users or if password not modified
   if (!this.isModified("password") || !this.password) {
     return next()

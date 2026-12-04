@@ -37,6 +37,13 @@ const protectRoute = async (req: Request, res: Response, next: NextFunction) => 
             return;
         }
 
+        // A token signed before the account's password last changed is stale (A-6): an
+        // older token has no "v" claim, which only matches an account never changed since.
+        if ((decoded.v ?? 0) !== user.tokenVersion) {
+            res.status(401).json({ message: "Unauthorized, session expired" });
+            return;
+        }
+
         req.user = user;
 
         next();

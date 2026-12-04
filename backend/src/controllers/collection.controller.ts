@@ -484,6 +484,13 @@ export async function addToCollection(req: Request, res: Response) {
 
     const { discogsId, title, artist, year, thumb, cover_image, format, genres, styles, tracklist, labels, mediaCondition, sleeveCondition } = req.body as AddToCollectionBody;
 
+    // discogsId goes straight into a Mongo query below; anything but a plain positive integer
+    // (e.g. a query operator object) must be rejected here, not passed through (A-17).
+    if (!Number.isInteger(discogsId) || discogsId <= 0) {
+      res.status(400).json({ message: 'discogsId must be a positive integer' });
+      return;
+    }
+
     // Find or create album
     let album = await Album.findOne({ discogsId });
     if (!album) {
@@ -1046,10 +1053,11 @@ function manualCoverPath(file: Express.Multer.File | undefined): string {
 const SPOTIFY_COVER_CDN = /^https:\/\/i\.scdn\.co\//i;
 
 /**
- * Cover of a new manual album: an uploaded file wins; otherwise a cover
- * localized by the Spotify import endpoint is reused. A Spotify CDN URL is
- * accepted only so a failed localization can be retried here, never an
- * arbitrary client-provided URL.
+ * Cover of a new manual album: an uploaded file wins; otherwise a Spotify CDN URL
+ * from the import prefill is downloaded fresh. A `/uploads/covers/...` path is never
+ * trusted from the client here (A-7): the Spotify importer used to localize the cover
+ * up front and have the client send that path back, which let anyone claim and later
+ * delete a cover file they never uploaded, by referencing its path on their own album.
  */
 async function resolveNewManualCover(
   req: Request,
@@ -1059,7 +1067,6 @@ async function resolveNewManualCover(
   if (file) return manualCoverPath(file);
 
   const value = trimmedString(body.coverImage);
-  if (value.startsWith('/uploads/covers/')) return value;
   if (SPOTIFY_COVER_CDN.test(value)) {
     return downloadCoverToLocal(value, 'Spotify cover');
   }

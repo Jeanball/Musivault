@@ -18,8 +18,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Show the commit date instead of the build date in Settings → About; `/api/version` now returns `commitDate` (was `buildDate`), `dirty`, and `null` for an unknown commit or date
 - Run on Node 24 (the active LTS, Node 20 has reached end of life): `.nvmrc`, `engines`, both Dockerfiles and the CI workflow
+- In production with no `CORS_ORIGINS` set, accept only same-origin requests instead of any origin; the standard deployment is same-origin regardless and is unaffected, a deployment that puts the frontend and the API on different origins with nothing unifying them now needs to set `CORS_ORIGINS` explicitly
 
 ### Fixed
+- Changing your password now signs out every other session instead of leaving a token valid for the rest of its 15 days
+- Stop a manual album's cover from being set to any already-stored file's path a client supplies directly, which could later be deleted by clearing or replacing it; the Spotify import preview no longer pre-downloads its cover for the same reason
+- Reject a non-integer `discogsId` when adding an album instead of letting it reach the database query
+- Validate every Discogs id parameter (release, artist, label, master, and a discogsId-type reference lookup) as a positive integer before it reaches `api.discogs.com`
+- Run the same bcrypt work for a login attempt on an unknown account as on a known one, and reject a non-string identifier or password, instead of a 500 or a timing difference telling an attacker which accounts exist
+- Stop echoing the new account's own password hash back in the signup response, and check the username for a conflict too, not just the email
+- Enforce unique usernames at the database level, renaming an existing duplicate first if one is found
 - Keep a " - " in the master title on the versions page instead of cutting it at the first one
 - Split search result titles at the first " - " so an album title containing one is no longer shown as part of the artist
 - Show "Unknown" for a missing commit or date instead of the time the backend started, give pull request and manual image builds a commit date, and drop the channel badge when the image tag is pinned to a release such as `1.16.2`

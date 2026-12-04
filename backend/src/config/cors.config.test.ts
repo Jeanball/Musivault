@@ -9,8 +9,8 @@ describe('getCorsOrigins', () => {
         expect(getCorsOrigins(env({ CORS_ORIGINS: '*', NODE_ENV: 'production' }))).toBe(true);
     });
 
-    it('accepts any origin in production without CORS_ORIGINS', () => {
-        expect(getCorsOrigins(env({ NODE_ENV: 'production' }))).toBe(true);
+    it('accepts no cross-origin request in production without CORS_ORIGINS (A-10/black-box E): same-origin is unaffected', () => {
+        expect(getCorsOrigins(env({ NODE_ENV: 'production' }))).toEqual([]);
     });
 
     it('uses the explicit list, trimmed, in production and in development', () => {

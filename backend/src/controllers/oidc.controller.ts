@@ -157,7 +157,7 @@ export async function handleOIDCCallback(req: Request, res: Response) {
         }
 
         // Generate JWT token
-        const token = generateToken(user.id.toString());
+        const token = generateToken(user.id.toString(), user.tokenVersion);
 
         res.cookie('jwt', token, {
             httpOnly: true,
