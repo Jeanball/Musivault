@@ -15,6 +15,7 @@ import { cleanupArtistNames } from './cleanup-artist-names';
 import { migrateAlbumData } from './migrate-album-data';
 import { backfillValueSnapshots } from './backfill-value-snapshots';
 import { backfillCustomFieldUuids } from './backfill-custom-field-uuids';
+import { backfillManualAlbumOwners } from './backfill-manual-album-owners';
 import { logger } from '../config/logger.config';
 
 interface MigrationDefinition {
@@ -111,6 +112,15 @@ const MIGRATIONS: MigrationDefinition[] = [
     run: async () => {
       await migrateAlbumData();
       return 'Discogs genres backfill complete';
+    }
+  },
+  {
+    id: '2026-12-03_manual-album-owners',
+    description: 'Give every manual album an owner, splitting one still shared by more than one user',
+    type: 'blocking',
+    run: async () => {
+      await backfillManualAlbumOwners();
+      return 'Manual album owners assigned';
     }
   },
 ];

@@ -60,6 +60,16 @@ describe('uploadCover', () => {
         expect(res.status).toBe(201);
     });
 
+    it('stores the extension for the declared mimetype, not the client-supplied filename', async () => {
+        // A client-chosen extension (e.g. ".html") would otherwise be served back from
+        // /uploads with that content type, regardless of what mimetype it declared.
+        const res = await upload('/cover', 'cover', Buffer.alloc(64), 'evil.html', 'image/png');
+
+        expect(res.status).toBe(201);
+        const body = await res.json();
+        expect(body.filename).toMatch(/\.png$/);
+    });
+
     it('rejects a file over 5 MB with 413 and leaves nothing on disk', async () => {
         const before = fs.readdirSync(coversDir).length;
         const res = await upload('/cover', 'cover', Buffer.alloc(5 * 1024 * 1024 + 1), 'big.png', 'image/png');

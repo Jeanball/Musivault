@@ -132,6 +132,12 @@ export async function handleOIDCCallback(req: Request, res: Response) {
             if (user.authProvider === 'local') {
                 user.authProvider = 'oidc';
                 user.authId = sub;
+                // Local signup has no email verification, so this account may have been
+                // registered by someone other than the IdP-verified owner of this email,
+                // counting on the password they set surviving the link (A-5). Clearing it
+                // here makes the account behave exactly like one created by OIDC to begin
+                // with: local/password login is never possible again.
+                user.password = undefined;
             }
             // Keep display name in sync with IdP
             user.displayName = displayName;
