@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allowsLocalNetworkOrigins, getCorsOrigins, isLocalNetworkOrigin } from './cors.config';
+import { allowsLocalNetworkOrigins, getCorsOrigins, isLocalNetworkOrigin, isSameOriginRequest } from './cors.config';
 
 const env = (vars: Record<string, string>) => vars as NodeJS.ProcessEnv;
 
@@ -76,5 +76,21 @@ describe('isLocalNetworkOrigin', () => {
         'not a url',
     ])('rejects %s', origin => {
         expect(isLocalNetworkOrigin(origin)).toBe(false);
+    });
+});
+
+describe('isSameOriginRequest', () => {
+    it('accepts an Origin that names the host the request was sent to, over http or https', () => {
+        expect(isSameOriginRequest('https://music.example.com', 'music.example.com')).toBe(true);
+        expect(isSameOriginRequest('http://192.168.1.5:3000', '192.168.1.5:3000')).toBe(true);
+        expect(isSameOriginRequest('https://Music.Example.com', 'music.example.com')).toBe(true);
+    });
+
+    it('refuses another host, another port, a look-alike host and a missing or malformed value', () => {
+        expect(isSameOriginRequest('https://evil.example.com', 'music.example.com')).toBe(false);
+        expect(isSameOriginRequest('https://music.example.com:8443', 'music.example.com')).toBe(false);
+        expect(isSameOriginRequest('https://music.example.com.evil.com', 'music.example.com')).toBe(false);
+        expect(isSameOriginRequest('https://music.example.com', undefined)).toBe(false);
+        expect(isSameOriginRequest('not a url', 'music.example.com')).toBe(false);
     });
 });
