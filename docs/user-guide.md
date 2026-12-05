@@ -83,12 +83,13 @@ Prices are refreshed in the background about once a week; the date of the last u
 The **Wantlist** is the list of records you are looking for. It sits next to the Collection (a menu item on a
 computer, a switch at the top of the Collection page on a phone).
 
-- **Copy yours from Discogs.** If you have [connected Discogs](#connecting-discogs), press **Update from Discogs**.
-  It adds new wants and refreshes known ones. It **never removes** anything, so a record you took off Discogs stays
-  until you remove it. Without a connection the button is replaced by a hint to connect first.
+- **Copy yours from Discogs.** If you have [connected Discogs](#connecting-discogs), your wantlist is read by
+  [**Check now**](#check-now) in Settings, together with your collection. The report lists the wants that are new on
+  Discogs and the ones Discogs no longer lists, and you tick what to copy or remove. Without a connection the page
+  shows a hint to connect first; an empty wantlist links to Settings.
 - **Add from Musivault.** On a release page, **Add to wantlist** keeps it in Musivault only. It is marked **Musivault
-  only** and can be removed here. If it is later found on your Discogs wantlist it becomes the Discogs one. Records
-  that came from Discogs are removed on Discogs.
+  only** and can be removed here. If the next check finds it on your Discogs wantlist it becomes the Discogs one.
+  Records that came from Discogs are removed on Discogs, then in Musivault by the next check.
 - **Find and sort.** Search by artist, title, label or year. Sort by artist, title, year, format, label, date added or
   lowest price, in either direction. Filter by format, "has copies for sale", "Musivault only" and "hide records I own".
 - **Copies for sale.** Each record links to its Discogs listings, and to all pressings of the album. Use
@@ -139,9 +140,11 @@ Optional, per user, in **Settings → Discogs** (visible only if the server has 
 
 ### Check now
 
-**Settings → Discogs → Check now** compares your Discogs collection with Musivault and shows a report. The check
-itself **changes nothing**: records change only when you press **Refresh** or **Apply**. It runs in the background
-(it reads your Discogs collection a page of 100 releases at a time), so you can leave the page. Only one Discogs job
+**Settings → Discogs → Check now** compares your Discogs collection and wantlist with Musivault and shows a report.
+The check itself **adds, removes and changes no record**: they change only when you press **Refresh** or **Apply**.
+The one thing it does on its own is keep the wants you already have up to date (their details) and link a want you
+added only in Musivault to its Discogs entry when it finds it there. It runs in the background (it reads your Discogs
+collection and then your wantlist, a page of 100 at a time), so you can leave the page. Only one Discogs job
 runs at a time on a server, because Discogs limits how fast it can be asked; a second one shows "Waiting for another
 check to finish". The server also checks every connected user weekly, and a notice with a **Review** button tells you
 when changes are waiting.
@@ -155,6 +158,8 @@ sync.
 |---|---|---|
 | **New on Discogs** | In your Discogs collection but not in Musivault | Tick the rows and **Apply selected** (or **Apply all**) to add them. Each takes about 5 seconds, so a big list takes a while; it keeps running if you leave the page, and **Stop** ends it after the current record. A row can say *possible move, tick only if it is another copy* (a record of yours may have changed release) or *tick the merged record too to add this copy* |
 | **Merged on Discogs** | A record of yours has moved, or may have moved, to another Discogs release. *Same Discogs entry* means Discogs itself moved it; *likely* means an entry there has the same artist, title, format and year | **Starts unticked.** Compare the new release with your copy first, then tick it and apply: the record points to the new release and keeps your condition, notes and custom fields |
+| **New on your Discogs wantlist** | On your Discogs wantlist but not on your wantlist here | **Starts ticked.** Apply copies them from the list the check just read, which is quick. **Apply all** includes them |
+| **No longer on your Discogs wantlist** | Copied from Discogs earlier, but Discogs no longer lists them. Wants you added only in Musivault are never listed | **Starts unticked**, because it deletes the want here. Tick the ones to remove and **Apply selected**. **Apply all** never removes them |
 | **Updated on Discogs** | The release details (title, artist, year, genres, styles or labels) changed on Discogs. Covers and tracklists are not compared | **Refresh** one record or **Refresh all**. Your condition, notes, custom fields and price stay. A record marked *has your local edits* would lose them, and you are asked first |
 | **Only in Musivault** | In Musivault but not in your Discogs collection (manual albums, or records you removed on Discogs) | Information only; nothing is removed |
 | **Please check** | Records that look related to something on Discogs: a *possible move* (your record is on one release and another is new on Discogs), a *possible duplicate*, or a *shared release* (Discogs has several copies of one release, so it is not a duplicate) | Information only; compare both releases with your copy and decide |
@@ -163,7 +168,9 @@ Also on the report: **Use Discogs dates** sets the date added of the matched rec
 Discogs and rebuilds the value history from those dates (you are asked to confirm). After an apply, a summary tells
 you how many were added, relinked, skipped (they no longer applied) or failed, with a **Details** list.
 
-The report covers your collection. Your [wantlist](#the-wantlist) has its own **Update from Discogs** button.
+A line under the summary says how many records are on your Discogs wantlist and how many wants are kept only in
+Musivault. If the wantlist could not be read this time, the line says so and the collection result is still valid.
+After an apply, the summary also says how many wants were added and removed.
 
 Your token is stored encrypted, never sent back to the browser, and deleted when you disconnect.
 

@@ -119,7 +119,7 @@ backend/src/
 | `/api/auth` | Signup, login, logout, token verification, auth config, OIDC (`/api/auth/oidc/…`) |
 | `/api/users` | Profile and account changes |
 | `/api/collection` | The user's collection: list, add (Discogs or manual), edit, delete, import CSV, export, stats, value |
-| `/api/wantlist` | Wantlist: list, add, remove, copy from Discogs, price check |
+| `/api/wantlist` | Wantlist: list, add, remove, price check (copying from Discogs is part of `/api/discogs-sync`) |
 | `/api/discogs` | Discogs search, release, master and artist lookups |
 | `/api/discogs-account` | Connect, test and disconnect a user's Discogs account |
 | `/api/discogs-sync` | Check the collection against Discogs, read the report, apply chosen changes |
@@ -182,11 +182,16 @@ Everything that calls Discogs goes through `utils/discogs.utils.ts` (`discogsReq
   [`ENCRYPTION_KEY`](configuration.md#encryption_key), used for their collection and wantlist). The application key and secret are
   [`DISCOGS_KEY` and `DISCOGS_SECRET`](configuration.md#discogs_key-and-discogs_secret).
 - **Jobs run one at a time.** `enqueueJob` in `discogsSync.service.ts` is a single queue shared by collection
-  checks, applying changes and wantlist copying; a user can have only one queued or running job.
+  checks and applying changes (wantlist rows included); a user can have only one queued or running job.
 - **Collection check:** reads the user's Discogs collection, compares it with the Musivault collection and stores a
-  report. A check never changes the collection; **apply** changes only the rows the user ticked.
+  report. A check never changes the collection; **apply** changes only the rows the user ticked. The same job then
+  reads the wantlist (`wantlistSync.service.ts`); if that read fails the collection result is kept and the report's
+  `wantlist.status` is `failed`, except that a rejected token (401) fails the whole job.
 - **Wantlist:** read from Discogs into `WantItem`; records can also be added in Musivault only (`origin:
-  musivault`). A refresh adds and updates, never removes. Ownership ("already in your collection") is computed when
+  musivault`). The check reports wants new on Discogs and wants it no longer lists (only `origin: discogs` ones,
+  never removed unless ticked), and refreshes the known ones, which also makes a Musivault-only want the Discogs one.
+  **apply** copies the ticked wants from a wantlist read again at that moment, with no per-want Discogs call, and
+  skips a row that no longer holds. Ownership ("already in your collection") is computed when
   the list is read, by exact Discogs release id.
 
 ## Background tasks
