@@ -44,7 +44,7 @@ const isId = (value: unknown): value is number => Number.isInteger(value) && (va
 
 /**
  * Start applying what the user ticked in the last check: `{ add: releaseId[], relink: { itemId, releaseId }[],
- * useDiscogsDates: boolean }`. Replies 202; poll `getDiscogsReport` and read `apply`.
+ * wantAdd: releaseId[], wantRemove: releaseId[], useDiscogsDates: boolean }`. Replies 202; poll `getDiscogsReport` and read `apply`.
  * 400 for a malformed or empty selection, no account or no check; 409 when the token needs reconnecting
  * or another Discogs job is running.
  */
@@ -55,9 +55,11 @@ export async function startDiscogsApply(req: Request, res: Response) {
             return;
         }
 
-        const { add = [], relink = [], useDiscogsDates = false } = req.body ?? {};
+        const { add = [], relink = [], wantAdd = [], wantRemove = [], useDiscogsDates = false } = req.body ?? {};
         const valid = Array.isArray(add) && add.every(isId)
             && Array.isArray(relink) && relink.every(r => r && mongoose.isValidObjectId(r.itemId) && isId(r.releaseId))
+            && Array.isArray(wantAdd) && wantAdd.every(isId)
+            && Array.isArray(wantRemove) && wantRemove.every(isId)
             && typeof useDiscogsDates === 'boolean';
         if (!valid) {
             res.status(400).json({ code: 'invalid', message: 'Invalid selection.' });
@@ -67,6 +69,8 @@ export async function startDiscogsApply(req: Request, res: Response) {
         await startApply(req.user._id, {
             add: [...new Set<number>(add)],
             relink: relink.map((r: { itemId: string; releaseId: number }) => ({ itemId: String(r.itemId), releaseId: r.releaseId })),
+            wantAdd: [...new Set<number>(wantAdd)],
+            wantRemove: [...new Set<number>(wantRemove)],
             useDiscogsDates
         });
         res.status(202).json({ status: 'queued' });

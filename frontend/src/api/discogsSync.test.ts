@@ -31,7 +31,7 @@ describe('api/discogsSync', () => {
 
     it('sends the ticked rows to apply', async () => {
         const post = vi.spyOn(client, 'post').mockResolvedValue({ data: { status: 'queued' } });
-        const selection = { add: [1, 2], relink: [{ itemId: 'a', releaseId: 7 }], useDiscogsDates: false };
+        const selection = { add: [1, 2], relink: [{ itemId: 'a', releaseId: 7 }], wantAdd: [5], wantRemove: [6], useDiscogsDates: false };
 
         await applyDiscogsSelection(selection);
 

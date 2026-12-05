@@ -181,6 +181,9 @@ interface Ticks {
     untickedNew: Set<number>;
     tickedOptIn: Set<number>;
     tickedMerged: Set<string>;
+    /** Wantlist rows: new wants start ticked, removals start unticked (they delete a want). */
+    untickedWantNew: Set<number>;
+    tickedWantRemove: Set<number>;
 }
 
 /**
@@ -194,7 +197,7 @@ const DiscogsCheckReport: React.FC = () => {
     const { refresh: refreshPending } = useDiscogsPending();
     const [report, setReport] = useState<DiscogsSyncReport | null>(null);
     const [isStarting, setIsStarting] = useState(false);
-    const [ticks, setTicksState] = useState<Ticks>({ result: null, untickedNew: new Set(), tickedOptIn: new Set(), tickedMerged: new Set() });
+    const [ticks, setTicksState] = useState<Ticks>({ result: null, untickedNew: new Set(), tickedOptIn: new Set(), tickedMerged: new Set(), untickedWantNew: new Set(), tickedWantRemove: new Set() });
     const [confirm, setConfirm] = useState<Confirm>(null);
     // One refresh at a time: each one calls Discogs.
     const [refreshingId, setRefreshingId] = useState<string | null>(null);
@@ -243,7 +246,7 @@ const DiscogsCheckReport: React.FC = () => {
     const resultKey = report?.status === 'completed' ? report.finishedAt ?? report.startedAt : null;
     const current: Ticks = ticks.result === resultKey
         ? ticks
-        : { result: resultKey, untickedNew: new Set(), tickedOptIn: new Set(), tickedMerged: new Set() };
+        : { result: resultKey, untickedNew: new Set(), tickedOptIn: new Set(), tickedMerged: new Set(), untickedWantNew: new Set(), tickedWantRemove: new Set() };
     const flags = report?.flags ?? [];
     const possibleMoves = new Set(flags.filter(f => f.kind === 'possibleMove').map(f => f.release.releaseId));
     const selectedMerged = new Set((report?.merged ?? []).map(m => m.item.itemId).filter(id => current.tickedMerged.has(id)));
@@ -256,6 +259,9 @@ const DiscogsCheckReport: React.FC = () => {
     const selectedNew = new Set((report?.newOnDiscogs ?? []).map(r => r.releaseId).filter(
         id => isOptIn(id) ? current.tickedOptIn.has(id) && !awaitsMerge(id) : !current.untickedNew.has(id)
     ));
+    const wantlist = report?.wantlist;
+    const selectedWantNew = new Set((wantlist?.newOnDiscogs ?? []).map(w => w.releaseId).filter(id => !current.untickedWantNew.has(id)));
+    const selectedWantRemove = new Set((wantlist?.noLongerOnDiscogs ?? []).map(w => w.releaseId).filter(id => current.tickedWantRemove.has(id)));
     const setTicks = (change: Partial<Omit<Ticks, 'result'>>) => setTicksState({ ...current, ...change });
 
     const start = async () => {
@@ -356,6 +362,11 @@ const DiscogsCheckReport: React.FC = () => {
                 .filter(m => selectedMerged.has(m.item.itemId))
                 .map(m => ({ itemId: m.item.itemId, releaseId: m.release.releaseId }))
             : [],
+        // "Apply all" copies every new want but removes none: removals are opt-in, like merges.
+        wantAdd: completed
+            ? completed.wantlist?.newOnDiscogs.filter(w => all || selectedWantNew.has(w.releaseId)).map(w => w.releaseId) ?? []
+            : [],
+        wantRemove: completed && !all ? [...selectedWantRemove] : [],
         useDiscogsDates: false
     });
     const estimate = (records: number): string => {
@@ -367,9 +378,13 @@ const DiscogsCheckReport: React.FC = () => {
             ? t('discogsApply.durationHours', { hours })
             : t('discogsApply.durationHoursMinutes', { hours, minutes });
     };
-    const tickedCount = selectedNew.size + selectedMerged.size;
+    const tickedCount = selectedNew.size + selectedMerged.size + selectedWantNew.size + selectedWantRemove.size;
+    // Only added records take a while (about two Discogs calls each); a want is copied from the list already read.
     const allCount = selectionOf(true).add.length;
-    const applicableCount = completed ? completed.counts.newOnDiscogs + completed.counts.merged : 0;
+    const allWantCount = selectionOf(true).wantAdd.length;
+    const applicableCount = completed
+        ? completed.counts.newOnDiscogs + completed.counts.merged + (wantlist?.newCount ?? 0) + (wantlist?.removedCount ?? 0)
+        : 0;
 
     const toggle = <K extends number | string>(keys: Set<K>, key: K): Set<K> => {
         const next = new Set(keys);
@@ -425,8 +440,17 @@ const DiscogsCheckReport: React.FC = () => {
                             </button>
                         </div>
                     )}
-                    {completed.counts.newOnDiscogs + completed.counts.merged + completed.counts.onlyInMusivault + updated.length === 0 && (
+                    {completed.counts.newOnDiscogs + completed.counts.merged + completed.counts.onlyInMusivault + updated.length
+                        + (wantlist?.newCount ?? 0) + (wantlist?.removedCount ?? 0) === 0 && (
                         <p className="text-sm text-success">{t('discogsCheck.inSync')}</p>
+                    )}
+
+                    {wantlist && (
+                        <p className="text-sm" data-testid="wantlist-summary">
+                            {wantlist.status === 'failed'
+                                ? t('discogsCheck.wantlistFailed')
+                                : t('discogsCheck.wantlistSummary', { total: wantlist.total, local: wantlist.localOnly })}
+                        </p>
                     )}
 
                     {applicableCount > 0 && (
@@ -438,9 +462,13 @@ const DiscogsCheckReport: React.FC = () => {
                             >
                                 {t('discogsApply.applySelected', { count: tickedCount })}
                             </button>
-                            {allCount > 0 && (
-                                <button className="btn btn-outline btn-sm" disabled={busy} onClick={() => setConfirm('all')}>
-                                    {t('discogsApply.applyAll', { count: allCount })}
+                            {allCount + allWantCount > 0 && (
+                                <button
+                                    className="btn btn-outline btn-sm"
+                                    disabled={busy}
+                                    onClick={() => allCount > 0 ? setConfirm('all') : void apply(selectionOf(true))}
+                                >
+                                    {t('discogsApply.applyAll', { count: allCount + allWantCount })}
                                 </button>
                             )}
                         </div>
@@ -500,6 +528,46 @@ const DiscogsCheckReport: React.FC = () => {
                                 discogsId={m.release.releaseId}
                                 checked={selectedMerged.has(m.item.itemId)}
                                 onToggle={() => setTicks({ tickedMerged: toggle(current.tickedMerged, m.item.itemId) })}
+                            />
+                        ))}
+                    </Section>
+                    <Section
+                        title={t('discogsCheck.wantNewTitle')}
+                        hint={t('discogsCheck.wantNewHint')}
+                        count={wantlist?.newCount ?? 0}
+                        selected={selectedWantNew.size}
+                        onSelectAll={() => setTicks({ untickedWantNew: new Set() })}
+                        onSelectNone={() => setTicks({ untickedWantNew: new Set((wantlist?.newOnDiscogs ?? []).map(w => w.releaseId)) })}
+                    >
+                        {(wantlist?.newOnDiscogs ?? []).map(w => (
+                            <Row
+                                key={w.releaseId}
+                                artist={w.artist}
+                                title={w.title}
+                                detail={[w.year, w.format].filter(Boolean).join(' · ')}
+                                discogsId={w.releaseId}
+                                checked={selectedWantNew.has(w.releaseId)}
+                                onToggle={() => setTicks({ untickedWantNew: toggle(current.untickedWantNew, w.releaseId) })}
+                            />
+                        ))}
+                    </Section>
+                    <Section
+                        title={t('discogsCheck.wantGoneTitle')}
+                        hint={t('discogsCheck.wantGoneHint')}
+                        count={wantlist?.removedCount ?? 0}
+                        selected={selectedWantRemove.size}
+                        onSelectAll={() => setTicks({ tickedWantRemove: new Set((wantlist?.noLongerOnDiscogs ?? []).map(w => w.releaseId)) })}
+                        onSelectNone={() => setTicks({ tickedWantRemove: new Set() })}
+                    >
+                        {(wantlist?.noLongerOnDiscogs ?? []).map(w => (
+                            <Row
+                                key={w.releaseId}
+                                artist={w.artist}
+                                title={w.title}
+                                detail={[w.year, w.format].filter(Boolean).join(' · ')}
+                                discogsId={w.releaseId}
+                                checked={selectedWantRemove.has(w.releaseId)}
+                                onToggle={() => setTicks({ tickedWantRemove: toggle(current.tickedWantRemove, w.releaseId) })}
                             />
                         ))}
                     </Section>
@@ -591,7 +659,7 @@ const DiscogsCheckReport: React.FC = () => {
                             <button className="btn btn-ghost" onClick={() => setConfirm(null)}>{t('discogsApply.cancel')}</button>
                             <button
                                 className="btn btn-primary"
-                                onClick={() => void apply(confirm === 'dates' ? { add: [], relink: [], useDiscogsDates: true } : selectionOf(confirm === 'all'))}
+                                onClick={() => void apply(confirm === 'dates' ? { add: [], relink: [], wantAdd: [], wantRemove: [], useDiscogsDates: true } : selectionOf(confirm === 'all'))}
                             >
                                 {t('discogsApply.confirm')}
                             </button>

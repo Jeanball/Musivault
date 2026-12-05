@@ -59,6 +59,9 @@ const DiscogsApplyStatus: React.FC<Props> = ({ apply, onStop }) => {
                     {t('discogsApply.done', { added: apply.added, relinked: apply.relinked })}
                 </p>
             )}
+            {(apply.wantsAdded > 0 || apply.wantsRemoved > 0) && (
+                <p>{t('discogsApply.wantsDone', { added: apply.wantsAdded, removed: apply.wantsRemoved })}</p>
+            )}
             {apply.datesUpdated > 0 && <p>{t('discogsApply.datesDone', { count: apply.datesUpdated })}</p>}
             {apply.instanceIdsStored > 0 && (
                 <p className="text-base-content/70">{t('discogsApply.linked', { count: apply.instanceIdsStored })}</p>
@@ -71,8 +74,8 @@ const DiscogsApplyStatus: React.FC<Props> = ({ apply, onStop }) => {
                     <ul className="divide-y divide-base-300 max-h-60 overflow-y-auto mt-1">
                         {apply.failures.map(f => (
                             <li key={`${f.kind}-${f.releaseId}`} className="py-1">
-                                <span className="font-medium">{f.artist}</span> — {f.title}
-                                <span className="text-base-content/50"> · {f.reason}</span>
+                                {f.title ? <><span className="font-medium">{f.artist}</span> — {f.title}</> : null}
+                                <span className="text-base-content/50">{f.title ? ' · ' : ''}{f.reason}</span>
                             </li>
                         ))}
                     </ul>

@@ -242,7 +242,7 @@ describe('DiscogsCheckReport', () => {
         });
         const apply = (overrides: Partial<DiscogsApply> = {}): DiscogsApply => ({
             status: 'running', phase: 'records', startedAt: '2026-10-07T09:05:00Z', total: 4, done: 1,
-            added: 1, relinked: 0, skipped: 0, failed: 0, useDiscogsDates: false, datesUpdated: 0, instanceIdsStored: 0,
+            added: 1, relinked: 0, skipped: 0, failed: 0, useDiscogsDates: false, datesUpdated: 0, wantsAdded: 0, wantsRemoved: 0, instanceIdsStored: 0,
             failures: [],
             ...overrides
         });
@@ -281,6 +281,7 @@ describe('DiscogsCheckReport', () => {
             await waitFor(() => expect(applyDiscogsSelection).toHaveBeenCalledWith({
                 add: [1],
                 relink: [{ itemId: 'a', releaseId: 7 }],
+                wantAdd: [], wantRemove: [],
                 useDiscogsDates: false
             }));
         });
@@ -361,6 +362,7 @@ describe('DiscogsCheckReport', () => {
             await waitFor(() => expect(applyDiscogsSelection).toHaveBeenCalledWith({
                 add: [1, 2],
                 relink: [],
+                wantAdd: [], wantRemove: [],
                 useDiscogsDates: false
             }));
         });
@@ -417,7 +419,7 @@ describe('DiscogsCheckReport', () => {
                 fireEvent.click(await applyButton('discogsApply.applySelected'));
 
                 await waitFor(() => expect(applyDiscogsSelection).toHaveBeenCalledWith({
-                    add: [1, 2], relink: [{ itemId: 'a', releaseId: 7 }], useDiscogsDates: false
+                    add: [1, 2], relink: [{ itemId: 'a', releaseId: 7 }], wantAdd: [], wantRemove: [], useDiscogsDates: false
                 }));
             });
 
@@ -432,7 +434,7 @@ describe('DiscogsCheckReport', () => {
                 expect(other().closest('li')).toHaveTextContent('discogsCheck.newNeedsMerge');
                 fireEvent.click(await applyButton('discogsApply.applySelected'));
                 await waitFor(() => expect(applyDiscogsSelection).toHaveBeenCalledWith({
-                    add: [1], relink: [], useDiscogsDates: false
+                    add: [1], relink: [], wantAdd: [], wantRemove: [], useDiscogsDates: false
                 }));
             });
 
@@ -447,7 +449,7 @@ describe('DiscogsCheckReport', () => {
                 fireEvent.click(screen.getByRole('button', { name: 'discogsApply.confirm' }));
 
                 await waitFor(() => expect(applyDiscogsSelection).toHaveBeenCalledWith({
-                    add: [1], relink: [], useDiscogsDates: false
+                    add: [1], relink: [], wantAdd: [], wantRemove: [], useDiscogsDates: false
                 }));
             });
 
@@ -507,7 +509,7 @@ describe('DiscogsCheckReport', () => {
                 fireEvent.click(await applyButton('discogsApply.applyAll'));
                 expect(screen.getByText('discogsApply.confirmAllBody:{"added":1}')).toBeInTheDocument();
                 fireEvent.click(screen.getByRole('button', { name: 'discogsApply.confirm' }));
-                await waitFor(() => expect(applyDiscogsSelection).toHaveBeenCalledWith({ add: [1], relink: [], useDiscogsDates: false }));
+                await waitFor(() => expect(applyDiscogsSelection).toHaveBeenCalledWith({ add: [1], relink: [], wantAdd: [], wantRemove: [], useDiscogsDates: false }));
             });
 
             it('adds a possible move when it is ticked by hand', async () => {
@@ -518,7 +520,7 @@ describe('DiscogsCheckReport', () => {
                 fireEvent.click(box('Slayer — Reign In Blood'));
                 fireEvent.click(await applyButton('discogsApply.applySelected'));
 
-                await waitFor(() => expect(applyDiscogsSelection).toHaveBeenCalledWith({ add: [1, 2], relink: [], useDiscogsDates: false }));
+                await waitFor(() => expect(applyDiscogsSelection).toHaveBeenCalledWith({ add: [1, 2], relink: [], wantAdd: [], wantRemove: [], useDiscogsDates: false }));
             });
         });
 
@@ -639,7 +641,7 @@ describe('DiscogsCheckReport', () => {
             expect(screen.getByText('discogsApply.confirmDatesBody:{"count":5}')).toBeInTheDocument();
             fireEvent.click(screen.getByRole('button', { name: 'discogsApply.confirm' }));
 
-            await waitFor(() => expect(applyDiscogsSelection).toHaveBeenCalledWith({ add: [], relink: [], useDiscogsDates: true }));
+            await waitFor(() => expect(applyDiscogsSelection).toHaveBeenCalledWith({ add: [], relink: [], wantAdd: [], wantRemove: [], useDiscogsDates: true }));
         });
 
         it('offers no dates action when no date differs', async () => {
@@ -902,5 +904,94 @@ describe('DiscogsCheckReport: updated on Discogs', () => {
             await waitFor(() => expect(toastService.error).toHaveBeenCalledWith('discogsCheck.refreshAllStopped:{"done":0,"total":2}'));
             expect(refreshItemFromDiscogs).toHaveBeenCalledTimes(1);
         });
+    });
+});
+
+describe('DiscogsCheckReport: wantlist', () => {
+    const wantRow = (releaseId: number, title: string) =>
+        ({ releaseId, artist: 'Death', title, year: 1995, format: 'Vinyl', dateAdded: '2024-03-01T10:00:00Z' });
+    const withWantlist = (wantlist: Partial<NonNullable<DiscogsSyncReport['wantlist']>> = {}) => report({
+        wantlist: {
+            status: 'completed', total: 12, localOnly: 2, newCount: 2, removedCount: 1,
+            newOnDiscogs: [wantRow(1, 'Symbolic'), wantRow(2, 'Human')],
+            noLongerOnDiscogs: [wantRow(9, 'Leprosy')],
+            ...wantlist
+        }
+    });
+    const applyButton = (name: string) => screen.findByRole('button', { name: new RegExp(`^${name}`) });
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        vi.mocked(applyDiscogsSelection).mockResolvedValue(undefined);
+    });
+
+    it('lists new wants and wants Discogs dropped, says how many are only in Musivault, and is not "in sync"', async () => {
+        vi.mocked(getDiscogsReport).mockResolvedValue(withWantlist());
+
+        render(<DiscogsCheckReport />);
+
+        expect(await screen.findByText('discogsCheck.wantNewTitle')).toBeInTheDocument();
+        expect(screen.getByText('discogsCheck.wantGoneTitle')).toBeInTheDocument();
+        expect(screen.getByTestId('wantlist-summary')).toHaveTextContent('"total":12,"local":2');
+        expect(screen.queryByText('discogsCheck.inSync')).not.toBeInTheDocument();
+    });
+
+    it('ticks new wants and leaves removals unticked', async () => {
+        vi.mocked(getDiscogsReport).mockResolvedValue(withWantlist());
+
+        render(<DiscogsCheckReport />);
+
+        await screen.findByText('discogsCheck.wantNewTitle');
+        expect(screen.getByRole('checkbox', { name: 'Death — Symbolic' })).toBeChecked();
+        expect(screen.getByRole('checkbox', { name: 'Death — Leprosy' })).not.toBeChecked();
+    });
+
+    it('applies the ticked wants: new ones that stay ticked, removals only when ticked by hand', async () => {
+        vi.mocked(getDiscogsReport).mockResolvedValue(withWantlist());
+        render(<DiscogsCheckReport />);
+        await screen.findByText('discogsCheck.wantNewTitle');
+
+        fireEvent.click(screen.getByRole('checkbox', { name: 'Death — Human' }));
+        fireEvent.click(screen.getByRole('checkbox', { name: 'Death — Leprosy' }));
+        fireEvent.click(await applyButton('discogsApply.applySelected'));
+
+        await waitFor(() => expect(applyDiscogsSelection).toHaveBeenCalledWith({
+            add: [], relink: [], wantAdd: [1], wantRemove: [9], useDiscogsDates: false
+        }));
+    });
+
+    it('"Apply all" copies every new want and removes none, without the collection confirmation when no record is added', async () => {
+        vi.mocked(getDiscogsReport).mockResolvedValue(withWantlist());
+        render(<DiscogsCheckReport />);
+        await screen.findByText('discogsCheck.wantNewTitle');
+        fireEvent.click(screen.getByRole('checkbox', { name: 'Death — Human' }));
+        fireEvent.click(screen.getByRole('checkbox', { name: 'Death — Leprosy' }));
+
+        fireEvent.click(await applyButton('discogsApply.applyAll'));
+
+        await waitFor(() => expect(applyDiscogsSelection).toHaveBeenCalledWith({
+            add: [], relink: [], wantAdd: [1, 2], wantRemove: [], useDiscogsDates: false
+        }));
+    });
+
+    it('says the wantlist could not be read, and still shows the collection result', async () => {
+        vi.mocked(getDiscogsReport).mockResolvedValue(withWantlist({
+            status: 'failed', total: 0, localOnly: 0, newCount: 0, removedCount: 0, newOnDiscogs: [], noLongerOnDiscogs: []
+        }));
+
+        render(<DiscogsCheckReport />);
+
+        expect(await screen.findByTestId('wantlist-summary')).toHaveTextContent('discogsCheck.wantlistFailed');
+        expect(screen.getByText(/discogsCheck.summary/)).toBeInTheDocument();
+    });
+
+    it('shows nothing about the wantlist for a report saved before it was checked', async () => {
+        vi.mocked(getDiscogsReport).mockResolvedValue(report());
+
+        render(<DiscogsCheckReport />);
+
+        await screen.findByText(/discogsCheck.summary/);
+        expect(screen.queryByTestId('wantlist-summary')).not.toBeInTheDocument();
+        expect(screen.getByText('discogsCheck.inSync')).toBeInTheDocument();
     });
 });
