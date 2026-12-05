@@ -58,6 +58,8 @@ services:
       - OIDC_REDIRECT_URI=${OIDC_REDIRECT_URI:-}
       - OIDC_PROVIDER_NAME=${OIDC_PROVIDER_NAME:-SSO}
       - FRONTEND_URL=${FRONTEND_URL:-}
+      # Only for a frontend on a different host than the API; same-host access needs nothing
+      - CORS_ORIGINS=${CORS_ORIGINS:-}
       - IMAGE_TAG=${IMAGE_TAG:-latest}
       # Price cache TTL in hours (default: 168 = 7 days)
       - PRICE_CACHE_TTL_HOURS=${PRICE_CACHE_TTL_HOURS:-168}

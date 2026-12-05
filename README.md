@@ -126,7 +126,8 @@ Access the app at [http://localhost:3000](http://localhost:3000)
 | `OIDC_CLIENT_SECRET` | OIDC Client Secret | - | No |
 | `OIDC_REDIRECT_URI` | OIDC Redirect URI | - | No |
 | `OIDC_PROVIDER_NAME` | Name of the SSO provider | SSO | No |
-| `FRONTEND_URL` | URL of the frontend (for CORS/Auth) | - | No |
+| `FRONTEND_URL` | URL of the frontend (for SSO redirects) | - | No |
+| `CORS_ORIGINS` | Comma-separated origins allowed to call the API from another site, or `*` for any. Not needed when the browser reaches the API through the same host as the frontend (the default Docker setup, including behind a reverse proxy); set it only when the frontend and the API are on different hosts | - | No |
 | `IMAGE_TAG` | Docker image tag to use | latest | No |
 | `PRICE_CACHE_TTL_HOURS` | Price cache TTL in hours | 168 | No |
 | `DISCOGS_PRICE_FALLBACK` | Use the lowest marketplace listing when Discogs price suggestions are unavailable. Stored as USD with the same amount for every condition grade | false | No |

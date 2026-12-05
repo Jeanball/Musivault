@@ -35,6 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Update `i18next` to 27 and `react-i18next` to 18 (the old `i18next` has a prototype-pollution advisory), and fix the `cross-spawn` advisory in both lockfiles
 
 ### Fixed
+- Fix login and every other POST failing with `Not allowed by CORS` in production without `CORS_ORIGINS`: browsers send `Origin` on same-origin POSTs, so a request whose `Origin` names the host it was sent to is now accepted (other origins still need `CORS_ORIGINS`); document `CORS_ORIGINS` in the README, `.env.example` and `docker-compose.yml`, and correct `FRONTEND_URL`, which is only used for SSO redirects
 - Changing your password now signs out every other session instead of leaving a token valid for the rest of its 15 days
 - Stop a manual album's cover from being set to any already-stored file's path a client supplies directly, which could later be deleted by clearing or replacing it; the Spotify import preview no longer pre-downloads its cover for the same reason
 - Reject a non-integer `discogsId` when adding an album instead of letting it reach the database query
