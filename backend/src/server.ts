@@ -9,7 +9,7 @@ import path from 'path';
 import { connectDB } from "./config/database.config"
 import { VERSION, NODE_ENV, IMAGE_TAG, getBuildInfo } from "./config/version.config"
 import { logger } from "./config/logger.config"
-import { allowsLocalNetworkOrigins, getCorsOrigins, isLocalNetworkOrigin } from "./config/cors.config"
+import { allowsLocalNetworkOrigins, getCorsOrigins, isLocalNetworkOrigin, isSameOriginRequest } from "./config/cors.config"
 import { ensureUploadDirs } from "./config/uploads.config"
 
 // Routes
@@ -65,18 +65,16 @@ const acceptLocalNetwork = allowsLocalNetworkOrigins();
 // the first thing worth checking when the frontend hits a CORS block.
 logger.info(`cors origins: ${corsOrigins === true ? 'any' : corsOrigins.length ? corsOrigins.join(', ') : 'none (same-origin only; set CORS_ORIGINS for a cross-origin deployment)'}${acceptLocalNetwork ? ' (and any localhost or LAN origin)' : ''}`);
 
-app.use(cors({
-    origin: corsOrigins === true
-        ? true
-        : (origin, callback) => {
-            if (!origin) return callback(null, true);
-            if (corsOrigins.includes(origin) || (acceptLocalNetwork && isLocalNetworkOrigin(origin))) {
-                callback(null, true);
-            } else {
-                callback(new Error('Not allowed by CORS'));
-            }
-        },
-    credentials: true
+app.use(cors((req, callback) => {
+    const origin = req.headers.origin;
+    const allowed = corsOrigins === true
+        || !origin
+        // Browsers send Origin on same-origin POSTs too (login), so same-origin is checked here, not assumed.
+        || isSameOriginRequest(origin, req.headers.host)
+        || corsOrigins.includes(origin)
+        || (acceptLocalNetwork && isLocalNetworkOrigin(origin));
+    if (allowed) callback(null, { origin: true, credentials: true });
+    else callback(new Error('Not allowed by CORS'));
 }))
 
 app.use(express.json());
