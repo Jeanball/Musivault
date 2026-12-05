@@ -1,0 +1,218 @@
+# User guide
+
+How to use Musivault day to day. For installing and configuring a server see the
+[README](../README.md#quick-start) and [configuration](configuration.md).
+
+> **Keeping this page true.** A change that adds or changes something people see or do updates the matching section
+> in the same pull request. Some features only appear when the server is set up for them; those say so.
+
+Contents: [First steps](#first-steps) · [The collection](#the-collection) · [Adding records](#adding-records) ·
+[A record's page](#a-records-page) · [Prices and value](#prices-and-value) · [The wantlist](#the-wantlist) ·
+[Statistics](#statistics) · [Discover](#discover) · [Sharing your collection](#sharing-your-collection) ·
+[Import and export](#import-and-export) · [Connecting Discogs](#connecting-discogs) · [Settings](#settings) ·
+[Administration](#administration) · [Troubleshooting](#troubleshooting)
+
+## First steps
+
+1. **Create an account** on the signup page, or use the **single sign-on** button if your server offers it. If the
+   page has no signup, the server's owner closed registration; ask them to add you.
+2. The first administrator is created by the server's owner during setup.
+3. After signing in you land on the home page: recently added records and a quick search.
+
+**Navigation.** On a computer, the top menu has Search, Collection, Wantlist, Stats, Discover and your account. On a
+phone, a bar at the bottom has Search, Discover, Collection, Stats and Account. **Collection** and **Wantlist** share
+one entry there, with a switch at the top of both pages.
+
+**Install it** on a phone or computer from your browser's menu ("Add to Home Screen" or "Install"). It then opens
+like an app. It needs the server to be reachable; there is no offline mode.
+
+## The collection
+
+Your collection is private unless you [share it](#sharing-your-collection).
+
+- **Views:** switch between a cover grid and a table. The table lets you choose the columns, including your own
+  [custom fields](#custom-fields).
+- **Search:** type an artist, title, label, year, genre or style. Accents and capitals do not matter.
+- **Filter and sort:** by format (vinyl, CD, cassette…), genre, style, decade, date added and more. Sorting by artist
+  can ignore a leading "The", "A" or "An" (see [Settings](#settings)).
+- **Several copies** of the same release are allowed; each is its own entry with its own condition and notes.
+
+## Adding records
+
+Use **Search** (top menu or bottom bar).
+
+- **By Discogs:** search an artist, title, Discogs release id or **barcode** (the scanner button on a phone). Open an
+  artist or an album to see all its pressings, then pick **the exact pressing you own**: format, country, year and
+  label differ between pressings, and the right one matters for price and for matching your Discogs collection.
+- **From a Spotify link:** if your server has Spotify set up, paste an album link in the search box. The details fill
+  the manual form so you can check them before saving.
+- **Manually:** for a record Discogs does not have. Enter the details and a cover; it is stored as your own album.
+- **From a CSV** exported from Discogs: see [Import and export](#import-and-export).
+
+When you add a record you can set its **condition** (media and sleeve) if you turned condition grading on in
+Settings.
+
+## A record's page
+
+Opening a record shows the cover, details, tracklist, labels and formats, with:
+
+- **Condition and notes**, and your **custom fields**.
+- **Edit locally:** correct a title, artist, year, label, genre, style, tracklist or cover on **your** copy only.
+  Other users' copies are unchanged. A small icon marks edited records, and one click restores the Discogs data.
+- **Refresh from Discogs:** update the details from Discogs. Your condition, notes, custom fields and price are kept.
+- **Price:** the value for the chosen condition, see below.
+- **Format check:** if Discogs says the format differs from what you stored, the page tells you and lets you accept
+  or ignore it.
+- **Delete** the copy from your collection.
+
+## Prices and value
+
+Prices come from Discogs. What you see depends on how the server is set up:
+
+- With a Discogs **seller token** on the server, each record shows a price **per condition**, converted to your
+  currency (choose it in Settings).
+- With the server's **price fallback** on, records without a suggestion show the cheapest current listing instead,
+  which is an estimate and the same for every condition.
+- With neither, prices are not shown.
+
+Prices are refreshed in the background about once a week; the date of the last update is shown. You can also set a
+**manual value** for a record. The [Stats](#statistics) page adds the total value and how it evolved.
+
+## The wantlist
+
+The **Wantlist** is the list of records you are looking for. It sits next to the Collection (a menu item on a
+computer, a switch at the top of the Collection page on a phone).
+
+- **Copy yours from Discogs.** If you have [connected Discogs](#connecting-discogs), your wantlist is read by
+  [**Check now**](#check-now) in Settings, together with your collection. The report lists the wants that are new on
+  Discogs and the ones Discogs no longer lists, and you tick what to copy or remove. Without a connection the page
+  shows a hint to connect first; an empty wantlist links to Settings.
+- **Add from Musivault.** On a release page, **Add to wantlist** keeps it in Musivault only. It is marked **Musivault
+  only** and can be removed here. If the next check finds it on your Discogs wantlist it becomes the Discogs one.
+  Records that came from Discogs are removed on Discogs, then in Musivault by the next check.
+- **Find and sort.** Search by artist, title, label or year. Sort by artist, title, year, format, label, date added or
+  lowest price, in either direction. Filter by format, "has copies for sale", "Musivault only" and "hide records I own".
+- **Copies for sale.** Each record links to its Discogs listings, and to all pressings of the album. Use
+  **Check prices** to ask Discogs how many copies are for sale and the lowest asking price. It runs in the background,
+  about one record per second, and shows the date of the check. The price is the lowest anywhere in the world, **without
+  shipping**; open the listings to see the total for you. It works without a connected account.
+- **In your collection.** A want that is already in your collection shows **In your collection** with the condition of
+  each copy and a link. A want whose album you own in another pressing shows **another pressing**; this is a guess by
+  artist and title. Nothing is removed automatically, because you may want a better copy or another pressing on purpose.
+
+## Statistics
+
+**Stats** shows totals (records, artists, total value), what you added this week and month, records per artist,
+by decade, by format and by style, how the value evolved over time, and your most valuable records.
+
+## Discover
+
+- **On your radar:** recent and upcoming releases in the styles you collect (from MusicBrainz).
+- **Near you:** independent record shops around you (OpenStreetMap), and **concerts** by artists and in styles from your
+  collection if the server has a Ticketmaster key. Set your location or let the page guess it, and choose a radius.
+- **Community:** albums recently added by people who made their collection public.
+- **Preferred genres** are deduced from your collection and can be edited right on the page. Releases and concerts
+  both use them.
+
+## Sharing your collection
+
+In **Settings → Public collection**, switch it on to get a link, with an optional **password**. Anyone with the link
+sees your collection (read-only). Public collections also appear in Discover → Community. Switch it off to make it
+private again; the link stops working.
+
+## Import and export
+
+- **Import a Discogs CSV** (Settings → Import): export your collection from Discogs and drop the file in. Rows are
+  matched by release id, then catalog number, then artist and title, and you get a log of every row. A CSV carries less detail than Discogs
+  itself; **Refresh from Discogs** on a record fills in the rest.
+- **Export to CSV** (Settings → Export): your whole collection, covers included as base64 and custom field values. It
+  is also a backup you can import again.
+
+## Connecting Discogs
+
+Optional, per user, in **Settings → Discogs** (visible only if the server has an encryption key).
+
+1. Switch on **Sync with Discogs**.
+2. Either create a personal token on Discogs (Settings → Developers → "Generate new token") and paste it, or, if you
+   are an administrator and the server has a token, use **the server's Discogs account**.
+3. Musivault shows **Connected as your-name**. If Discogs later rejects the token (you regenerated or revoked it),
+   Settings says **Needs reconnecting**.
+
+### Check now
+
+**Settings → Discogs → Check now** compares your Discogs collection and wantlist with Musivault and shows a report.
+The check itself **adds, removes and changes no record**: they change only when you press **Refresh** or **Apply**.
+The one thing it does on its own is keep the wants you already have up to date (their details) and link a want you
+added only in Musivault to its Discogs entry when it finds it there. It runs in the background (it reads your Discogs
+collection and then your wantlist, a page of 100 at a time), so you can leave the page. Only one Discogs job
+runs at a time on a server, because Discogs limits how fast it can be asked; a second one shows "Waiting for another
+check to finish". The server also checks every connected user weekly, and a notice with a **Review** button tells you
+when changes are waiting.
+
+The report starts with a summary ("*N* releases on Discogs, *M* of them already in Musivault", the date of the last
+check, and how many matched items have a different date added than on Discogs), then shows the sections below. A
+section only appears when it has something to show; if nothing does, the report says Musivault and Discogs are in
+sync.
+
+| Section | What it means | What you can do |
+|---|---|---|
+| **New on Discogs** | In your Discogs collection but not in Musivault | Tick the rows and **Apply selected** (or **Apply all**) to add them. Each takes about 5 seconds, so a big list takes a while; it keeps running if you leave the page, and **Stop** ends it after the current record. A row can say *possible move, tick only if it is another copy* (a record of yours may have changed release) or *tick the merged record too to add this copy* |
+| **Merged on Discogs** | A record of yours has moved, or may have moved, to another Discogs release. *Same Discogs entry* means Discogs itself moved it; *likely* means an entry there has the same artist, title, format and year | **Starts unticked.** Compare the new release with your copy first, then tick it and apply: the record points to the new release and keeps your condition, notes and custom fields |
+| **New on your Discogs wantlist** | On your Discogs wantlist but not on your wantlist here | **Starts ticked.** Apply copies them from the list the check just read, which is quick. **Apply all** includes them |
+| **No longer on your Discogs wantlist** | Copied from Discogs earlier, but Discogs no longer lists them. Wants you added only in Musivault are never listed | **Starts unticked**, because it deletes the want here. Tick the ones to remove and **Apply selected**. **Apply all** never removes them |
+| **Updated on Discogs** | The release details (title, artist, year, genres, styles or labels) changed on Discogs. Covers and tracklists are not compared | **Refresh** one record or **Refresh all**. Your condition, notes, custom fields and price stay. A record marked *has your local edits* would lose them, and you are asked first |
+| **Only in Musivault** | In Musivault but not in your Discogs collection (manual albums, or records you removed on Discogs) | Information only; nothing is removed |
+| **Please check** | Records that look related to something on Discogs: a *possible move* (your record is on one release and another is new on Discogs), a *possible duplicate*, or a *shared release* (Discogs has several copies of one release, so it is not a duplicate) | Information only; compare both releases with your copy and decide |
+
+Also on the report: **Use Discogs dates** sets the date added of the matched records to the date you added them on
+Discogs and rebuilds the value history from those dates (you are asked to confirm). After an apply, a summary tells
+you how many were added, relinked, skipped (they no longer applied) or failed, with a **Details** list.
+
+A line under the summary says how many records are on your Discogs wantlist and how many wants are kept only in
+Musivault. If the wantlist could not be read this time, the line says so and the collection result is still valid.
+After an apply, the summary also says how many wants were added and removed.
+
+Your token is stored encrypted, never sent back to the browser, and deleted when you disconnect.
+
+## Settings
+
+| Section | What you can do |
+|---|---|
+| Profile | Display name, username, email |
+| Password | Change it (this signs out your other sessions) |
+| Appearance | Theme (light, dark and more), language, wide-screen mode |
+| Preferences | Language, preferred currency, wide-screen mode, ignore "The/A/An" when sorting by artist |
+| Condition grading | Switch on media and sleeve condition for your records |
+| Public collection | Make it public, copy the link, set a password |
+| Custom fields | Add your own fields |
+| Import and Export | CSV, see above |
+| Discogs | Connect an account, check against Discogs |
+| About | Version, release channel and build |
+
+### Custom fields
+
+Add fields such as purchase price, storage location or notes, as short or long text, and order them. Fill them in from
+the record page or the manual add form, and show them as columns in the table view. Long values do not have to stretch
+the table: short-text columns can be given a width.
+
+## Administration
+
+Administrators see **Administration** in the account menu.
+
+- **Users:** add a user (username, email, password, administrator or not), edit one, make or remove an administrator,
+  delete a user, copy their public link. You cannot demote or delete yourself.
+- **Tasks:** the background jobs (refresh prices, check Discogs collections, refresh exchange rates, refresh upcoming
+  releases), when each last ran and runs next, a button to run it now with live progress, and the logs of past runs.
+- **Statistics** about the server: users, albums, public collections.
+
+## Troubleshooting
+
+| Symptom | Likely cause |
+|---|---|
+| "Cannot reach the server" at login | The server refuses the address you use (CORS), or the backend is down. See [configuration → `CORS_ORIGINS`](configuration.md#cors_origins) and check `docker compose logs backend` |
+| Logged out right after login | The site is on plain HTTP: the login cookie is HTTPS-only on a normal installation. Use HTTPS (or `localhost`) |
+| No prices | The server has no Discogs seller token and no price fallback |
+| No Discogs section in Settings | The server has no encryption key |
+| No concerts | The server has no Ticketmaster key |
+| A check or price run stopped | The server was restarted; progress is kept in memory. Run it again, saved results stay |
+| Discogs actions are slow | Discogs allows 60 requests a minute for the whole server; big runs take minutes |

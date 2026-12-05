@@ -5,7 +5,7 @@ bigger than a small fix, opening an issue first saves you from building somethin
 
 ## Set up
 
-See [Development](README.md#development) in the README. In short: `npm run install:all`, a MongoDB on `:27017`, a
+See the [developer guide](docs/developer-guide.md#run-it-locally). In short: `npm run install:all`, a MongoDB on `:27017`, a
 `backend/.env` (see `.env.example`), then `npm run dev`.
 
 ## Branches and pull requests
@@ -42,6 +42,7 @@ This runs what CI runs: lint, tests and build, for the frontend and the backend.
 - **Translations:** any new UI string goes into every language in `frontend/src/locales/*/translation.json`, not only
   English.
 - **Data changes:** a change to stored data needs a migration registered in `backend/src/scripts/migration-runner.ts`.
+- **Documentation:** a change that alters behaviour, a setting, an endpoint, a screen or a convention updates the matching page in [docs/](docs/README.md) in the same pull request, like a test. The [developer guide](docs/developer-guide.md#documentation) says which page.
 - **Version:** don't bump `VERSION` or the `package.json` versions. Releases are cut by the maintainer.
 
 ## Pull request description

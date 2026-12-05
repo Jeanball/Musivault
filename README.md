@@ -14,6 +14,13 @@
   <img src="https://img.shields.io/badge/license-MIT-green.svg" alt="License">
 </p>
 
+<p align="center">
+  <a href="docs/user-guide.md">User guide</a> ·
+  <a href="docs/configuration.md">Configuration</a> ·
+  <a href="docs/architecture.md">Architecture</a> ·
+  <a href="docs/developer-guide.md">Developer guide</a>
+</p>
+
 ---
 
 ## Features
@@ -102,11 +109,15 @@ docker compose up -d
 
 Access the app at [http://localhost:3000](http://localhost:3000)
 
+Next: the [user guide](docs/user-guide.md) shows how to use it, and [configuration](docs/configuration.md) lists every setting (SSO, prices, Discogs, reverse proxy).
+
 ### Environment Variables
+
+The most common settings are below. Every variable, with defaults, behaviour and examples, is in [docs/configuration.md](docs/configuration.md).
 
 | Variable | Description | Default | Required |
 |----------|-------------|---------|----------|
-| `SESSION_SECRET` | Session encryption key | - | Yes |
+| `SESSION_SECRET` | Fallback for `JWT_SECRET` (which signs login tokens) in the compose files | - | Yes, or set `JWT_SECRET` |
 | `DISCOGS_KEY` | Discogs API consumer key | - | Yes |
 | `DISCOGS_SECRET` | Discogs API consumer secret | - | Yes |
 | `DISCOGS_PAT` | Discogs Personal Access Token | - | No |
@@ -204,6 +215,13 @@ The server uses Spotify's client-credentials flow for public album metadata. Lea
 
 </details>
 
+## Documentation
+
+- [User guide](docs/user-guide.md): using Musivault
+- [Configuration](docs/configuration.md): every environment variable
+- [Architecture](docs/architecture.md): how it fits together
+- [Developer guide](docs/developer-guide.md): working on the code
+
 ## Tech Stack
 
 | Frontend | Backend | Infrastructure |
@@ -214,6 +232,8 @@ The server uses Spotify's client-credentials flow for public album metadata. Lea
 | TailwindCSS + DaisyUI | | |
 
 ## Development
+
+See the [developer guide](docs/developer-guide.md) for the full setup, conventions and testing.
 
 ```bash
 # Install dependencies
