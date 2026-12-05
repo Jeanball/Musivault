@@ -46,13 +46,6 @@ export interface WantItem {
     otherPressings?: number;
 }
 
-/** What a refresh from Discogs did. Nothing is ever removed. */
-export interface WantlistRefreshResult {
-    added: number;
-    updated: number;
-    total: number;
-}
-
 /** Whether the Discogs wantlist can be copied: not connected, needs reconnecting, or connected. */
 export type WantlistConnection = 'connected' | 'needsReconnect' | 'notConnected';
 

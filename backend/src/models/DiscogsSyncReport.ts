@@ -53,6 +53,37 @@ export interface IDiscogsReportFlag {
     other?: IDiscogsReportItem;
 }
 
+/** A want, as the wantlist section of the check lists it: new on Discogs, or no longer there. */
+export interface IDiscogsReportWant {
+    releaseId: number;
+    artist: string;
+    title: string;
+    year?: number;
+    thumb?: string;
+    format?: string;
+    /** When the user added it on Discogs (new wants) or here (removed ones). */
+    dateAdded: Date;
+}
+
+/**
+ * The wantlist half of a check. `failed` when the wantlist could not be read (the collection result still
+ * stands); the lists and counts are then empty.
+ */
+export interface IDiscogsReportWantlist {
+    status: 'completed' | 'failed';
+    /** Releases on the Discogs wantlist. */
+    total: number;
+    /** On Discogs, no want here yet. */
+    newOnDiscogs: IDiscogsReportWant[];
+    /** Wants copied from Discogs that Discogs no longer lists. */
+    noLongerOnDiscogs: IDiscogsReportWant[];
+    /** Wants kept only in Musivault and not on Discogs; information only. */
+    localOnly: number;
+    /** Sizes of the two lists, for the badge (which reads no rows). */
+    newCount: number;
+    removedCount: number;
+}
+
 /** The album fields the check compares with the Discogs collection list, in the order they are reported. */
 export const DISCOGS_UPDATED_FIELDS = ['title', 'artist', 'year', 'genres', 'styles', 'labels'] as const;
 
@@ -68,7 +99,7 @@ export interface IDiscogsReportUpdated {
 
 /** A record the last apply could not add or relink. */
 export interface IDiscogsApplyFailure {
-    kind: 'add' | 'relink';
+    kind: 'add' | 'relink' | 'wantAdd' | 'wantRemove';
     artist: string;
     title: string;
     releaseId: number;
@@ -97,6 +128,9 @@ export interface IDiscogsApply {
     /** The job ended early because it was stopped; `done` of `total` records were handled. */
     stopped?: boolean;
     datesUpdated: number;
+    /** Wants copied from the Discogs wantlist, and wants removed because Discogs no longer lists them. */
+    wantsAdded: number;
+    wantsRemoved: number;
     /** Items linked to their Discogs instance for the first time. */
     instanceIdsStored: number;
     failures: IDiscogsApplyFailure[];
@@ -127,6 +161,8 @@ export interface IDiscogsSyncReport extends Document {
     flags?: IDiscogsReportFlag[];
     /** Absent on reports saved before this was compared. */
     updated?: IDiscogsReportUpdated[];
+    /** Absent on reports saved before the wantlist was checked. */
+    wantlist?: IDiscogsReportWantlist;
     /** Absent until the user applies something. */
     apply?: IDiscogsApply;
 }
@@ -172,8 +208,28 @@ const updatedSchema = new Schema<IDiscogsReportUpdated>({
     locallyModified: { type: Boolean, default: false }
 }, { _id: false });
 
+const wantSchema = new Schema<IDiscogsReportWant>({
+    releaseId: { type: Number, required: true },
+    artist: { type: String, default: '' },
+    title: { type: String, default: '' },
+    year: { type: Number },
+    thumb: { type: String },
+    format: { type: String },
+    dateAdded: { type: Date, required: true }
+}, { _id: false });
+
+const wantlistSchema = new Schema<IDiscogsReportWantlist>({
+    status: { type: String, enum: ['completed', 'failed'], required: true },
+    total: { type: Number, default: 0 },
+    newOnDiscogs: { type: [wantSchema], default: [] },
+    noLongerOnDiscogs: { type: [wantSchema], default: [] },
+    localOnly: { type: Number, default: 0 },
+    newCount: { type: Number, default: 0 },
+    removedCount: { type: Number, default: 0 }
+}, { _id: false });
+
 const applyFailureSchema = new Schema<IDiscogsApplyFailure>({
-    kind: { type: String, enum: ['add', 'relink'], required: true },
+    kind: { type: String, enum: ['add', 'relink', 'wantAdd', 'wantRemove'], required: true },
     artist: { type: String, default: '' },
     title: { type: String, default: '' },
     releaseId: { type: Number, required: true },
@@ -196,6 +252,8 @@ const applySchema = new Schema<IDiscogsApply>({
     stopRequested: { type: Boolean, default: false },
     stopped: { type: Boolean, default: false },
     datesUpdated: { type: Number, default: 0 },
+    wantsAdded: { type: Number, default: 0 },
+    wantsRemoved: { type: Number, default: 0 },
     instanceIdsStored: { type: Number, default: 0 },
     failures: { type: [applyFailureSchema], default: [] }
 }, { _id: false });
@@ -225,6 +283,7 @@ const discogsSyncReportSchema = new Schema<IDiscogsSyncReport>({
     onlyInMusivault: { type: [itemSchema], default: [] },
     flags: { type: [flagSchema], default: [] },
     updated: { type: [updatedSchema], default: [] },
+    wantlist: { type: wantlistSchema },
     apply: { type: applySchema }
 });
 

@@ -33,8 +33,16 @@ describe('getPendingSummary', () => {
             finishedAt: new Date('2026-10-11T08:00:00Z'),
             newOnDiscogs: 3,
             merged: 2,
-            flagged: 0
+            flagged: 0,
+            wantsNew: 0,
+            wantsRemoved: 0
         });
+    });
+
+    it('adds the wantlist changes: wants new on Discogs and wants it no longer lists', async () => {
+        stored.report = report({ wantlist: { newCount: 4, removedCount: 1 } });
+
+        expect(await getPendingSummary(user({ enabled: true }))).toMatchObject({ wantsNew: 4, wantsRemoved: 1 });
     });
 
     it('leaves out date differences and records only in Musivault', async () => {

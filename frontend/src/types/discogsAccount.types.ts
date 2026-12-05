@@ -56,8 +56,34 @@ export interface DiscogsReportUpdated {
     locallyModified: boolean;
 }
 
+/** A want listed by the check: new on the Discogs wantlist, or no longer on it. */
+export interface DiscogsReportWant {
+    releaseId: number;
+    artist: string;
+    title: string;
+    year?: number;
+    thumb?: string;
+    format?: string;
+    dateAdded: string;
+}
+
+/**
+ * The wantlist half of a check. `failed` when the wantlist could not be read; the collection result still
+ * stands and the lists are empty.
+ */
+export interface DiscogsReportWantlist {
+    status: 'completed' | 'failed';
+    total: number;
+    newOnDiscogs: DiscogsReportWant[];
+    noLongerOnDiscogs: DiscogsReportWant[];
+    /** Wants kept only in Musivault, not on Discogs. Information only. */
+    localOnly: number;
+    newCount: number;
+    removedCount: number;
+}
+
 export interface DiscogsApplyFailure {
-    kind: 'add' | 'relink';
+    kind: 'add' | 'relink' | 'wantAdd' | 'wantRemove';
     artist: string;
     title: string;
     releaseId: number;
@@ -82,6 +108,8 @@ export interface DiscogsApply {
     /** The job ended early because it was stopped. */
     stopped?: boolean;
     datesUpdated: number;
+    wantsAdded: number;
+    wantsRemoved: number;
     instanceIdsStored: number;
     failures: DiscogsApplyFailure[];
 }
@@ -90,6 +118,9 @@ export interface DiscogsApply {
 export interface DiscogsApplySelection {
     add: number[];
     relink: { itemId: string; releaseId: number }[];
+    /** Release ids from the wantlist sections: new wants to copy, wants Discogs no longer lists to remove. */
+    wantAdd: number[];
+    wantRemove: number[];
     useDiscogsDates: boolean;
 }
 
@@ -115,14 +146,19 @@ export interface DiscogsSyncReport {
     flags?: DiscogsReportFlag[];
     /** Absent on reports saved before this was compared. */
     updated?: DiscogsReportUpdated[];
+    /** Absent on reports saved before the wantlist was checked. */
+    wantlist?: DiscogsReportWantlist;
     apply?: DiscogsApply;
 }
 
-/** What the last check left to act on. Date differences and "only in Musivault" don't count. */
+/** What the last check left to act on, wantlist included. Date differences and "only in Musivault" don't count. */
 export interface DiscogsPendingSummary {
     finishedAt: string;
     /** New records, without those a possible move is flagged for. */
     newOnDiscogs: number;
     merged: number;
     flagged: number;
+    /** Wants new on the Discogs wantlist, and wants Discogs no longer lists. */
+    wantsNew: number;
+    wantsRemoved: number;
 }

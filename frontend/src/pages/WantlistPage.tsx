@@ -1,10 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { ArrowDown, ArrowUp, RefreshCw, Search, Tag } from 'lucide-react';
+import { ArrowDown, ArrowUp, Search, Tag } from 'lucide-react';
 import CollectionWantlistSwitch from '../components/Wantlist/CollectionWantlistSwitch';
 import WantCard from '../components/Wantlist/WantCard';
-import { getWantlist, refreshWantlist, removeFromWantlist, startPriceCheck } from '../api/wantlist';
+import { getWantlist, removeFromWantlist, startPriceCheck } from '../api/wantlist';
 import { isApiError, isCanceledError } from '../api/errors';
 import { useArtistSortPreference } from '../hooks/useArtistSortPreference';
 import { useDebounce } from '../hooks/useDebounce';
@@ -38,7 +38,6 @@ const WantlistPage: React.FC = () => {
     const [priceCheck, setPriceCheck] = useState<PriceCheck | null>(null);
     const [isLoading, setIsLoading] = useState(true);
     const [loadFailed, setLoadFailed] = useState(false);
-    const [isRefreshing, setIsRefreshing] = useState(false);
     const [query, setQuery] = useState('');
     const [{ sort, order }, setSortState] = useState(initialSort);
     const [format, setFormat] = useState(ALL_FORMATS);
@@ -69,29 +68,6 @@ const WantlistPage: React.FC = () => {
             .finally(() => setIsLoading(false));
         return () => controller.abort();
     }, []);
-
-    const handleRefresh = useCallback(async () => {
-        setIsRefreshing(true);
-        try {
-            const result = await refreshWantlist();
-            const data = await getWantlist();
-            setWants(data.wants);
-            setConnection(data.connection);
-            setLoadFailed(false);
-            toastService.success(t('wantlist.refreshed', { added: result.added, total: result.total, defaultValue: 'Wantlist updated: {{added}} new, {{total}} on Discogs.' }));
-        } catch (error) {
-            const status = isApiError(error) ? error.status : 0;
-            // The connection changed since the page loaded (switched off, token rejected): stop offering the button.
-            if (status === 400) setConnection('notConnected');
-            toastService.error(
-                status === 400 ? t('wantlist.notConnected', 'Connect your Discogs account in Settings first.')
-                    : status === 409 ? t('wantlist.busy', 'Discogs is busy or needs reconnecting. Check Settings and try again.')
-                        : t('wantlist.refreshFailed', 'Could not read your Discogs wantlist.')
-            );
-        } finally {
-            setIsRefreshing(false);
-        }
-    }, [t]);
 
     const isChecking = priceCheck?.status === 'queued' || priceCheck?.status === 'running';
 
@@ -152,12 +128,12 @@ const WantlistPage: React.FC = () => {
     const hasOwned = useMemo(() => wants.some(want => want.owned), [wants]);
     const hasLocalWants = useMemo(() => wants.some(want => want.origin === 'musivault'), [wants]);
 
-    const canRefresh = connection === 'connected';
-    const refreshButton = canRefresh && (
-        <button className="btn btn-primary btn-sm" onClick={handleRefresh} disabled={isRefreshing}>
-            <RefreshCw size={16} className={isRefreshing ? 'animate-spin' : ''} aria-hidden="true" />
-            {t('wantlist.refresh', 'Update from Discogs')}
-        </button>
+    // The wantlist is copied by "Check now" in Settings, so a connected user is sent there.
+    const canCopy = connection === 'connected';
+    const settingsButton = canCopy && (
+        <Link to="/app/settings" className="btn btn-primary btn-sm">
+            {t('wantlist.checkInSettings', 'Check now in Settings')}
+        </Link>
     );
 
     // Without a working connection there is nothing to copy from: say what to do instead of offering the button.
@@ -191,7 +167,6 @@ const WantlistPage: React.FC = () => {
                                 ? t('wantlist.checkingPrices', { done: priceCheck?.done ?? 0, total: priceCheck?.total ?? 0, defaultValue: 'Checking prices… {{done}} of {{total}}' })
                                 : t('wantlist.checkPrices', 'Check prices')}
                         </button>
-                        {refreshButton}
                     </div>
                 )}
             </div>
@@ -213,11 +188,11 @@ const WantlistPage: React.FC = () => {
             {!isLoading && !loadFailed && wants.length === 0 && (
                 <div className="flex flex-col items-center gap-3 py-16 text-center">
                     <p className="max-w-md text-base-content/70">
-                        {canRefresh
-                            ? t('wantlist.empty', 'Your wantlist is empty here. Copy the records you want from your Discogs account.')
-                            : t('wantlist.emptyNotConnected', 'Your wantlist is empty here. Once your Discogs account is connected, you can copy the records you want from it.')}
+                        {canCopy
+                            ? t('wantlist.empty', 'Your wantlist is empty here. "Check now" in Settings copies the records you want from your Discogs account.')
+                            : t('wantlist.emptyNotConnected', 'Your wantlist is empty here. Once your Discogs account is connected, "Check now" in Settings copies the records you want from it.')}
                     </p>
-                    {refreshButton}
+                    {settingsButton}
                 </div>
             )}
 
