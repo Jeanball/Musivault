@@ -21,11 +21,13 @@ import {
     InstanceLink,
     loadItems,
     logConfirmedMerges,
+    readWantlist,
     saveResult,
     storeInstanceLinks
 } from './discogsSync.service';
 import { discogsService } from './discogs.service';
 import { processImportRow, upsertAlbumFromDiscogs } from './import.service';
+import { applyWantlistPlan, compareWantlist, loadWants, planWantlistApply } from './wantlistSync.service';
 import { rebuildValueHistory, recordValueSnapshot } from './valueSnapshot.service';
 
 /** Failures kept in the report; the counts always show the full numbers. */
@@ -37,6 +39,10 @@ export interface ApplySelection {
     add: number[];
     /** Items from "Merged on Discogs", each with the release it should point to. */
     relink: { itemId: string; releaseId: number }[];
+    /** Discogs release ids from "New on your Discogs wantlist". */
+    wantAdd: number[];
+    /** Release ids from "No longer on your Discogs wantlist". */
+    wantRemove: number[];
     /** Set `addedAt` of matched items to the date they were added on Discogs. */
     useDiscogsDates: boolean;
 }
@@ -169,7 +175,11 @@ async function runApply(userId: mongoose.Types.ObjectId, selection: ApplySelecti
         // Link matched items to their Discogs entry. Invisible to the user, and what makes later merges exact.
         await storeInstanceLinks(userId, plan.linkInstances);
         await update({ instanceIdsStored: plan.linkInstances.length });
-        await update({ phase: 'records', total: plan.relinks.length + plan.adds.length });
+        // The wantlist is read only when something of it is ticked. Without a readable wantlist those rows are skipped.
+        const wantTicks = selection.wantAdd.length + selection.wantRemove.length;
+        const wantlist = wantTicks > 0 ? await readWantlist(userId) : null;
+        const wantPlan = planWantlistApply(wantlist?.comparison ?? null, { add: selection.wantAdd, remove: selection.wantRemove });
+        await update({ phase: 'records', total: plan.relinks.length + plan.adds.length + wantTicks });
 
         const failures: Failure[] = [];
         let done = 0;
@@ -242,6 +252,23 @@ async function runApply(userId: mongoose.Types.ObjectId, selection: ApplySelecti
             await progress();
         }
 
+        // The wantlist changes are quick (the entries carry the release data), so they follow the records and
+        // count as one step each. A stopped apply leaves them undone.
+        let wantsAdded = 0;
+        let wantsRemoved = 0;
+        if (!stopped && wantTicks > 0) {
+            if (!wantlist) {
+                skipped += wantTicks;
+                pushFailure(failures, { kind: 'wantAdd', artist: '', title: '', releaseId: 0, reason: 'The Discogs wantlist could not be read' });
+            } else {
+                ({ added: wantsAdded, removed: wantsRemoved } = await applyWantlistPlan(userId, wantPlan));
+                skipped += wantPlan.skipped;
+            }
+            done += wantTicks;
+            await progress();
+            await update({ wantsAdded, wantsRemoved });
+        }
+
         // A stopped apply leaves the dates alone too: the user asked for it to end, not to finish part of the rest.
         const datesUpdated = stopped ? 0 : plan.dateUpdates.length;
         if (datesUpdated > 0) {
@@ -263,10 +290,12 @@ async function runApply(userId: mongoose.Types.ObjectId, selection: ApplySelecti
         }
 
         // What is left to do, from what was just read and done; no second pass over Discogs.
-        await saveResult(userId, releases, compareCollections(releases, await loadItems(userId)));
+        // The wantlist section is only refreshed when this apply read it.
+        const wantlistAfter = wantlist ? compareWantlist(wantlist.entries, await loadWants(userId)) : undefined;
+        await saveResult(userId, releases, compareCollections(releases, await loadItems(userId)), wantlistAfter);
         await update({ status: 'completed', finishedAt: new Date(), datesUpdated, stopped });
         logger.info(
-            { userId: String(userId), added, relinked, skipped, failed, datesUpdated, stopped },
+            { userId: String(userId), added, relinked, skipped, failed, datesUpdated, wantsAdded, wantsRemoved, stopped },
             '[DiscogsApply] Completed'
         );
     } catch (error) {
@@ -280,7 +309,7 @@ async function runApply(userId: mongoose.Types.ObjectId, selection: ApplySelecti
 
 /**
  * Apply the rows the user ticked in the last check, in the background: relink merged items, add new
- * records, and optionally set dates added from Discogs. Whenever it added, relinked or re-dated
+ * records, copy new wants and drop the ones Discogs no longer lists, and optionally set dates added from Discogs. Whenever it added, relinked or re-dated
  * something it rebuilds the value history, keeping the rows the price sync measured.
  * The job re-reads the Discogs collection first and only does what still holds; a ticked row whose
  * situation changed is skipped, never guessed at. Like a check, it also saves the clear links from
@@ -298,7 +327,7 @@ export async function startApply(userId: mongoose.Types.ObjectId, selection: App
     if (user.discogs.needsReconnect) {
         throw new DiscogsApplyError('needsReconnect', 'Discogs no longer accepts the stored token.');
     }
-    if (selection.add.length + selection.relink.length === 0 && !selection.useDiscogsDates) {
+    if (selection.add.length + selection.relink.length + selection.wantAdd.length + selection.wantRemove.length === 0 && !selection.useDiscogsDates) {
         throw new DiscogsApplyError('nothingSelected', 'Nothing is selected.');
     }
     if (hasActiveJob(userId)) {

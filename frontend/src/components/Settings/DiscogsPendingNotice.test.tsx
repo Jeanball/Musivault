@@ -9,7 +9,7 @@ vi.mock('react-i18next', () => ({
 vi.mock('../../context/DiscogsPendingContext', () => ({ useDiscogsPending: vi.fn() }));
 
 const pending = (overrides: Partial<ReturnType<typeof useDiscogsPending>> = {}) => ({
-    newOnDiscogs: 3, merged: 2, flagged: 1, count: 6, showNotice: true, dismissNotice: vi.fn(), refresh: vi.fn(), ...overrides
+    newOnDiscogs: 3, merged: 2, flagged: 1, wantsNew: 0, wantsRemoved: 0, count: 6, showNotice: true, dismissNotice: vi.fn(), refresh: vi.fn(), ...overrides
 });
 
 describe('DiscogsPendingNotice', () => {
@@ -24,6 +24,14 @@ describe('DiscogsPendingNotice', () => {
         expect(screen.getByRole('status')).toHaveTextContent('"flagged":1');
         expect(screen.getByRole('status')).toHaveTextContent('"newOnDiscogs":3');
         expect(screen.getByRole('status')).toHaveTextContent('"merged":2');
+    });
+
+    it('counts the wantlist changes, so the parts add up to the total', () => {
+        vi.mocked(useDiscogsPending).mockReturnValue(pending({ wantsNew: 2, wantsRemoved: 1, count: 9 }));
+
+        render(<DiscogsPendingNotice onReview={vi.fn()} />);
+
+        expect(screen.getByRole('status')).toHaveTextContent('"wants":3');
     });
 
     it('is not there when there is nothing new to show', () => {

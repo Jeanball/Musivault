@@ -5,11 +5,13 @@ import { useRefreshOnVisible } from '../hooks/useRefreshOnVisible';
 const STORAGE_KEY = 'musivault.discogsNoticeDismissed';
 
 interface DiscogsPendingContextType {
-    /** Records new on Discogs, merged ones and rows flagged for review that the last check left. */
+    /** Records new on Discogs, merged ones, rows flagged for review and wantlist changes that the last check left. */
     newOnDiscogs: number;
     merged: number;
     flagged: number;
-    /** `newOnDiscogs + merged + flagged`. Drives the badge, which stays until nothing is left. */
+    wantsNew: number;
+    wantsRemoved: number;
+    /** The sum of the five. Drives the badge, which stays until nothing is left. */
     count: number;
     /** The notice: shown while there is more to act on than when it was last dismissed. */
     showNotice: boolean;
@@ -18,9 +20,12 @@ interface DiscogsPendingContextType {
     refresh: () => Promise<void>;
 }
 
+const sumOf = (c: { newOnDiscogs: number; merged: number; flagged: number; wantsNew: number; wantsRemoved: number }) =>
+    c.newOnDiscogs + c.merged + c.flagged + c.wantsNew + c.wantsRemoved;
+
 const noop = async () => undefined;
 const DiscogsPendingContext = createContext<DiscogsPendingContextType>({
-    newOnDiscogs: 0, merged: 0, flagged: 0, count: 0, showNotice: false, dismissNotice: () => undefined, refresh: noop
+    newOnDiscogs: 0, merged: 0, flagged: 0, wantsNew: 0, wantsRemoved: 0, count: 0, showNotice: false, dismissNotice: () => undefined, refresh: noop
 });
 
 // Per browser, not per account: a dismissed notice comes back on another device. Storage can be
@@ -47,7 +52,7 @@ const writeDismissed = (value: number) => {
  * one down, so new items after an apply are noticed again.
  */
 export const DiscogsPendingProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-    const [counts, setCounts] = useState({ newOnDiscogs: 0, merged: 0, flagged: 0 });
+    const [counts, setCounts] = useState({ newOnDiscogs: 0, merged: 0, flagged: 0, wantsNew: 0, wantsRemoved: 0 });
     const [dismissed, setDismissed] = useState(readDismissed);
 
     const refresh = useCallback(async () => {
@@ -56,10 +61,12 @@ export const DiscogsPendingProvider: React.FC<{ children: ReactNode }> = ({ chil
             const next = {
                 newOnDiscogs: summary?.newOnDiscogs ?? 0,
                 merged: summary?.merged ?? 0,
-                flagged: summary?.flagged ?? 0
+                flagged: summary?.flagged ?? 0,
+                wantsNew: summary?.wantsNew ?? 0,
+                wantsRemoved: summary?.wantsRemoved ?? 0
             };
             setCounts(next);
-            const total = next.newOnDiscogs + next.merged + next.flagged;
+            const total = sumOf(next);
             setDismissed(current => {
                 if (total >= current) return current;
                 writeDismissed(total);
@@ -76,7 +83,7 @@ export const DiscogsPendingProvider: React.FC<{ children: ReactNode }> = ({ chil
     }, [refresh]);
     useRefreshOnVisible(() => void refresh());
 
-    const count = counts.newOnDiscogs + counts.merged + counts.flagged;
+    const count = sumOf(counts);
     const dismissNotice = useCallback(() => {
         writeDismissed(count);
         setDismissed(count);

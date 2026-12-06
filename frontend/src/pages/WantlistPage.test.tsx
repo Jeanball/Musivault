@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import WantlistPage from './WantlistPage';
-import { getWantlist, refreshWantlist, removeFromWantlist, startPriceCheck } from '../api/wantlist';
+import { getWantlist, removeFromWantlist, startPriceCheck } from '../api/wantlist';
 import { ApiError } from '../api/errors';
 import { toastService } from '../utils/toast';
 import type { PriceCheck, WantItem, WantlistConnection } from '../types/wantlist.types';
@@ -10,7 +10,7 @@ import type { PriceCheck, WantItem, WantlistConnection } from '../types/wantlist
 vi.mock('react-i18next', () => ({
     useTranslation: () => ({ t: (key: string) => key })
 }));
-vi.mock('../api/wantlist', () => ({ getWantlist: vi.fn(), refreshWantlist: vi.fn(), removeFromWantlist: vi.fn(), startPriceCheck: vi.fn() }));
+vi.mock('../api/wantlist', () => ({ getWantlist: vi.fn(), removeFromWantlist: vi.fn(), startPriceCheck: vi.fn() }));
 vi.mock('../hooks/useArtistSortPreference', () => ({ useArtistSortPreference: () => false }));
 vi.mock('../utils/toast', () => ({ toastService: { success: vi.fn(), error: vi.fn() } }));
 
@@ -74,29 +74,13 @@ describe('WantlistPage', () => {
         expect(await screen.findByText('wantlist.noMatches')).toBeInTheDocument();
     });
 
-    it('shows the empty state with a way to copy the Discogs wantlist, and reloads after it', async () => {
-        vi.mocked(getWantlist).mockResolvedValueOnce(list([])).mockResolvedValueOnce(list([symbolic]));
-        vi.mocked(refreshWantlist).mockResolvedValue({ added: 1, updated: 0, total: 1 });
+    it('sends a connected user with an empty wantlist to "Check now" in Settings', async () => {
+        vi.mocked(getWantlist).mockResolvedValue(list([], 'connected'));
+
         renderPage();
 
-        fireEvent.click(await screen.findByRole('button', { name: /wantlist.refresh/ }));
-
-        expect(await screen.findByText('Symbolic')).toBeInTheDocument();
-        expect(toastService.success).toHaveBeenCalled();
-    });
-
-    it.each([
-        [400, 'wantlist.notConnected'],
-        [409, 'wantlist.busy'],
-        [502, 'wantlist.refreshFailed']
-    ])('explains a %i from the refresh', async (status, message) => {
-        vi.mocked(getWantlist).mockResolvedValue(list([]));
-        vi.mocked(refreshWantlist).mockRejectedValue(new ApiError({ status, message: 'x' }));
-        renderPage();
-
-        fireEvent.click(await screen.findByRole('button', { name: /wantlist.refresh/ }));
-
-        await waitFor(() => expect(toastService.error).toHaveBeenCalledWith(message));
+        expect(await screen.findByText('wantlist.empty')).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'wantlist.checkInSettings' })).toHaveAttribute('href', '/app/settings');
     });
 
     it('reports a failed load', async () => {
@@ -108,14 +92,14 @@ describe('WantlistPage', () => {
     });
 
     describe('without a working Discogs connection', () => {
-        it('offers no update button, and tells the user to connect Discogs in Settings', async () => {
+        it('offers no link to Check now, and tells the user to connect Discogs in Settings', async () => {
             vi.mocked(getWantlist).mockResolvedValue(list([], 'notConnected'));
 
             renderPage();
 
             expect(await screen.findByTestId('wantlist-connection-hint')).toHaveTextContent('wantlist.connectHint');
             expect(screen.getByRole('link', { name: 'wantlist.connectInSettings' })).toHaveAttribute('href', '/app/settings');
-            expect(screen.queryByRole('button', { name: /wantlist.refresh/ })).not.toBeInTheDocument();
+            expect(screen.queryByRole('link', { name: 'wantlist.checkInSettings' })).not.toBeInTheDocument();
         });
 
         it('asks to reconnect when Discogs rejected the stored token', async () => {
@@ -125,7 +109,7 @@ describe('WantlistPage', () => {
 
             expect(await screen.findByTestId('wantlist-connection-hint')).toHaveTextContent('wantlist.reconnectHint');
             expect(screen.getByRole('link', { name: 'wantlist.reconnectInSettings' })).toHaveAttribute('href', '/app/settings');
-            expect(screen.queryByRole('button', { name: /wantlist.refresh/ })).not.toBeInTheDocument();
+            expect(screen.queryByRole('link', { name: 'wantlist.checkInSettings' })).not.toBeInTheDocument();
         });
 
         it('still shows the wants already copied, and keeps searching and the links working', async () => {
@@ -135,7 +119,7 @@ describe('WantlistPage', () => {
 
             expect(await screen.findByText('Symbolic')).toBeInTheDocument();
             expect(screen.getByRole('searchbox')).toBeInTheDocument();
-            expect(screen.queryByRole('button', { name: /wantlist.refresh/ })).not.toBeInTheDocument();
+            expect(screen.queryByRole('link', { name: 'wantlist.checkInSettings' })).not.toBeInTheDocument();
         });
 
         it('shows no hint while connected', async () => {
@@ -145,17 +129,6 @@ describe('WantlistPage', () => {
 
             await screen.findByText('Symbolic');
             expect(screen.queryByTestId('wantlist-connection-hint')).not.toBeInTheDocument();
-            expect(screen.getByRole('button', { name: /wantlist.refresh/ })).toBeInTheDocument();
-        });
-
-        it('stops offering the button when a refresh finds the account was disconnected meanwhile', async () => {
-            vi.mocked(getWantlist).mockResolvedValue(list([], 'connected'));
-            vi.mocked(refreshWantlist).mockRejectedValue(new ApiError({ status: 400, message: 'x' }));
-            renderPage();
-
-            fireEvent.click(await screen.findByRole('button', { name: /wantlist.refresh/ }));
-
-            expect(await screen.findByTestId('wantlist-connection-hint')).toBeInTheDocument();
             expect(screen.queryByRole('button', { name: /wantlist.refresh/ })).not.toBeInTheDocument();
         });
     });

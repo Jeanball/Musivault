@@ -13,7 +13,8 @@ import DiscogsSyncReport, {
 import User, { IUser } from '../models/User';
 import type { ILabel } from '../models/Album';
 import { logger } from '../config/logger.config';
-import { DiscogsCollectionPage, DiscogsCollectionRelease } from '../types/discogs.types';
+import { DiscogsCollectionPage, DiscogsCollectionRelease, DiscogsWantEntry } from '../types/discogs.types';
+import { compareWantlist, fetchWantlist, loadWants, syncKnownWants, wantFieldsOf, wantReportRow, WantlistComparison } from './wantlistSync.service';
 import { hasAlbumOverrides } from '../utils/albumOverrides.utils';
 import { decryptSecret } from '../utils/crypto.utils';
 import { discogsRequest, normalizeString, parseDiscogsCondition, stripArtistSuffixes, withRateLimitRetry } from '../utils/discogs.utils';
@@ -423,11 +424,51 @@ export async function storeInstanceLinks(userId: mongoose.Types.ObjectId, links:
     })));
 }
 
-/** Store a comparison as the user's report, replacing the previous result (the apply state is kept). */
+/**
+ * Read the user's Discogs wantlist and compare it with their wants. Unlike the collection, a failure here
+ * does not fail the job: it returns null, so the collection result is kept and the report says the wantlist
+ * could not be read.
+ * @throws only when Discogs rejected the token (401), which fails the collection read just the same
+ */
+export async function readWantlist(userId: mongoose.Types.ObjectId): Promise<{ entries: DiscogsWantEntry[]; comparison: WantlistComparison } | null> {
+    try {
+        const user = await User.findById(userId).select('+discogs.tokenEncrypted');
+        if (!user?.discogs) throw new Error('Discogs account was disconnected');
+        const entries = await fetchWantlist(user.discogs.username, resolveToken(user));
+        return { entries, comparison: compareWantlist(entries, await loadWants(userId)) };
+    } catch (error) {
+        if (axios.isAxiosError(error) && error.response?.status === 401) throw error;
+        logger.warn({ err: error, userId: String(userId) }, '[DiscogsCheck] Could not read the wantlist');
+        return null;
+    }
+}
+
+/** The wantlist section of a report: the comparison, or `failed` when the wantlist could not be read. */
+function wantlistSection(comparison: WantlistComparison | null) {
+    if (!comparison) {
+        return { status: 'failed' as const, total: 0, newOnDiscogs: [], noLongerOnDiscogs: [], localOnly: 0, newCount: 0, removedCount: 0 };
+    }
+    const newOnDiscogs = comparison.newOnDiscogs.map(entry => wantReportRow(wantFieldsOf(entry)));
+    return {
+        status: 'completed' as const,
+        total: comparison.total,
+        newOnDiscogs,
+        noLongerOnDiscogs: comparison.noLongerOnDiscogs,
+        localOnly: comparison.localOnly,
+        newCount: newOnDiscogs.length,
+        removedCount: comparison.noLongerOnDiscogs.length
+    };
+}
+
+/**
+ * Store a comparison as the user's report, replacing the previous result (the apply state is kept).
+ * `wantlist` is the wantlist comparison, `null` when it could not be read, or left out to keep the stored one.
+ */
 export async function saveResult(
     userId: mongoose.Types.ObjectId,
     releases: DiscogsCollectionRelease[],
-    result: ComparisonResult
+    result: ComparisonResult,
+    wantlist?: WantlistComparison | null
 ): Promise<void> {
     await DiscogsSyncReport.updateOne({ user: userId }, {
         $set: {
@@ -445,7 +486,8 @@ export async function saveResult(
             merged: result.merged,
             onlyInMusivault: result.onlyInMusivault,
             flags: result.flags,
-            updated: result.updated
+            updated: result.updated,
+            ...(wantlist === undefined ? {} : { wantlist: wantlistSection(wantlist) })
         }
     });
 }
@@ -470,8 +512,15 @@ async function runCheck(userId: mongoose.Types.ObjectId): Promise<void> {
         const result = compareCollections(releases, await loadItems(userId));
         logConfirmedMerges(result, 'DiscogsCheck');
         await storeInstanceLinks(userId, result.clearLinks);
-        await saveResult(userId, releases, result);
-        logger.info({ userId: String(userId), releases: releases.length, linked: result.clearLinks.length }, '[DiscogsCheck] Completed');
+
+        // The wantlist is read after the collection; if it can't be read the collection result stands.
+        const wantlist = await readWantlist(userId);
+        if (wantlist) await syncKnownWants(userId, wantlist.comparison.known);
+        await saveResult(userId, releases, result, wantlist?.comparison ?? null);
+        logger.info({
+            userId: String(userId), releases: releases.length, linked: result.clearLinks.length,
+            wantlist: wantlist ? wantlist.comparison.total : 'unreadable'
+        }, '[DiscogsCheck] Completed');
     } catch (error) {
         const rejected = await flagRejectedToken(userId, error);
         logger.error({ err: error, userId: String(userId) }, '[DiscogsCheck] Failed');
@@ -546,7 +595,7 @@ async function beginCheck(userId: mongoose.Types.ObjectId): Promise<{ report: ID
                 flags: [],
                 updated: []
             },
-            $unset: { errorCode: '', finishedAt: '', apply: '' }
+            $unset: { errorCode: '', finishedAt: '', apply: '', wantlist: '' }
         },
         { upsert: true, new: true }
     );
@@ -606,25 +655,30 @@ export interface PendingSummary {
     merged: number;
     /** Rows flagged for the user to look at. */
     flagged: number;
+    /** Wants new on the Discogs wantlist, and wants Discogs no longer lists. */
+    wantsNew: number;
+    wantsRemoved: number;
 }
 
 /**
- * The counts the user can act on from their last completed check: records new on Discogs and merged
- * ones. Date differences and "only in Musivault" are left out on purpose, since nobody is asked to do
+ * The counts the user can act on from their last completed check: records new on Discogs, merged
+ * ones, and wantlist changes (new wants, wants Discogs dropped). Date differences and "only in Musivault" are left out on purpose, since nobody is asked to do
  * anything about them. Counts are of the stored result, so they drop as soon as an apply has run.
  * Null when sync is off or needs reconnecting, or there is no completed check.
  */
 export async function getPendingSummary(user: IUser): Promise<PendingSummary | null> {
     if (!user.discogs?.enabled || user.discogs.needsReconnect) return null;
     const report = await DiscogsSyncReport.findOne({ user: user._id, status: 'completed' })
-        .select('finishedAt startedAt counts flags.kind');
+        .select('finishedAt startedAt counts flags.kind wantlist.newCount wantlist.removedCount');
     if (!report) return null;
     return {
         finishedAt: report.finishedAt ?? report.startedAt,
         // A possible move relates a new release: count it once, as a flag.
         newOnDiscogs: report.counts.newOnDiscogs - (report.flags ?? []).filter(f => f.kind === 'possibleMove').length,
         merged: report.counts.merged,
-        flagged: report.flags?.length ?? 0
+        flagged: report.flags?.length ?? 0,
+        wantsNew: report.wantlist?.newCount ?? 0,
+        wantsRemoved: report.wantlist?.removedCount ?? 0
     };
 }
 

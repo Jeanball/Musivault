@@ -7,8 +7,8 @@ import { getDiscogsSummary } from '../api/discogsSync';
 vi.mock('../api/discogsSync', () => ({ getDiscogsSummary: vi.fn() }));
 
 const wrapper = ({ children }: { children: ReactNode }) => <DiscogsPendingProvider>{children}</DiscogsPendingProvider>;
-const summary = (newOnDiscogs: number, merged = 0, flagged = 0) => ({
-    finishedAt: '2026-10-11T08:00:00Z', newOnDiscogs, merged, flagged
+const summary = (newOnDiscogs: number, merged = 0, flagged = 0, wantsNew = 0, wantsRemoved = 0) => ({
+    finishedAt: '2026-10-11T08:00:00Z', newOnDiscogs, merged, flagged, wantsNew, wantsRemoved
 });
 const KEY = 'musivault.discogsNoticeDismissed';
 
@@ -133,5 +133,11 @@ describe('DiscogsPendingContext', () => {
         const { result } = renderHook(() => useDiscogsPending());
 
         expect(result.current).toMatchObject({ count: 0, showNotice: false });
+    });
+
+    it('counts the wantlist changes in the badge and the notice', async () => {
+        const view = await mount(summary(1, 0, 0, 2, 1));
+
+        await waitFor(() => expect(view.result.current).toMatchObject({ wantsNew: 2, wantsRemoved: 1, count: 4, showNotice: true }));
     });
 });

@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import mongoose from 'mongoose';
 
-const { reports, users, discogsRequest, storedItems, bulkWrite } = vi.hoisted(() => ({
+const { reports, users, discogsRequest, storedItems, bulkWrite, storedWants, wantBulkWrite, reportSets } = vi.hoisted(() => ({
+    storedWants: [] as unknown[],
+    wantBulkWrite: vi.fn(),
+    reportSets: [] as Record<string, unknown>[],
     storedItems: [] as unknown[],
     bulkWrite: vi.fn(),
     reports: new Map<string, { status: string }>(),
@@ -29,6 +32,7 @@ vi.mock('../models/DiscogsSyncReport', () => ({
             return report;
         }),
         updateOne: vi.fn(async ({ user }: { user: unknown }, update: { $set?: { status?: string } }) => {
+            if (update.$set) reportSets.push(update.$set);
             const status = update.$set?.status;
             if (status) reports.set(String(user), { status });
         })
@@ -37,6 +41,7 @@ vi.mock('../models/DiscogsSyncReport', () => ({
 vi.mock('../models/CollectionItem', () => ({
     default: { find: () => ({ populate: () => ({ lean: async () => storedItems }) }), bulkWrite }
 }));
+vi.mock('../models/WantItem', () => ({ default: { find: () => ({ select: () => ({ lean: async () => storedWants }) }), bulkWrite: wantBulkWrite } }));
 vi.mock('../utils/discogs.utils', async importOriginal => ({
     ...(await importOriginal<typeof import('../utils/discogs.utils')>()),
     discogsRequest,
@@ -47,6 +52,10 @@ import User from '../models/User';
 import { checkAllUsers, startCheck } from './discogsSync.service';
 
 const emptyPage = { pagination: { page: 1, pages: 1, items: 0 }, releases: [] };
+const emptyWants = { pagination: { page: 1, pages: 1, items: 0 }, wants: [] };
+/** The collection answers with `collection`; the wantlist with `wants`, whichever order the calls come in. */
+const answer = (collection: unknown, wants: unknown = emptyWants) =>
+    async (path: string) => (path.endsWith('/wants') ? wants : collection);
 const addUser = (username: string, overrides: Partial<(typeof users)[number]['discogs']> = {}) => {
     const user = { _id: new mongoose.Types.ObjectId(), discogs: { enabled: true, source: 'server', username, ...overrides } };
     users.push(user);
@@ -61,8 +70,10 @@ describe('checkAllUsers', () => {
         reports.clear();
         users.length = 0;
         storedItems.length = 0;
+        storedWants.length = 0;
+        reportSets.length = 0;
         discogsRequest.mockReset();
-        discogsRequest.mockResolvedValue(emptyPage);
+        discogsRequest.mockImplementation(answer(emptyPage));
     });
 
     it('saves the clear Discogs links it finds, without waiting for an apply', async () => {
@@ -72,13 +83,13 @@ describe('checkAllUsers', () => {
             _id: itemId, addedAt: new Date('2020-01-01T00:00:00Z'), format: { name: 'Vinyl' },
             album: { discogsId: 1, title: 'T', artist: 'A', year: '1990' }
         });
-        discogsRequest.mockResolvedValue({
+        discogsRequest.mockImplementation(answer({
             pagination: { page: 1, pages: 1, items: 1 },
             releases: [{
                 id: 1, instance_id: 11, date_added: '2020-01-01T00:00:00Z',
                 basic_information: { id: 1, title: 'T', year: 1990, artists: [{ name: 'A' }], formats: [{ name: 'Vinyl' }] }
             }]
-        });
+        }));
 
         await checkAllUsers();
 
@@ -88,6 +99,55 @@ describe('checkAllUsers', () => {
                 update: { $set: { discogsInstanceId: 11 } }
             }
         }]);
+    });
+
+    describe('the wantlist', () => {
+        const wantEntry = (id: number) => ({
+            id, date_added: '2024-03-01T10:00:00Z',
+            basic_information: { id, title: `Want ${id}`, year: 1995, artists: [{ name: 'Death' }], formats: [{ name: 'Vinyl' }] }
+        });
+        const stored = (releaseId: number, origin: 'discogs' | 'musivault') =>
+            ({ releaseId, artist: 'Death', title: `Want ${releaseId}`, year: 1995, format: 'Vinyl', dateAdded: new Date('2024-01-01'), origin });
+        const savedWantlist = () => reportSets.map(set => set.wantlist as Record<string, unknown> | undefined).find(Boolean);
+
+        it('reports wants new on Discogs and wants it no longer lists, without changing the new or removed ones', async () => {
+            addUser('wanter');
+            storedWants.push(stored(1, 'discogs'), stored(2, 'discogs'), stored(3, 'musivault'));
+            discogsRequest.mockImplementation(answer(emptyPage, { pagination: { page: 1, pages: 1, items: 2 }, wants: [wantEntry(1), wantEntry(5)] }));
+
+            await checkAllUsers();
+
+            expect(savedWantlist()).toMatchObject({
+                status: 'completed', total: 2, newCount: 1, removedCount: 1, localOnly: 1,
+                newOnDiscogs: [expect.objectContaining({ releaseId: 5, title: 'Want 5' })],
+                noLongerOnDiscogs: [expect.objectContaining({ releaseId: 2 })]
+            });
+            // Only the want that is on both sides is written (refreshed); 5 is added only by an apply.
+            expect(wantBulkWrite.mock.calls[0][0].map((op: { updateOne: { filter: { releaseId: number } } }) => op.updateOne.filter.releaseId)).toEqual([1]);
+        });
+
+        it('keeps the collection result when the wantlist cannot be read, and says so', async () => {
+            addUser('wanter');
+            discogsRequest.mockImplementation(async (path: string) => {
+                if (path.endsWith('/wants')) throw rejected(500);
+                return emptyPage;
+            });
+
+            expect(await checkAllUsers()).toEqual({ checked: 1, failed: 0, skipped: 0 });
+            expect(savedWantlist()).toMatchObject({ status: 'failed', newCount: 0, removedCount: 0 });
+            expect(reportSets.some(set => set.status === 'completed')).toBe(true);
+        });
+
+        it('fails the check when Discogs rejects the token on the wantlist', async () => {
+            const user = addUser('revoked');
+            discogsRequest.mockImplementation(async (path: string) => {
+                if (path.endsWith('/wants')) throw rejected(401);
+                return emptyPage;
+            });
+
+            expect(await checkAllUsers()).toEqual({ checked: 0, failed: 1, skipped: 0 });
+            expect(User.updateOne).toHaveBeenCalledWith({ _id: user._id }, { $set: { 'discogs.needsReconnect': true } });
+        });
     });
 
     it('does nothing when no one has sync on', async () => {
@@ -110,10 +170,11 @@ describe('checkAllUsers', () => {
 
         expect(result).toEqual({ checked: 2, failed: 0, skipped: 0 });
         expect(seen).toEqual([[1, 2, 'first'], [2, 2, 'second']]);
-        expect(discogsRequest).toHaveBeenCalledTimes(2);
         expect(discogsRequest.mock.calls.map(c => c[0])).toEqual([
             '/users/first/collection/folders/0/releases',
-            '/users/second/collection/folders/0/releases'
+            '/users/first/wants',
+            '/users/second/collection/folders/0/releases',
+            '/users/second/wants'
         ]);
     });
 
@@ -121,7 +182,10 @@ describe('checkAllUsers', () => {
         addUser('first');
         addUser('broken');
         addUser('third');
-        discogsRequest.mockResolvedValueOnce(emptyPage).mockRejectedValueOnce(rejected(500)).mockResolvedValueOnce(emptyPage);
+        discogsRequest.mockImplementation(async (path: string) => {
+            if (path === '/users/broken/collection/folders/0/releases') throw rejected(500);
+            return answer(emptyPage)(path);
+        });
 
         expect(await checkAllUsers()).toEqual({ checked: 2, failed: 1, skipped: 0 });
     });
