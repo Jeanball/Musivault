@@ -23,6 +23,17 @@ describe('Navbar Discogs badge', () => {
         renderNavbar();
 
         expect(screen.getAllByLabelText('discogsPending.badge:{"count":4}')).toHaveLength(2);
+        // Desktop avatar, desktop Settings link, mobile dock Account icon, mobile Settings link.
+        expect(screen.getAllByText('4')).toHaveLength(4);
+    });
+
+    it('caps compact Account indicators at 99+ when many changes are waiting', () => {
+        vi.mocked(useDiscogsPending).mockReturnValue(pending(120));
+
+        renderNavbar();
+
+        expect(screen.getAllByText('99+')).toHaveLength(2);
+        expect(screen.getAllByLabelText('discogsPending.badge:{"count":120}')).toHaveLength(2);
     });
 
     it('keeps showing it while the notice is dismissed: it follows what is left to do', () => {

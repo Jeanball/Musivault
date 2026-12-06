@@ -98,8 +98,16 @@ const SettingsPage: React.FC = () => {
     };
 
     // The count belongs on the Discogs entry of the menu; while that section is open the notice is redundant.
+    const pendingBadgeText = pending > 99 ? '99+' : String(pending);
     const pendingBadge = (id: SettingsSection) => id === 'discogs' && pending > 0
-        ? <span className="badge badge-primary badge-sm ml-auto">{pending}</span>
+        ? (
+            <span
+                className="badge badge-primary badge-sm rounded-full ml-auto tabular-nums"
+                aria-label={t('discogsPending.badge', { count: pending })}
+            >
+                {pending}
+            </span>
+        )
         : null;
     const notice = activeSection === 'discogs' && !showMobileMenu ? null : <DiscogsPendingNotice onReview={openDiscogs} />;
 
@@ -162,18 +170,25 @@ const SettingsPage: React.FC = () => {
                 {notice}
                 {showMobileMenu ? (
                     /* Mobile Menu Grid */
-                    <div className="grid grid-cols-2 gap-4 p-2">
+                    <div className="grid grid-cols-2 auto-rows-fr gap-4 p-2">
                         {menuItems.map((item) => (
                             <button
                                 key={item.id}
                                 onClick={() => handleMobileMenuClick(item.id)}
-                                className="card bg-base-200 shadow-card active:scale-95 transition-all aspect-square flex flex-col items-center justify-center gap-3 p-4 hover:bg-base-300"
+                                className="relative card bg-base-200 shadow-card active:scale-95 transition-all w-full h-full min-h-40 flex flex-col items-center justify-center gap-3 p-4 hover:bg-base-300"
                             >
+                                {item.id === 'discogs' && pending > 0 && (
+                                    <span
+                                        className="absolute top-3 right-3 min-w-5 h-5 px-1.5 rounded-full bg-primary text-primary-content text-xs font-bold leading-none inline-flex items-center justify-center tabular-nums"
+                                        aria-label={t('discogsPending.badge', { count: pending })}
+                                    >
+                                        {pendingBadgeText}
+                                    </span>
+                                )}
                                 <span className="bg-base-100 p-4 rounded-full text-primary shadow-panel">
                                     {React.cloneElement(item.icon, { size: 32 })}
                                 </span>
                                 <span className="font-bold text-lg text-center leading-tight">{t(item.labelKey)}</span>
-                                {pendingBadge(item.id)}
                             </button>
                         ))}
                     </div>
