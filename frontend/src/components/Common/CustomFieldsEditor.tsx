@@ -95,7 +95,7 @@ const CustomFieldsEditor: React.FC<CustomFieldsEditorProps> = ({
                 {definitions.map((field) => (
                     <FieldRow key={field._id} label={field.name}>
                         {initialValues[field._id]
-                            ? <span className="whitespace-pre-wrap break-words">{initialValues[field._id]}</span>
+                            ? <span className="min-w-0 max-w-full whitespace-pre-wrap wrap-break-word">{initialValues[field._id]}</span>
                             : <span className="text-base-content/40">—</span>}
                     </FieldRow>
                 ))}

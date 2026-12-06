@@ -313,7 +313,7 @@ const AlbumDetailPage: React.FC = () => {
             {/* Dossier */}
             <div className="flex flex-col lg:flex-row gap-8 sm:border sm:border-base-300 sm:p-6">
                 {/* Cover column */}
-                <div className="shrink-0 lg:w-60 flex flex-col gap-4">
+                <div className="shrink-0 lg:w-60 min-w-0 flex flex-col gap-4">
                     <img
                         src={getImageUrl(album.cover_image || '/placeholder-album.svg')}
                         alt={album.title}
@@ -360,7 +360,7 @@ const AlbumDetailPage: React.FC = () => {
                             <button
                                 onClick={refreshFromDiscogs}
                                 disabled={isRefreshing}
-                                className="btn btn-sm btn-square tooltip tooltip-top"
+                                className="btn btn-sm btn-square tooltip tooltip-top tooltip-end"
                                 data-tip={t('album.refreshFromDiscogs')}
                                 aria-label={t('album.refreshFromDiscogs')}
                             >
@@ -375,16 +375,16 @@ const AlbumDetailPage: React.FC = () => {
                                 <span className="block text-[0.65rem] font-semibold uppercase tracking-wide text-base-content/60 mb-0.5 leading-tight min-h-[1.7rem]">
                                     {t('condition.media')}
                                 </span>
-                                <div className="input input-sm w-full flex items-center text-sm">
-                                    {conditionLabel(item.mediaCondition)}
+                                <div className="input input-sm w-full flex items-center text-sm overflow-hidden">
+                                    <span className="truncate">{conditionLabel(item.mediaCondition)}</span>
                                 </div>
                             </div>
                             <div className="flex-1 min-w-0 flex flex-col">
                                 <span className="block text-[0.65rem] font-semibold uppercase tracking-wide text-base-content/60 mb-0.5 leading-tight min-h-[1.7rem]">
                                     {t('condition.sleeve')}
                                 </span>
-                                <div className="input input-sm w-full flex items-center text-sm">
-                                    {conditionLabel(item.sleeveCondition)}
+                                <div className="input input-sm w-full flex items-center text-sm overflow-hidden">
+                                    <span className="truncate">{conditionLabel(item.sleeveCondition)}</span>
                                 </div>
                             </div>
                         </div>
@@ -410,8 +410,8 @@ const AlbumDetailPage: React.FC = () => {
                         </div>
                     )}
 
-                    <h1 className="text-4xl md:text-5xl font-bold mb-2">{album.title}</h1>
-                    <h2 className="text-2xl md:text-3xl text-base-content/70 mb-3">{stripDiscogsSuffix(album.artist)}</h2>
+                    <h1 className="text-4xl md:text-5xl font-bold mb-2 wrap-break-word">{album.title}</h1>
+                    <h2 className="text-2xl md:text-3xl text-base-content/70 mb-3 wrap-break-word">{stripDiscogsSuffix(album.artist)}</h2>
 
                     {(item.format.text || (item.format.descriptions && item.format.descriptions.length > 0)) && (
                         <div className="flex flex-wrap gap-2 mb-4">
@@ -427,8 +427,8 @@ const AlbumDetailPage: React.FC = () => {
                     {hasActiveFormatIssue && item.formatVerification && (
                         <div className={`alert mb-4 items-start ${item.formatVerification.status === 'mismatch' ? 'alert-error' : 'alert-warning'}`}>
                             <CircleAlert size={18} className="mt-0.5 shrink-0" />
-                            <div className="flex-1">
-                                <p>{getFormatVerificationMessage(item.formatVerification, t)}</p>
+                            <div className="flex-1 min-w-0">
+                                <p className="wrap-break-word">{getFormatVerificationMessage(item.formatVerification, t)}</p>
                                 <div className="mt-3">
                                     <button
                                         onClick={handleIgnoreFormatAlert}
@@ -497,7 +497,7 @@ const AlbumDetailPage: React.FC = () => {
                                         <button
                                             onClick={syncPrice}
                                             disabled={isSyncingPrice}
-                                            className="btn btn-ghost btn-xs btn-circle tooltip tooltip-top"
+                                            className="btn btn-ghost btn-xs btn-circle tooltip tooltip-top tooltip-end"
                                             data-tip={t('album.syncPrice')}
                                         >
                                             <RefreshCw size={13} className={isSyncingPrice ? 'animate-spin' : ''} />
@@ -587,7 +587,7 @@ const AlbumDetailPage: React.FC = () => {
                         {/* Discreet sign that this copy was edited by hand. */}
                         {item.locallyModified && (
                             <span
-                                className="self-center tooltip tooltip-top"
+                                className="self-center tooltip tooltip-top tooltip-end"
                                 data-tip={t('album.locallyModifiedHint')}
                             >
                                 <HardDrive

@@ -173,6 +173,13 @@
   ::file-selector-button {
     border-color: var(--color-gray-200, currentcolor);
   }
+
+  /* Keep the page locked to the viewport width on mobile without turning
+     html/body into a scroll container (clip preserves position: sticky). */
+  html,
+  body {
+    overflow-x: clip;
+  }
 }
 
 /*

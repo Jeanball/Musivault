@@ -21,15 +21,17 @@ const truncate = (value: string, maxChars?: number): string =>
 /**
  * Badge for a format's color-coded text/description (see formatColors.ts).
  * Variant names run long — "Olive Green and Sea Blue Pinwheel with White
- * Splatter" — so callers cap them with maxChars and keep the full name in the
- * tooltip; the label stays on one line to keep rows an even height.
+ * Splatter" — so collection views cap them with maxChars and keep them on one
+ * line for even row heights, while detail views omit maxChars and let them wrap
+ * within the viewport.
  */
 const FormatColorBadge: React.FC<FormatColorBadgeProps> = ({ text, descriptions = [], className = '', title, maxChars }) => {
     const label = truncate(text, maxChars);
+    const wrapClass = maxChars ? 'whitespace-nowrap' : 'whitespace-normal max-w-full wrap-break-word';
 
     return (
         <span
-            className={`badge border h-auto whitespace-nowrap text-center leading-snug ${className}`.trim()}
+            className={`badge border h-auto ${wrapClass} text-center leading-snug ${className}`.trim()}
             style={getFormatButtonStyle(text, descriptions)}
             title={title ?? (label !== text ? text : undefined)}
         >
