@@ -56,6 +56,8 @@
         "account": "Account"
     },
     "wantlist": {
+        "localStillWorks": "You can still add records to your wantlist from a release page.",
+        "emptyUnavailable": "Your wantlist is empty here. Add records to it from a release page.",
         "title": "Wantlist",
         "copiesForSale": "Copies for sale",
         "allPressings": "All pressings",
@@ -354,6 +356,16 @@
         "badge": "{{count}} Discogs changes waiting"
     },
     "discogsAccount": {
+        "unavailableMember": "Syncing with Discogs isn't turned on on this server. Ask your administrator to turn it on.",
+        "setupKey": "Required. Set it to a long random string, then restart Musivault. Without it nobody can connect a Discogs account.",
+        "setupApiKeySet": "Set: searching Discogs and release details work.",
+        "setupApiKeyMissing": "Not set: searching Discogs and adding records fail. Create a consumer key and secret under Discogs → Settings → Developers.",
+        "setupPatSet": "Set: once the key is set, administrators can use the server's Discogs account, and per-condition prices work.",
+        "setupPatMissing": "Optional: the server's Discogs personal access token, so administrators can use its account without pasting one. Without it, each user pastes their own token in Settings → Discogs.",
+        "setupSet": "Set",
+        "setupNotSet": "Not set",
+        "unavailableAdmin": "Discogs accounts can't be connected until the server has an encryption key. Set ENCRYPTION_KEY to a long random string in the server environment and restart Musivault.",
+        "unavailableDocs": "How to set it",
         "title": "Discogs",
         "syncToggle": "Sync with Discogs",
         "description": "Connect your Discogs account so Musivault can work with your Discogs collection. Off by default.",

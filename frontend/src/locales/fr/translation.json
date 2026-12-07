@@ -56,6 +56,8 @@
         "account": "Compte"
     },
     "wantlist": {
+        "localStillWorks": "Vous pouvez toujours ajouter des disques à votre wantlist depuis la page d'une édition.",
+        "emptyUnavailable": "Votre wantlist est vide ici. Ajoutez-y des disques depuis la page d'une édition.",
         "title": "Wantlist",
         "copiesForSale": "Exemplaires en vente",
         "allPressings": "Toutes les éditions",
@@ -354,6 +356,16 @@
         "badge": "{{count}} changements Discogs en attente"
     },
     "discogsAccount": {
+        "unavailableMember": "La synchronisation avec Discogs n'est pas activée sur ce serveur. Demandez à votre administrateur de l'activer.",
+        "setupKey": "Obligatoire. Définissez une longue chaîne aléatoire, puis redémarrez Musivault. Sans elle, personne ne peut connecter de compte Discogs.",
+        "setupApiKeySet": "Définie : la recherche Discogs et les détails des éditions fonctionnent.",
+        "setupApiKeyMissing": "Non définie : la recherche Discogs et l'ajout de disques échouent. Créez une clé et un secret d'application dans Discogs → Settings → Developers.",
+        "setupPatSet": "Défini : une fois la clé définie, les administrateurs peuvent utiliser le compte Discogs du serveur, et les prix par état fonctionnent.",
+        "setupPatMissing": "Facultatif : le jeton d'accès personnel Discogs du serveur, pour que les administrateurs utilisent son compte sans coller de jeton. Sans lui, chaque utilisateur colle son propre jeton dans Réglages → Discogs.",
+        "setupSet": "Défini",
+        "setupNotSet": "Non défini",
+        "unavailableAdmin": "Les comptes Discogs ne peuvent pas être connectés tant que le serveur n'a pas de clé de chiffrement. Définissez ENCRYPTION_KEY avec une longue chaîne aléatoire dans l'environnement du serveur, puis redémarrez Musivault.",
+        "unavailableDocs": "Comment la définir",
         "title": "Discogs",
         "syncToggle": "Synchroniser avec Discogs",
         "description": "Connectez votre compte Discogs pour que Musivault puisse travailler avec votre collection Discogs. Désactivé par défaut.",

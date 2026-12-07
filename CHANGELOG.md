@@ -36,6 +36,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Update `i18next` to 27 and `react-i18next` to 18 (the old `i18next` has a prototype-pollution advisory), and fix the `cross-spawn` advisory in both lockfiles
 
 ### Fixed
+- Say why Discogs can't be connected when the server has no `ENCRYPTION_KEY`: Settings now always lists Discogs and, without the key, tells members to ask an administrator and administrators to set `ENCRYPTION_KEY` (with a link to the docs); the Wantlist page says the same instead of sending you to Settings, and its links open Settings → Discogs directly
+- Ask for a reconnect, instead of reporting a failed check, when a stored Discogs token can't be decrypted (a lost or changed `ENCRYPTION_KEY`): the sync, check and price-check paths now flag the connection like a revoked token, so the user sees Reconnect and the nightly check stops retrying
 - Fix login and every other POST failing with `Not allowed by CORS` in production without `CORS_ORIGINS`: browsers send `Origin` on same-origin POSTs, so a request whose `Origin` names the host it was sent to is now accepted (other origins still need `CORS_ORIGINS`); document `CORS_ORIGINS` in the README, `.env.example` and `docker-compose.yml`, and correct `FRONTEND_URL`, which is only used for SSO redirects
 - Changing your password now signs out every other session instead of leaving a token valid for the rest of its 15 days
 - Stop a manual album's cover from being set to any already-stored file's path a client supplies directly, which could later be deleted by clearing or replacing it; the Spotify import preview no longer pre-downloads its cover for the same reason

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, Outlet, Route, Routes } from 'react-router';
 import WantlistPage from './WantlistPage';
 import { getWantlist, removeFromWantlist, startPriceCheck } from '../api/wantlist';
 import { ApiError } from '../api/errors';
@@ -22,7 +22,16 @@ const symbolic = want({ releaseId: 1396918, masterId: 15896, artist: 'Death', ti
 const homogenic = want({ releaseId: 2, artist: 'Björk', title: 'Homogenic' });
 const list = (wants: WantItem[], connection: WantlistConnection = 'connected', priceCheck: PriceCheck | null = null) => ({ wants, connection, priceCheck });
 const check = (over: Partial<PriceCheck>): PriceCheck => ({ status: 'running', done: 0, total: 2, startedAt: '2026-12-04T10:00:00.000Z', ...over });
-const renderPage = () => render(<MemoryRouter><WantlistPage /></MemoryRouter>);
+/** Rendered under an outlet, as in the app, which says whether the user is an administrator. */
+const renderPage = (isAdmin = false) => render(
+    <MemoryRouter>
+        <Routes>
+            <Route element={<Outlet context={{ isAdmin }} />}>
+                <Route path="/" element={<WantlistPage />} />
+            </Route>
+        </Routes>
+    </MemoryRouter>
+);
 
 describe('WantlistPage', () => {
     beforeEach(() => {
@@ -80,7 +89,7 @@ describe('WantlistPage', () => {
         renderPage();
 
         expect(await screen.findByText('wantlist.empty')).toBeInTheDocument();
-        expect(screen.getByRole('link', { name: 'wantlist.checkInSettings' })).toHaveAttribute('href', '/app/settings');
+        expect(screen.getByRole('link', { name: 'wantlist.checkInSettings' })).toHaveAttribute('href', '/app/settings?section=discogs');
     });
 
     it('reports a failed load', async () => {
@@ -98,7 +107,7 @@ describe('WantlistPage', () => {
             renderPage();
 
             expect(await screen.findByTestId('wantlist-connection-hint')).toHaveTextContent('wantlist.connectHint');
-            expect(screen.getByRole('link', { name: 'wantlist.connectInSettings' })).toHaveAttribute('href', '/app/settings');
+            expect(screen.getByRole('link', { name: 'wantlist.connectInSettings' })).toHaveAttribute('href', '/app/settings?section=discogs');
             expect(screen.queryByRole('link', { name: 'wantlist.checkInSettings' })).not.toBeInTheDocument();
         });
 
@@ -108,7 +117,7 @@ describe('WantlistPage', () => {
             renderPage();
 
             expect(await screen.findByTestId('wantlist-connection-hint')).toHaveTextContent('wantlist.reconnectHint');
-            expect(screen.getByRole('link', { name: 'wantlist.reconnectInSettings' })).toHaveAttribute('href', '/app/settings');
+            expect(screen.getByRole('link', { name: 'wantlist.reconnectInSettings' })).toHaveAttribute('href', '/app/settings?section=discogs');
             expect(screen.queryByRole('link', { name: 'wantlist.checkInSettings' })).not.toBeInTheDocument();
         });
 
@@ -120,6 +129,31 @@ describe('WantlistPage', () => {
             expect(await screen.findByText('Symbolic')).toBeInTheDocument();
             expect(screen.getByRole('searchbox')).toBeInTheDocument();
             expect(screen.queryByRole('link', { name: 'wantlist.checkInSettings' })).not.toBeInTheDocument();
+        });
+
+        it('tells a member that Discogs is not turned on here and to ask an administrator, without a Settings link', async () => {
+            vi.mocked(getWantlist).mockResolvedValue(list([], 'unavailable'));
+
+            renderPage();
+
+            const notice = await screen.findByTestId('discogs-unavailable');
+            expect(notice).toHaveTextContent('discogsAccount.unavailableMember');
+            expect(notice).toHaveTextContent('wantlist.localStillWorks');
+            expect(notice).not.toHaveTextContent('discogsAccount.unavailableAdmin');
+            expect(screen.queryByRole('link', { name: 'discogsAccount.unavailableDocs' })).not.toBeInTheDocument();
+            expect(screen.queryByRole('link', { name: 'wantlist.connectInSettings' })).not.toBeInTheDocument();
+            expect(screen.getByText('wantlist.emptyUnavailable')).toBeInTheDocument();
+        });
+
+        it('tells an administrator to set ENCRYPTION_KEY, with a link to the docs', async () => {
+            vi.mocked(getWantlist).mockResolvedValue(list([symbolic], 'unavailable'));
+
+            renderPage(true);
+
+            const notice = await screen.findByTestId('discogs-unavailable');
+            expect(notice).toHaveTextContent('discogsAccount.unavailableAdmin');
+            expect(screen.getByRole('link', { name: 'discogsAccount.unavailableDocs' }))
+                .toHaveAttribute('href', expect.stringContaining('configuration.md#encryption_key'));
         });
 
         it('shows no hint while connected', async () => {

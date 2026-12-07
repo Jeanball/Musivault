@@ -56,6 +56,8 @@
         "account": "账户"
     },
     "wantlist": {
+        "localStillWorks": "你仍可以在发行版本页面将唱片加入愿望单。",
+        "emptyUnavailable": "这里的愿望单是空的。可在发行版本页面添加唱片。",
         "title": "愿望单",
         "copiesForSale": "在售版本",
         "allPressings": "所有版本",
@@ -334,6 +336,16 @@
         "badge": "{{count}} 项 Discogs 变化待处理"
     },
     "discogsAccount": {
+        "unavailableMember": "此服务器未启用 Discogs 同步。请联系管理员启用。",
+        "setupKey": "必填。设置为一个较长的随机字符串，然后重启 Musivault。没有它，任何人都无法连接 Discogs 账户。",
+        "setupApiKeySet": "已设置：可以搜索 Discogs 并查看发行版本详情。",
+        "setupApiKeyMissing": "未设置：无法搜索 Discogs，也无法添加唱片。请在 Discogs → Settings → Developers 创建 consumer key 和 secret。",
+        "setupPatSet": "已设置：设置密钥后，管理员可以使用服务器的 Discogs 账户，并可使用按品相的价格。",
+        "setupPatMissing": "可选：服务器的 Discogs 个人访问令牌，让管理员无需粘贴令牌即可使用其账户。没有它，每位用户需在设置 → Discogs 中粘贴自己的令牌。",
+        "setupSet": "已设置",
+        "setupNotSet": "未设置",
+        "unavailableAdmin": "服务器设置加密密钥之前，无法连接 Discogs 账户。请在服务器环境中将 ENCRYPTION_KEY 设置为一个较长的随机字符串，然后重启 Musivault。",
+        "unavailableDocs": "如何设置",
         "title": "Discogs",
         "syncToggle": "与 Discogs 同步",
         "description": "连接你的 Discogs 账户，让 Musivault 可以使用你的 Discogs 收藏。默认关闭。",

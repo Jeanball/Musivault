@@ -3,16 +3,19 @@ import WantItem, { IWantItem } from '../models/WantItem';
 import CollectionItem from '../models/CollectionItem';
 import type { IUser } from '../models/User';
 import { normalizeString, stripArtistSuffixes } from '../utils/discogs.utils';
+import { hasEncryptionKey } from '../utils/crypto.utils';
 import { getReleaseDetails } from './discogs.service';
 
 /**
- * Whether the user's Discogs wantlist can be read (it is copied by "Check now"): `notConnected` (no account, or sync switched off),
- * `needsReconnect` (Discogs rejected the stored token), or `connected`. Read from the stored connection;
- * Discogs is not called.
+ * Whether the user's Discogs wantlist can be read (it is copied by "Check now"): `unavailable` (the server has no
+ * `ENCRYPTION_KEY`, so Discogs accounts can't be connected; checked first, as a stored connection can't be used then),
+ * `notConnected` (no account, or sync switched off), `needsReconnect` (Discogs rejected the stored token), or `connected`.
+ * Read from the server settings and the stored connection; Discogs is not called.
  */
-export type WantlistConnection = 'connected' | 'needsReconnect' | 'notConnected';
+export type WantlistConnection = 'connected' | 'needsReconnect' | 'notConnected' | 'unavailable';
 
 export function connectionOf(user: IUser): WantlistConnection {
+    if (!hasEncryptionKey()) return 'unavailable';
     if (!user.discogs?.enabled) return 'notConnected';
     return user.discogs.needsReconnect ? 'needsReconnect' : 'connected';
 }

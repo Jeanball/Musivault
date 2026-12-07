@@ -56,6 +56,8 @@
         "account": "Conta"
     },
     "wantlist": {
+        "localStillWorks": "Você ainda pode adicionar discos à sua wantlist pela página de uma edição.",
+        "emptyUnavailable": "Sua wantlist está vazia aqui. Adicione discos pela página de uma edição.",
         "title": "Wantlist",
         "copiesForSale": "Cópias à venda",
         "allPressings": "Todas as edições",
@@ -336,6 +338,16 @@
         "badge": "{{count}} alterações do Discogs pendentes"
     },
     "discogsAccount": {
+        "unavailableMember": "A sincronização com o Discogs não está ativada neste servidor. Peça ao seu administrador para ativá-la.",
+        "setupKey": "Obrigatória. Defina uma sequência aleatória longa e reinicie o Musivault. Sem ela ninguém consegue conectar uma conta do Discogs.",
+        "setupApiKeySet": "Definidas: a busca no Discogs e os detalhes das edições funcionam.",
+        "setupApiKeyMissing": "Não definidas: a busca no Discogs e a adição de discos falham. Crie uma chave e um segredo de consumidor em Discogs → Settings → Developers.",
+        "setupPatSet": "Definido: com a chave definida, os administradores podem usar a conta do Discogs do servidor, e os preços por condição funcionam.",
+        "setupPatMissing": "Opcional: o token de acesso pessoal do Discogs do servidor, para que os administradores usem a conta dele sem colar um token. Sem ele, cada usuário cola o próprio token em Configurações → Discogs.",
+        "setupSet": "Definida",
+        "setupNotSet": "Não definida",
+        "unavailableAdmin": "Não é possível conectar contas do Discogs até que o servidor tenha uma chave de criptografia. Defina ENCRYPTION_KEY com uma sequência aleatória longa no ambiente do servidor e reinicie o Musivault.",
+        "unavailableDocs": "Como definir",
         "title": "Discogs",
         "syncToggle": "Sincronizar com o Discogs",
         "description": "Ligue a sua conta Discogs para que o Musivault possa trabalhar com a sua coleção do Discogs. Desativado por predefinição.",

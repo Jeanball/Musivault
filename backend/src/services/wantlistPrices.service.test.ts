@@ -30,6 +30,7 @@ vi.mock('../utils/discogs.utils', async importOriginal => ({
 }));
 
 import { currencyFor, getPriceCheck, marketOf, startPriceCheck } from './wantlistPrices.service';
+import { encryptSecret } from '../utils/crypto.utils';
 
 const NOW = new Date('2026-12-04T10:00:00Z');
 const rejected = (status: number) => Object.assign(new Error(`HTTP ${status}`), { isAxiosError: true, response: { status } });
@@ -139,6 +140,19 @@ describe('startPriceCheck', () => {
         addWants(10);
 
         await expect(startPriceCheck(userId)).rejects.toMatchObject({ code: 'needsReconnect' });
+    });
+
+    it('asks to reconnect, and flags it, when the stored token can no longer be decrypted', async () => {
+        vi.stubEnv('ENCRYPTION_KEY', 'the-old-key');
+        const tokenEncrypted = encryptSecret('their-token');
+        vi.stubEnv('ENCRYPTION_KEY', 'the-new-key');
+        const userId = addUser({ discogs: { enabled: true, source: 'own', username: 'alex', tokenEncrypted } as never });
+        addWants(10);
+
+        await expect(startPriceCheck(userId)).rejects.toMatchObject({ code: 'needsReconnect' });
+        expect(userUpdateOne).toHaveBeenCalledWith({ _id: userId }, { $set: { 'discogs.needsReconnect': true } });
+        expect(discogsRequest).not.toHaveBeenCalled();
+        vi.unstubAllEnvs();
     });
 
     it('completes at once for an empty wantlist, without calling Discogs', async () => {

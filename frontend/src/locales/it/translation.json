@@ -56,6 +56,8 @@
         "account": "Account"
     },
     "wantlist": {
+        "localStillWorks": "Puoi comunque aggiungere dischi alla tua wantlist dalla pagina di un'edizione.",
+        "emptyUnavailable": "La tua wantlist qui è vuota. Aggiungi dischi dalla pagina di un'edizione.",
         "title": "Wantlist",
         "copiesForSale": "Copie in vendita",
         "allPressings": "Tutte le edizioni",
@@ -354,6 +356,16 @@
         "badge": "{{count}} modifiche Discogs in attesa"
     },
     "discogsAccount": {
+        "unavailableMember": "La sincronizzazione con Discogs non è attiva su questo server. Chiedi al tuo amministratore di attivarla.",
+        "setupKey": "Obbligatoria. Impostala con una lunga stringa casuale e riavvia Musivault. Senza, nessuno può collegare un account Discogs.",
+        "setupApiKeySet": "Impostate: la ricerca su Discogs e i dettagli delle edizioni funzionano.",
+        "setupApiKeyMissing": "Non impostate: la ricerca su Discogs e l'aggiunta di dischi falliscono. Crea una consumer key e un secret in Discogs → Settings → Developers.",
+        "setupPatSet": "Impostato: una volta impostata la chiave, gli amministratori possono usare l'account Discogs del server, e i prezzi per condizione funzionano.",
+        "setupPatMissing": "Facoltativo: il token di accesso personale Discogs del server, così gli amministratori usano il suo account senza incollare un token. Senza, ogni utente incolla il proprio token in Impostazioni → Discogs.",
+        "setupSet": "Impostata",
+        "setupNotSet": "Non impostata",
+        "unavailableAdmin": "Non è possibile collegare account Discogs finché il server non ha una chiave di cifratura. Imposta ENCRYPTION_KEY su una lunga stringa casuale nell'ambiente del server e riavvia Musivault.",
+        "unavailableDocs": "Come impostarla",
         "title": "Discogs",
         "syncToggle": "Sincronizza con Discogs",
         "description": "Collega il tuo account Discogs per permettere a Musivault di lavorare con la tua collezione Discogs. Disattivato per impostazione predefinita.",

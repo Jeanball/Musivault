@@ -50,6 +50,7 @@ vi.mock('../utils/discogs.utils', async importOriginal => ({
 
 import User from '../models/User';
 import { checkAllUsers, startCheck } from './discogsSync.service';
+import { encryptSecret } from '../utils/crypto.utils';
 
 const emptyPage = { pagination: { page: 1, pages: 1, items: 0 }, releases: [] };
 const emptyWants = { pagination: { page: 1, pages: 1, items: 0 }, wants: [] };
@@ -196,6 +197,27 @@ describe('checkAllUsers', () => {
 
         expect(await checkAllUsers()).toEqual({ checked: 0, failed: 1, skipped: 0 });
         expect(User.updateOne).toHaveBeenCalledWith({ _id: user._id }, { $set: { 'discogs.needsReconnect': true } });
+    });
+
+    it('marks a user whose stored token can no longer be decrypted as needing a reconnect', async () => {
+        // A lost or replaced ENCRYPTION_KEY: the token was stored under the old key.
+        vi.stubEnv('ENCRYPTION_KEY', 'the-old-key');
+        const tokenEncrypted = encryptSecret('their-token');
+        vi.stubEnv('ENCRYPTION_KEY', 'the-new-key');
+        const user = addUser('locked-out', { source: 'own', tokenEncrypted } as never);
+
+        expect(await checkAllUsers()).toEqual({ checked: 0, failed: 1, skipped: 0 });
+        expect(User.updateOne).toHaveBeenCalledWith({ _id: user._id }, { $set: { 'discogs.needsReconnect': true } });
+        expect(discogsRequest).not.toHaveBeenCalled();
+        vi.unstubAllEnvs();
+    });
+
+    it('does not mark a user as needing a reconnect when Discogs is just unreachable', async () => {
+        addUser('offline');
+        discogsRequest.mockRejectedValueOnce(Object.assign(new Error('ECONNRESET'), { isAxiosError: true }));
+
+        expect(await checkAllUsers()).toEqual({ checked: 0, failed: 1, skipped: 0 });
+        expect(User.updateOne).not.toHaveBeenCalled();
     });
 
     it('leaves out a user whose own check is already running', async () => {

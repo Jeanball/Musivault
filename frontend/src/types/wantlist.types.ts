@@ -47,7 +47,7 @@ export interface WantItem {
 }
 
 /** Whether the Discogs wantlist can be copied: not connected, needs reconnecting, or connected. */
-export type WantlistConnection = 'connected' | 'needsReconnect' | 'notConnected';
+export type WantlistConnection = 'connected' | 'needsReconnect' | 'notConnected' | 'unavailable';
 
 /** Progress of a price check. Kept by the server in memory: `null` when none ran since it started. */
 export interface PriceCheck {

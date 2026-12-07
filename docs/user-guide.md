@@ -86,7 +86,7 @@ computer, a switch at the top of the Collection page on a phone).
 - **Copy yours from Discogs.** If you have [connected Discogs](#connecting-discogs), your wantlist is read by
   [**Check now**](#check-now) in Settings, together with your collection. The report lists the wants that are new on
   Discogs and the ones Discogs no longer lists, and you tick what to copy or remove. Without a connection the page
-  shows a hint to connect first; an empty wantlist links to Settings.
+  shows a hint to connect first, with a link to Settings → Discogs.
 - **Add from Musivault.** On a release page, **Add to wantlist** keeps it in Musivault only. It is marked **Musivault
   only** and can be removed here. If the next check finds it on your Discogs wantlist it becomes the Discogs one.
   Records that came from Discogs are removed on Discogs, then in Musivault by the next check.
@@ -130,7 +130,9 @@ private again; the link stops working.
 
 ## Connecting Discogs
 
-Optional, per user, in **Settings → Discogs** (visible only if the server has an encryption key).
+Optional, per user, in **Settings → Discogs**. It needs an encryption key on the server: without one the section says
+so, and asks you to tell your administrator (an administrator is told what to set, see
+[configuration → `ENCRYPTION_KEY`](configuration.md#encryption_key)). The Wantlist page says the same.
 
 1. Switch on **Sync with Discogs**.
 2. Either create a personal token on Discogs (Settings → Developers → "Generate new token") and paste it, or, if you
@@ -212,7 +214,7 @@ Administrators see **Administration** in the account menu.
 | "Cannot reach the server" at login | The server refuses the address you use (CORS), or the backend is down. See [configuration → `CORS_ORIGINS`](configuration.md#cors_origins) and check `docker compose logs backend` |
 | Logged out right after login | The site is on plain HTTP: the login cookie is HTTPS-only on a normal installation. Use HTTPS (or `localhost`) |
 | No prices | The server has no Discogs seller token and no price fallback |
-| No Discogs section in Settings | The server has no encryption key |
+| Settings → Discogs says sync isn't turned on | The server has no encryption key. See [configuration → `ENCRYPTION_KEY`](configuration.md#encryption_key) |
 | No concerts | The server has no Ticketmaster key |
 | A check or price run stopped | The server was restarted; progress is kept in memory. Run it again, saved results stay |
 | Discogs actions are slow | Discogs allows 60 requests a minute for the whole server; big runs take minutes |

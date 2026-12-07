@@ -56,6 +56,8 @@
         "account": "Konto"
     },
     "wantlist": {
+        "localStillWorks": "Du kannst weiterhin Platten von einer Release-Seite zu deiner Wantlist hinzufügen.",
+        "emptyUnavailable": "Deine Wantlist ist hier leer. Füge Platten von einer Release-Seite hinzu.",
         "title": "Wantlist",
         "copiesForSale": "Exemplare zum Verkauf",
         "allPressings": "Alle Pressungen",
@@ -333,6 +335,16 @@
         "badge": "{{count}} Discogs-Änderungen warten"
     },
     "discogsAccount": {
+        "unavailableMember": "Die Synchronisierung mit Discogs ist auf diesem Server nicht aktiviert. Bitte deinen Administrator, sie zu aktivieren.",
+        "setupKey": "Erforderlich. Setze eine lange Zufallszeichenfolge und starte Musivault neu. Ohne sie kann niemand ein Discogs-Konto verbinden.",
+        "setupApiKeySet": "Gesetzt: Die Discogs-Suche und die Release-Details funktionieren.",
+        "setupApiKeyMissing": "Nicht gesetzt: Die Discogs-Suche und das Hinzufügen von Platten schlagen fehl. Erstelle Consumer Key und Secret unter Discogs → Settings → Developers.",
+        "setupPatSet": "Gesetzt: Sobald der Schlüssel gesetzt ist, können Administratoren das Discogs-Konto des Servers nutzen, und Preise je Zustand funktionieren.",
+        "setupPatMissing": "Optional: das persönliche Zugriffstoken des Servers bei Discogs, damit Administratoren dessen Konto ohne Einfügen eines Tokens nutzen können. Ohne es fügt jede Person ihr eigenes Token unter Einstellungen → Discogs ein.",
+        "setupSet": "Gesetzt",
+        "setupNotSet": "Nicht gesetzt",
+        "unavailableAdmin": "Discogs-Konten können erst verbunden werden, wenn der Server einen Verschlüsselungsschlüssel hat. Setze ENCRYPTION_KEY in der Serverumgebung auf eine lange Zufallszeichenfolge und starte Musivault neu.",
+        "unavailableDocs": "So wird er gesetzt",
         "title": "Discogs",
         "syncToggle": "Mit Discogs synchronisieren",
         "description": "Verbinde dein Discogs-Konto, damit Musivault mit deiner Discogs-Sammlung arbeiten kann. Standardmäßig aus.",

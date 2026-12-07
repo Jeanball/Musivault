@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useOutletContext } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ArrowDown, ArrowUp, Search, Tag } from 'lucide-react';
 import CollectionWantlistSwitch from '../components/Wantlist/CollectionWantlistSwitch';
 import WantCard from '../components/Wantlist/WantCard';
+import DiscogsUnavailableNotice from '../components/Settings/DiscogsUnavailableNotice';
 import { getWantlist, removeFromWantlist, startPriceCheck } from '../api/wantlist';
 import { isApiError, isCanceledError } from '../api/errors';
 import { useArtistSortPreference } from '../hooks/useArtistSortPreference';
@@ -11,12 +12,15 @@ import { useDebounce } from '../hooks/useDebounce';
 import { toastService } from '../utils/toast';
 import { ALL_FORMATS, applyWantFilters, defaultOrder, latestPriceCheck, sortWants, wantFormats, type SortOrder, type WantSort } from '../utils/wantlist';
 import type { PriceCheck, WantItem, WantlistConnection } from '../types/wantlist.types';
+import type { PrivateOutletContext } from '../types/auth.types';
 
 /** How often the page re-reads the wantlist while a price check runs, to show prices as they arrive. */
 const PRICE_POLL_MS = 3000;
 
 const SORTS: WantSort[] = ['added', 'artist', 'title', 'year', 'format', 'label', 'price'];
 const SORT_STORAGE_KEY = 'musivault_wantlist_sort';
+/** Settings opened on its Discogs section. */
+const DISCOGS_SETTINGS = '/app/settings?section=discogs';
 
 /** The sort kept for this browser session, like the collection's; the newest wants first otherwise. */
 const initialSort = (): { sort: WantSort; order: SortOrder } => {
@@ -33,6 +37,7 @@ const initialSort = (): { sort: WantSort; order: SortOrder } => {
 const WantlistPage: React.FC = () => {
     const { t } = useTranslation();
     const ignoreLeadingArticle = useArtistSortPreference();
+    const isAdmin = useOutletContext<PrivateOutletContext | undefined>()?.isAdmin ?? false;
     const [wants, setWants] = useState<WantItem[]>([]);
     const [connection, setConnection] = useState<WantlistConnection>('notConnected');
     const [priceCheck, setPriceCheck] = useState<PriceCheck | null>(null);
@@ -131,20 +136,23 @@ const WantlistPage: React.FC = () => {
     // The wantlist is copied by "Check now" in Settings, so a connected user is sent there.
     const canCopy = connection === 'connected';
     const settingsButton = canCopy && (
-        <Link to="/app/settings" className="btn btn-primary btn-sm">
+        <Link to={DISCOGS_SETTINGS} className="btn btn-primary btn-sm">
             {t('wantlist.checkInSettings', 'Check now in Settings')}
         </Link>
     );
 
     // Without a working connection there is nothing to copy from: say what to do instead of offering the button.
-    const connectionHint = connection === 'connected' ? null : (
+    // Without an encryption key nobody can connect, so say who can fix that instead of pointing at Settings.
+    const connectionHint = connection === 'connected' ? null : connection === 'unavailable' ? (
+        <DiscogsUnavailableNotice isAdmin={isAdmin} variant="wantlist" />
+    ) : (
         <div role="status" className="alert alert-info mb-4 text-sm" data-testid="wantlist-connection-hint">
             <span className="flex-1">
                 {connection === 'needsReconnect'
                     ? t('wantlist.reconnectHint', 'Discogs no longer accepts your token. Reconnect your account in Settings to update the wantlist.')
                     : t('wantlist.connectHint', 'Connect your Discogs account in Settings to copy your wantlist from Discogs.')}
             </span>
-            <Link to="/app/settings" className="btn btn-sm">
+            <Link to={DISCOGS_SETTINGS} className="btn btn-sm">
                 {connection === 'needsReconnect' ? t('wantlist.reconnectInSettings', 'Reconnect in Settings') : t('wantlist.connectInSettings', 'Connect Discogs in Settings')}
             </Link>
         </div>
@@ -190,7 +198,9 @@ const WantlistPage: React.FC = () => {
                     <p className="max-w-md text-base-content/70">
                         {canCopy
                             ? t('wantlist.empty', 'Your wantlist is empty here. "Check now" in Settings copies the records you want from your Discogs account.')
-                            : t('wantlist.emptyNotConnected', 'Your wantlist is empty here. Once your Discogs account is connected, "Check now" in Settings copies the records you want from it.')}
+                            : connection === 'unavailable'
+                                ? t('wantlist.emptyUnavailable', 'Your wantlist is empty here. Add records to it from a release page.')
+                                : t('wantlist.emptyNotConnected', 'Your wantlist is empty here. Once your Discogs account is connected, "Check now" in Settings copies the records you want from it.')}
                     </p>
                     {settingsButton}
                 </div>
