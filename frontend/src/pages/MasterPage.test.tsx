@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import MasterPage from './MasterPage';
 import { getMasterVersions, getRelease } from '../api/discogs';
-import { getPreferences } from '../api/preferences';
+import { addToCollection, rematchAlbum } from '../api/collection';
 import { addToWantlist, getWantlist, removeFromWantlist } from '../api/wantlist';
 import type { AlbumDetails } from '../types/album.types';
 
@@ -11,11 +11,8 @@ vi.mock('react-i18next', () => ({
     useTranslation: () => ({ t: (key: string) => key })
 }));
 vi.mock('../api/discogs', () => ({ getMasterVersions: vi.fn(), getRelease: vi.fn() }));
-vi.mock('../api/preferences', () => ({ getPreferences: vi.fn() }));
 vi.mock('../api/collection', () => ({ addToCollection: vi.fn(), rematchAlbum: vi.fn() }));
 vi.mock('../api/wantlist', () => ({ getWantlist: vi.fn(), addToWantlist: vi.fn(), removeFromWantlist: vi.fn() }));
-vi.mock('../hooks/collection/useCollectionData', () => ({ useCollectionData: () => ({ refreshCollection: vi.fn() }) }));
-vi.mock('../hooks/useReleasePrice', () => ({ useReleasePrice: () => ({ price: null, isLoading: false }) }));
 vi.mock('../utils/toast', () => ({ toastService: { success: vi.fn(), error: vi.fn() } }));
 
 const version = (id: number) => ({ id, title: 'World Painted Blood', format: 'LP', label: 'American', country: 'US', released: '2009', majorFormat: 'Vinyl' });
@@ -37,7 +34,6 @@ describe('MasterPage, wantlist', () => {
             masterTitle: 'World Painted Blood', masterArtist: 'Slayer', coverImage: '', formatCounts: {}, countryCounts: {},
             versions: [version(101), version(102), version(103)]
         });
-        vi.mocked(getPreferences).mockResolvedValue({ enableConditionGrading: false } as never);
         vi.mocked(getRelease).mockImplementation(async id => release(Number(id)));
         // No Discogs connection and no encryption key: the wantlist is still the user's own.
         vi.mocked(getWantlist).mockResolvedValue({
@@ -62,7 +58,7 @@ describe('MasterPage, wantlist', () => {
 
         await waitFor(() => expect(addToWantlist).toHaveBeenCalledWith(101));
         expect(await screen.findAllByRole('button', { name: 'wantlist.remove' })).toHaveLength(2);
-        expect(screen.queryByText('confirmAdd.title')).not.toBeInTheDocument();
+        expect(addToCollection).not.toHaveBeenCalled();
     });
 
     it('removes a want kept only in Musivault', async () => {
@@ -80,5 +76,44 @@ describe('MasterPage, wantlist', () => {
 
         await screen.findAllByTitle('album.rematch');
         expect(screen.queryByRole('button', { name: 'wantlist.add' })).not.toBeInTheDocument();
+    });
+});
+
+describe('MasterPage, release details', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        vi.mocked(getMasterVersions).mockResolvedValue({
+            masterTitle: 'World Painted Blood', masterArtist: 'Slayer', coverImage: '', formatCounts: {}, countryCounts: {},
+            versions: [version(101), version(102)]
+        });
+        vi.mocked(getRelease).mockImplementation(async id => release(Number(id)));
+        vi.mocked(getWantlist).mockRejectedValue(new Error('offline'));
+    });
+
+    it('opens the release page from a version, where it is checked before it is added', async () => {
+        renderPage();
+
+        const links = await screen.findAllByTitle('versions.viewRelease');
+        expect(links.map(link => link.getAttribute('href'))).toEqual(['/app/release/101', '/app/release/102']);
+        expect(addToCollection).not.toHaveBeenCalled();
+    });
+
+    it('offers no way to add to the collection from the versions list', async () => {
+        renderPage();
+
+        await screen.findAllByTitle('versions.viewRelease');
+        fireEvent.click(screen.getAllByTitle('versions.viewRelease')[0]);
+        expect(addToCollection).not.toHaveBeenCalled();
+    });
+
+    it('rematches a collection item right here, with plain buttons instead of links', async () => {
+        vi.mocked(rematchAlbum).mockResolvedValue(undefined as never);
+        renderPage('/app/master/1?rematchItemId=abc');
+
+        const buttons = await screen.findAllByTitle('album.rematch');
+        expect(screen.queryByTitle('versions.viewRelease')).not.toBeInTheDocument();
+        fireEvent.click(buttons[0]);
+
+        await waitFor(() => expect(rematchAlbum).toHaveBeenCalledWith('abc', expect.objectContaining({ newDiscogsId: 101 })));
     });
 });

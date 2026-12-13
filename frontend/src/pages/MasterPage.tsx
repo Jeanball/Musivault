@@ -1,17 +1,13 @@
 import React, { useEffect, useState, useMemo, useCallback, useRef } from 'react';
-import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
-import { useParams, useNavigate, useSearchParams } from 'react-router';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { Link, useParams, useNavigate, useSearchParams } from 'react-router';
 import { getRelease, getMasterVersions } from '../api/discogs';
-import { addToCollection as apiAddToCollection, rematchAlbum } from '../api/collection';
+import { rematchAlbum } from '../api/collection';
 import { isApiError, isRateLimitError } from '../api/errors';
-import { getPreferences } from '../api/preferences';
-import { useCollectionData } from '../hooks/collection/useCollectionData';
-import { useReleasePrice } from '../hooks/useReleasePrice';
 import { useWantStatuses } from '../hooks/useWantStatuses';
 import { useTranslation } from 'react-i18next';
 import { toastService } from '../utils/toast';
 import { type AlbumDetails, type FormatDetails } from '../types/album.types';
-import ConfirmAddModal from '../components/Modal/ConfirmAddModal';
 import WantlistToggle from '../components/Wantlist/WantlistToggle';
 import BackButton from '../components/Common/BackButton';
 import PageLoadError from '../components/Common/PageLoadError';
@@ -52,7 +48,6 @@ const MasterPage: React.FC = () => {
     const { t } = useTranslation();
     const wants = useWantStatuses();
     const [wantBusyId, setWantBusyId] = useState<number | null>(null);
-    const { refreshCollection } = useCollectionData();
     const [pageData, setPageData] = useState<VersionsPageData | null>(null);
     const [isLoading, setIsLoading] = useState<boolean>(true);
     const [loadError, setLoadError] = useState<unknown>(null);
@@ -79,14 +74,6 @@ const MasterPage: React.FC = () => {
 
     const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
-    // Confirmation modal state
-    const [showConfirmModal, setShowConfirmModal] = useState<boolean>(false);
-    const [confirmAlbum, setConfirmAlbum] = useState<AlbumDetails | null>(null);
-    const [confirmFormat, setConfirmFormat] = useState<FormatDetails | null>(null);
-
-    // Condition grading is offered inside the confirmation modal
-    const [conditionGradingEnabled, setConditionGradingEnabled] = useState<boolean>(false);
-
     useEffect(() => {
         window.scrollTo(0, 0);
     }, []);
@@ -101,12 +88,7 @@ const MasterPage: React.FC = () => {
             setIsLoading(true);
             setLoadError(null);
             try {
-                const [versionsRes, prefs] = await Promise.all([
-                    getMasterVersions<VersionsPageData>(masterId),
-                    getPreferences()
-                ]);
-                setPageData(versionsRes);
-                setConditionGradingEnabled(prefs.enableConditionGrading || false);
+                setPageData(await getMasterVersions<VersionsPageData>(masterId));
             } catch (error) {
                 console.error('Error loading versions for this album:', error);
                 setLoadError(error);
@@ -205,12 +187,6 @@ const MasterPage: React.FC = () => {
         });
     }, [visibleVersions]); // eslint-disable-line react-hooks/exhaustive-deps
 
-    /**
-     * The release being added. Priced once the user picks a format, and the add
-     * that follows reuses that lookup.
-     */
-    const { price, isLoading: isPriceLoading } = useReleasePrice(confirmAlbum?.discogsId ?? null);
-
     const handlePageChange = (page: number) => {
         setCurrentPage(Math.min(Math.max(page, 1), totalPages));
         listRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -236,16 +212,6 @@ const MasterPage: React.FC = () => {
         }
     };
 
-    const handleFormatClick = (album: AlbumDetails, format: FormatDetails) => {
-        if (isRematchMode && rematchItemId) {
-            void handleRematch(album.discogsId, format);
-            return;
-        }
-        setConfirmAlbum(album);
-        setConfirmFormat(format);
-        setShowConfirmModal(true);
-    };
-
     const handleRematch = async (newDiscogsId: number, format: FormatDetails) => {
         if (!rematchItemId) return;
 
@@ -261,48 +227,6 @@ const MasterPage: React.FC = () => {
             console.error('Rematch failed:', error);
             const message = isApiError(error) ? error.serverMessage : undefined;
             toastService.error(message || t('rematch.failed'));
-        } finally {
-            setIsSubmitting(false);
-        }
-    };
-
-    const handleConfirmAdd = (mediaCondition: string | null, sleeveCondition: string | null) => {
-        setShowConfirmModal(false);
-        if (confirmAlbum && confirmFormat) {
-            addToCollection(confirmAlbum, confirmFormat, mediaCondition, sleeveCondition);
-        }
-        setConfirmAlbum(null);
-        setConfirmFormat(null);
-    };
-
-    const handleConfirmCancel = () => {
-        setShowConfirmModal(false);
-        setConfirmAlbum(null);
-        setConfirmFormat(null);
-    };
-
-    const addToCollection = async (
-        album: AlbumDetails,
-        format: FormatDetails,
-        mediaCondition: string | null,
-        sleeveCondition: string | null
-    ) => {
-        setIsSubmitting(true);
-        try {
-            const { item } = await apiAddToCollection({
-                ...album,
-                format,
-                mediaCondition,
-                sleeveCondition
-            });
-            toastService.success(t('common.addedSuccess', { title: album.title }));
-            void refreshCollection({ silent: true });
-            // Go straight to the edit form so custom fields and corrections
-            // can be entered before the album is filed away.
-            navigate(`/app/album/${item._id}?edit=discogs`);
-        } catch (err) {
-            const message = isApiError(err) ? err.serverMessage : undefined;
-            toastService.error(message || t('app.error'));
         } finally {
             setIsSubmitting(false);
         }
@@ -502,30 +426,23 @@ const MasterPage: React.FC = () => {
                                                 // Rematching replaces a collection item's release, so the wantlist has no part in it.
                                                 const showWant = wants.isReady && !isRematchMode && !!details;
                                                 const want = details ? wants.statusOf(details.discogsId) : null;
-
-                                                return (
-                                                    <div key={`${versionId}-fmt-${index}`} className="flex items-stretch gap-2">
-                                                    <button
-                                                        className="btn btn-sm border border-base-300 bg-transparent hover:border-primary/50 hover:bg-transparent normal-case justify-start text-left group transition-all w-full h-auto py-2 px-3 relative overflow-hidden"
-                                                        onClick={() => details && handleFormatClick(details, format)}
-                                                        disabled={isSubmitting}
-                                                        title={isRematchMode ? t('album.rematch') : t('versions.clickToAdd')}
-                                                        style={getFormatButtonStyle(format.text, format.descriptions)}
-                                                    >
+                                                const rowClass = 'btn btn-sm border border-base-300 bg-transparent hover:border-primary/50 hover:bg-transparent normal-case justify-start text-left group transition-all w-full h-auto py-2 px-3 relative overflow-hidden';
+                                                const rowContent = (
+                                                    <>
                                                         {/* Subtle Hover Overlay for all buttons including those with gradients */}
                                                         <div className="absolute inset-0 bg-base-content opacity-0 group-hover:opacity-[0.08] transition-opacity pointer-events-none"></div>
-                                                        
+
                                                         <div className="flex items-center gap-3 w-full relative z-10">
-                                                            <img 
-                                                                src={getImageUrl(details?.thumb || details?.cover_image || pageData.coverImage)} 
-                                                                alt="" 
+                                                            <img
+                                                                src={getImageUrl(details?.thumb || details?.cover_image || pageData.coverImage)}
+                                                                alt=""
                                                                 className="w-10 h-10 object-cover rounded-field shadow-panel bg-base-300 shrink-0"
                                                                 loading="lazy"
                                                             />
                                                             <div className="flex flex-col items-start min-w-0 flex-1 w-full gap-0.5">
                                                                 <div className="flex items-center w-full">
                                                                     <span className="font-bold whitespace-normal wrap-break-word overflow-hidden text-sm mr-1.5">{displayTitle}</span>
-                                                                    <Plus size={16} className="opacity-0 group-hover:opacity-100 transition-opacity ml-auto shrink-0" />
+                                                                    <ChevronRight size={16} className="opacity-0 group-hover:opacity-100 transition-opacity ml-auto shrink-0" />
                                                                 </div>
                                                                 {/* Render a non-breaking space if empty to ensure uniform button height */}
                                                                 <span className="text-xs wrap-break-word whitespace-normal leading-tight mt-0.5 text-base-content/80 font-medium min-h-4">
@@ -533,15 +450,45 @@ const MasterPage: React.FC = () => {
                                                                 </span>
                                                             </div>
                                                         </div>
-                                                    </button>
-                                                    {showWant && (
-                                                        <WantlistToggle
-                                                            status={want}
-                                                            isBusy={wantBusyId === details.discogsId}
-                                                            onAdd={() => void toggleWant(details.discogsId, false)}
-                                                            onRemove={() => void toggleWant(details.discogsId, true)}
-                                                        />
-                                                    )}
+                                                    </>
+                                                );
+
+                                                // A version opens its release page, where its details are checked before it is added to the
+                                                // collection or the wantlist. Rematching picks the new release right here instead.
+                                                return (
+                                                    <div key={`${versionId}-fmt-${index}`} className="flex items-stretch gap-2">
+                                                        {isRematchMode ? (
+                                                            <button
+                                                                className={rowClass}
+                                                                onClick={() => details && void handleRematch(details.discogsId, format)}
+                                                                disabled={isSubmitting || !details}
+                                                                title={t('album.rematch')}
+                                                                style={getFormatButtonStyle(format.text, format.descriptions)}
+                                                            >
+                                                                {rowContent}
+                                                            </button>
+                                                        ) : details ? (
+                                                            <Link
+                                                                to={`/app/release/${details.discogsId}`}
+                                                                className={rowClass}
+                                                                title={t('versions.viewRelease', 'View release details')}
+                                                                style={getFormatButtonStyle(format.text, format.descriptions)}
+                                                            >
+                                                                {rowContent}
+                                                            </Link>
+                                                        ) : (
+                                                            <span className={`${rowClass} btn-disabled`} style={getFormatButtonStyle(format.text, format.descriptions)}>
+                                                                {rowContent}
+                                                            </span>
+                                                        )}
+                                                        {showWant && (
+                                                            <WantlistToggle
+                                                                status={want}
+                                                                isBusy={wantBusyId === details.discogsId}
+                                                                onAdd={() => void toggleWant(details.discogsId, false)}
+                                                                onRemove={() => void toggleWant(details.discogsId, true)}
+                                                            />
+                                                        )}
                                                     </div>
                                                 );
                                             });
@@ -577,20 +524,6 @@ const MasterPage: React.FC = () => {
                     )}
                 </div>
             </div>
-
-            {!isRematchMode && (
-                <ConfirmAddModal
-                    isOpen={showConfirmModal}
-                    coverImage={confirmAlbum?.cover_image}
-                    albumTitle={confirmAlbum?.title}
-                    format={confirmFormat}
-                    price={price}
-                    isPriceLoading={isPriceLoading}
-                    conditionGradingEnabled={conditionGradingEnabled}
-                    onConfirm={handleConfirmAdd}
-                    onCancel={handleConfirmCancel}
-                />
-            )}
 
         </div>
 
