@@ -408,6 +408,7 @@ export async function upsertAlbumFromDiscogs(found: FoundAlbumInfo) {
         const localCover = await downloadCoverToLocal(found.cover_image || found.thumb, 'Discogs cover');
         album = new Album({
             discogsId: found.discogsId,
+            masterId: found.masterId,
             title: found.title,
             artist: stripArtistSuffixes(found.artist),
             year: found.year,
@@ -422,6 +423,7 @@ export async function upsertAlbumFromDiscogs(found: FoundAlbumInfo) {
         logger.debug(`[Import] Album created: ${album.title}`);
     } else {
         let filled = false;
+        if (!album.masterId && found.masterId) { album.masterId = found.masterId; filled = true; }
         if (!album.genres?.length && found.genres?.length) { album.genres = found.genres; filled = true; }
         if (!album.styles?.length && found.styles?.length) { album.styles = found.styles; filled = true; }
         if (!album.tracklist?.length && found.tracklist?.length) { album.tracklist = found.tracklist; filled = true; }

@@ -23,6 +23,8 @@ export interface Album {
     thumb: string;
     year: string;
     discogsId?: number;
+    /** Discogs master, shared by the pressings of one album. Not known for every record. */
+    masterId?: number;
     /** True for albums added by hand, which have no Discogs release behind them. */
     isManual?: boolean;
     /** Broad Discogs genres (Jazz, Rock, ...), used by the genre filter. */

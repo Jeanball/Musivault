@@ -4,9 +4,10 @@ import type { CollectionItem } from '../types/collection.types';
 import type { FormatDetails } from '../types/album.types';
 import type { DiscogsResult } from '../types/discogs.types';
 
-/** The user's collection indexed for "do I own this?": by Discogs release, and by title (then checked by artist). */
+/** The user's collection indexed for "do I own this?": by Discogs release, and by Discogs master, and by title (then checked by artist). */
 export interface OwnedIndex {
     byRelease: Map<number, CollectionItem[]>;
+    byMaster: Map<number, CollectionItem[]>;
     byTitle: Map<string, CollectionItem[]>;
 }
 
@@ -35,27 +36,28 @@ export const formatKey = (format: Pick<FormatDetails, 'name' | 'descriptions' | 
 
 export function buildOwnedIndex(items: readonly CollectionItem[]): OwnedIndex {
     const byRelease = new Map<number, CollectionItem[]>();
+    const byMaster = new Map<number, CollectionItem[]>();
     const byTitle = new Map<string, CollectionItem[]>();
     for (const item of items) {
-        const { discogsId, title } = item.album;
+        const { discogsId, masterId, title } = item.album;
+        if (masterId) byMaster.set(masterId, [...(byMaster.get(masterId) ?? []), item]);
         if (discogsId !== undefined) byRelease.set(discogsId, [...(byRelease.get(discogsId) ?? []), item]);
         const key = titleKey(title);
         byTitle.set(key, [...(byTitle.get(key) ?? []), item]);
     }
-    return { byRelease, byTitle };
+    return { byRelease, byMaster, byTitle };
 }
 
 /**
  * What the collection holds of a release: `exact` are the copies of this very Discogs release (reliable, by id;
- * one per format), `others` are copies of an album with the same title and a shared artist but another release. That is a
- * guess: albums don't store their Discogs master, and a retitled pressing is missed.
+ * one per format), `others` are other releases of the same album (see `matchAlbum`).
  */
 export function matchRelease(
-    index: OwnedIndex, releaseId: number, artist: string, title: string, formats?: readonly string[]
+    index: OwnedIndex, releaseId: number, artist: string, title: string, formats?: readonly string[], masterId?: number
 ): { exact: CollectionItem[]; others: CollectionItem[] } {
     const exact = index.byRelease.get(releaseId) ?? [];
     const exactIds = new Set(exact.map(item => item._id));
-    const others = matchAlbum(index, artist, title, formats).filter(item => !exactIds.has(item._id));
+    const others = matchAlbum(index, artist, title, formats, masterId).filter(item => !exactIds.has(item._id));
     return { exact, others };
 }
 
@@ -98,12 +100,18 @@ export function copyFitsFormats(copy: CollectionItem, formats: readonly string[]
 }
 
 /**
- * Copies of an album by artist and title, whatever the release. A guess, see `matchRelease`. With `formats`, the
- * copies that contradict them are left out (see `copyFitsFormats`).
+ * Copies of an album, whatever the release: those with this Discogs `masterId`, and those with the same title and
+ * a shared artist. The master finds a pressing that is titled differently; the title is a guess, and covers records
+ * whose master isn't known. `formats` only filters the title matches (see `copyFitsFormats`): a shared master
+ * already says it is the same album.
  */
-export function matchAlbum(index: OwnedIndex, artist: string, title: string, formats?: readonly string[]): CollectionItem[] {
-    return (index.byTitle.get(titleKey(title)) ?? [])
+export function matchAlbum(
+    index: OwnedIndex, artist: string, title: string, formats?: readonly string[], masterId?: number
+): CollectionItem[] {
+    const sameMaster = (masterId && index.byMaster.get(masterId)) || [];
+    const sameTitle = (index.byTitle.get(titleKey(title)) ?? [])
         .filter(item => sharesArtist(item.album.artist, artist) && copyFitsFormats(item, formats));
+    return [...new Set([...sameMaster, ...sameTitle])];
 }
 
 /** Whether one of these copies is in this format: the server refuses a second copy of the same release and format. */
@@ -113,14 +121,14 @@ export const ownsFormat = (copies: readonly CollectionItem[], format: Pick<Forma
 /**
  * What the collection holds of a record found on Discogs: `owned` this very release (reliable, by Discogs id),
  * `other` another pressing of the same album, `album` copies of an album found only by artist and title. The last
- * two are guesses, since albums don't store their Discogs master.
+ * two can be guesses, since a copy's Discogs master isn't always known.
  */
 export type Ownership = { kind: 'owned' | 'other' | 'album'; count: number };
 
 /**
  * What the collection holds of a search hit. A release hit is compared by its id, then by artist and title for
- * other pressings; a master hit stands for every pressing, so it is only compared by artist and title. Copies whose
- * format contradicts the hit's `format` tags are not counted (a 7" is not a copy of the LP).
+ * other pressings; a master hit stands for every pressing, so it is compared by its master id, then by artist and
+ * title. A copy found only by title is not counted when its format contradicts the hit's tags (a 7" is not the LP).
  * `artistName` is for a list that doesn't carry the artist in each title (an artist's page).
  */
 export function ownershipOfResult(index: OwnedIndex, result: DiscogsResult, artistName?: string): Ownership | null {
@@ -128,10 +136,10 @@ export function ownershipOfResult(index: OwnedIndex, result: DiscogsResult, arti
     const artist = artistName ?? parsed.artist;
     const title = artistName === undefined ? parsed.album : result.title;
     if (result.type === 'master') {
-        const copies = matchAlbum(index, artist, title, result.format);
+        const copies = matchAlbum(index, artist, title, result.format, result.id);
         return copies.length ? { kind: 'album', count: copies.length } : null;
     }
-    const { exact, others } = matchRelease(index, result.id, artist, title, result.format);
+    const { exact, others } = matchRelease(index, result.id, artist, title, result.format, result.master_id);
     if (exact.length) return { kind: 'owned', count: exact.length };
     return others.length ? { kind: 'other', count: others.length } : null;
 }

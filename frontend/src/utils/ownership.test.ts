@@ -183,3 +183,26 @@ describe('ownership, formats', () => {
         expect(masterFormatTags([])).toEqual([]);
     });
 });
+
+describe('ownership by Discogs master', () => {
+    const copy = item('9', 12135714, 'Bolt Thrower', 'Realm Of Chaos');
+    copy.album.masterId = 73592;
+    const index = buildOwnedIndex([copy]);
+    const master: DiscogsResult = { id: 73592, type: 'master', title: 'Realm Of Chaos (Slaves To Darkness)', thumb: '', year: '1989', format: ['Vinyl', 'LP'] };
+
+    it('finds a copy whose pressing is titled differently from the master', () => {
+        expect(ownershipOfResult(index, master, 'Bolt Thrower')).toEqual({ kind: 'album', count: 1 });
+        expect(ownershipOfResult(index, { ...master, id: 1 }, 'Bolt Thrower')).toBeNull();
+        expect(ownershipOfResult(index, { ...master, type: 'release', id: 5, master_id: 73592 }, 'Bolt Thrower')).toEqual({ kind: 'other', count: 1 });
+    });
+
+    it('does not let the format tags overrule the master', () => {
+        expect(matchAlbum(index, 'Bolt Thrower', 'x', ['7"'], 73592)).toEqual([copy]);
+    });
+
+    it('counts a copy once when both the master and the title match, and never matches on no master', () => {
+        expect(matchAlbum(index, 'Bolt Thrower', 'Realm Of Chaos', [], 73592)).toEqual([copy]);
+        expect(matchRelease(index, 12135714, 'Bolt Thrower', 'Realm Of Chaos', [], 73592)).toEqual({ exact: [copy], others: [] });
+        expect(matchAlbum(index, 'Bolt Thrower', 'x', [], 0)).toEqual([]);
+    });
+});

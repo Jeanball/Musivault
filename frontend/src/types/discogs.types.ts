@@ -9,6 +9,8 @@ export interface DiscogsResult {
   label?: string;
   country?: string;
   catno?: string;
+  /** The master of a release hit; 0 or absent when it has none. */
+  master_id?: number;
 }
 
 export interface ArtistResult {

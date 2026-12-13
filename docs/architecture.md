@@ -147,7 +147,7 @@ All collections are in one MongoDB database. The important ones:
 | Model | Holds | Notes |
 |---|---|---|
 | `User` | Credentials or SSO identity, `isAdmin`, token version, `publicShareId`, preferences, Discogs connection (token encrypted) | Usernames are stored in lowercase and are unique |
-| `Album` | The record itself: title, artist, year, genres, styles, tracklist, labels, cover, `discogsId` | A Discogs album is **shared** between users (unique `discogsId`); a manual album belongs to one user |
+| `Album` | The record itself: title, artist, year, genres, styles, tracklist, labels, cover, `discogsId`, `masterId` (the Discogs master, set on add, kept current by the Discogs check) | A Discogs album is **shared** between users (unique `discogsId`); a manual album belongs to one user |
 | `CollectionItem` | One copy a user owns: link to the album, user, format, conditions, price cache, custom field values, local overrides, date added | The same album can be owned several times |
 | `WantItem` | One wanted release of a user, with origin (`discogs` or `musivault`) and the last market data | Unique per user and release |
 | `CustomFieldDefinition` | A user's custom columns | Values live on the collection item |

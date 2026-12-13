@@ -52,7 +52,9 @@ Use **Search** (top menu or bottom bar).
   pressing that is one of your copies (matched by Discogs release), and a notice on the album's versions list and on
   a release page that links to your copies. A release page also disables the formats you already own, since a second
   copy in the same format is refused. "You own this album" and "You own another pressing" are guesses by artist and
-  title, because an album doesn't store its Discogs master: a retitled pressing is missed. They only count copies
+  title when the record's Discogs master isn't known, so a retitled pressing can be missed. The master is stored
+  when you add a record, and [Check now](#check-now) fills it in for records in your Discogs collection; with it,
+  any pressing is found. Matches by title only count copies
   whose format fits (a 7" is not counted on the LP of the same title, and a promo or sampler is not credited to the retail album you own). An artist's page hides singles and other
   non-albums until you tick **Show all releases**, except the ones you own.
 - **From a Spotify link:** if your server has Spotify set up, paste an album link in the search box. The details fill
@@ -161,7 +163,8 @@ so, and asks you to tell your administrator (an administrator is told what to se
 **Settings → Discogs → Check now** compares your Discogs collection and wantlist with Musivault and shows a report.
 The check itself **adds, removes and changes no record**: they change only when you press **Refresh** or **Apply**.
 The one thing it does on its own is keep the wants you already have up to date (their details) and link a want you
-added only in Musivault to its Discogs entry when it finds it there. It runs in the background (it reads your Discogs
+added only in Musivault to its Discogs entry when it finds it there. It also notes, out of sight, which Discogs
+entry and which album (master) each of your records belongs to. It runs in the background (it reads your Discogs
 collection and then your wantlist, a page of 100 at a time), so you can leave the page. Only one Discogs job
 runs at a time on a server, because Discogs limits how fast it can be asked; a second one shows "Waiting for another
 check to finish". The server also checks every connected user weekly, and a notice with a **Review** button tells you

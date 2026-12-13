@@ -152,11 +152,12 @@ const ReleasePage: React.FC = () => {
     const genres = albumDetails.genres || [];
     const styles = albumDetails.styles || [];
     // What the collection already holds: copies of this very release (by Discogs id), and other pressings of the
-    // album (by artist and title, a guess). The server refuses a second copy in the same format, so those are marked.
+    // album (by master, or by artist and title as a guess). The server refuses a second copy in the same format, so those are marked.
     const ownedCopies = owned.isReady
         ? matchRelease(
             owned.index, albumDetails.discogsId, stripDiscogsSuffix(albumDetails.artist), albumDetails.title,
-            (albumDetails.availableFormats ?? []).flatMap(f => [f.name, ...(f.descriptions ?? [])])
+            (albumDetails.availableFormats ?? []).flatMap(f => [f.name, ...(f.descriptions ?? [])]),
+            albumDetails.master_id
         )
         : { exact: [], others: [] };
     // Discogs' "released" is the exact date; "year" is all that is known for some releases.

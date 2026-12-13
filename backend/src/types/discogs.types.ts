@@ -239,6 +239,8 @@ export interface CleanedArtistReleases {
 
 /** Album fields taken from a full release (GET /releases/:id) */
 export interface ReleaseAlbumFields {
+    /** Absent when the release has no master. */
+    masterId?: number;
     genres: string[];
     styles: string[];
     tracklist: { position: string; title: string; duration: string; artist: string }[];
@@ -282,6 +284,8 @@ export interface DiscogsCollectionRelease {
     basic_information: {
         id: number;
         title: string;
+        /** 0 when the release has no master. */
+        master_id?: number;
         year: number;
         thumb?: string;
         artists?: { name: string }[];

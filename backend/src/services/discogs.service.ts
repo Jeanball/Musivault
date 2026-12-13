@@ -57,7 +57,9 @@ function pressingDetails(item: DiscogsSearchResultExtended) {
         format: item.format || [],
         label: item.label?.[0] || '',
         country: item.country || '',
-        catno: item.catno || ''
+        catno: item.catno || '',
+        // Lets a release hit be recognised as a pressing of an album in the collection.
+        master_id: item.master_id || undefined
     };
 }
 
@@ -844,9 +846,10 @@ async function searchReleasesInternal(
  * Map the album fields of a full release, so every path that saves an album stores the same data
  */
 export function mapReleaseToAlbumFields(
-    release: Pick<DiscogsReleaseResponse, 'genres' | 'styles' | 'tracklist' | 'labels'>
+    release: Pick<DiscogsReleaseResponse, 'master_id' | 'genres' | 'styles' | 'tracklist' | 'labels'>
 ): ReleaseAlbumFields {
     return {
+        masterId: release.master_id || undefined,
         genres: release.genres || [],
         styles: release.styles || [],
         tracklist: release.tracklist?.map(t => ({
@@ -882,6 +885,7 @@ export function mapReleaseToAlbumUpdate(
 ): AlbumUpdate {
     const releaseFields = mapReleaseToAlbumFields(release);
     return {
+        masterId: releaseFields.masterId,
         title: release.title,
         artist: stripArtistSuffixes(release.artists?.map(a => a.name).join(', ') || current.artist),
         year: release.year?.toString() || current.year,
@@ -924,7 +928,7 @@ export async function fetchByReleaseId(
             thumb: string;
             images?: { uri: string }[];
             formats?: DiscogsFormat[];
-        } & Pick<DiscogsReleaseResponse, 'genres' | 'styles' | 'tracklist' | 'labels'>>(`${DISCOGS_BASE_URL}/releases/${releaseId}`, {
+        } & Pick<DiscogsReleaseResponse, 'master_id' | 'genres' | 'styles' | 'tracklist' | 'labels'>>(`${DISCOGS_BASE_URL}/releases/${releaseId}`, {
             headers: DISCOGS_HEADERS,
             params: { key: auth.key, secret: auth.secret }
         });

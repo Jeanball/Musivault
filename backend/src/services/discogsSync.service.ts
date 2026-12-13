@@ -1,5 +1,6 @@
 import axios from 'axios';
 import mongoose from 'mongoose';
+import Album from '../models/Album';
 import CollectionItem from '../models/CollectionItem';
 import DiscogsSyncReport, {
     IDiscogsReportFlag,
@@ -440,6 +441,25 @@ export async function storeInstanceLinks(userId: mongoose.Types.ObjectId, links:
 }
 
 /**
+ * Keep the master id of albums in the user's Discogs collection as Discogs has it now: filled in for records
+ * saved without one, moved when Discogs moved the release, removed when it has no master any more. Writes only
+ * `masterId`, without asking: it changes nothing the user sees on a record, only what "do I own this?" finds.
+ * Albums are shared, so this serves every user who has the release. No Discogs calls of its own.
+ */
+export async function storeMasterIds(releases: DiscogsCollectionRelease[]): Promise<void> {
+    const masters = new Map<number, number>();
+    for (const { id, basic_information: info } of releases) {
+        if (info.master_id !== undefined) masters.set(id, info.master_id);
+    }
+    if (masters.size === 0) return;
+    await Album.bulkWrite([...masters].map(([discogsId, masterId]) => ({
+        updateOne: masterId
+            ? { filter: { discogsId, masterId: { $ne: masterId } }, update: { $set: { masterId } } }
+            : { filter: { discogsId, masterId: { $exists: true } }, update: { $unset: { masterId: 1 as const } } }
+    })));
+}
+
+/**
  * Read the user's Discogs wantlist and compare it with their wants. Unlike the collection, a failure here
  * does not fail the job: it returns null, so the collection result is kept and the report says the wantlist
  * could not be read.
@@ -531,6 +551,7 @@ async function runCheck(userId: mongoose.Types.ObjectId): Promise<void> {
         const result = compareCollections(releases, await loadItems(userId));
         logConfirmedMerges(result, 'DiscogsCheck');
         await storeInstanceLinks(userId, result.clearLinks);
+        await storeMasterIds(releases);
 
         // The wantlist is read after the collection; if it can't be read the collection result stands.
         const wantlist = await readWantlist(userId);

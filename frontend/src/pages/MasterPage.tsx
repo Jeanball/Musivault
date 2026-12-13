@@ -293,7 +293,7 @@ const MasterPage: React.FC = () => {
                         Rematching a collection item has its own copy among them: no notice there. */}
                     {owned.isReady && !isRematchMode && (() => {
                         // Only copies that fit this master's formats: another master of the same title may be the 7".
-                        const copies = matchAlbum(owned.index, pageData.masterArtist ?? '', pageData.masterTitle, masterFormats);
+                        const copies = matchAlbum(owned.index, pageData.masterArtist ?? '', pageData.masterTitle, masterFormats, Number(masterId));
                         return (
                             <OwnedCopiesNotice
                                 message={t('ownership.albumInCollection', { count: copies.length, defaultValue: 'This album is in your collection' })}
