@@ -15,6 +15,7 @@ import BackButton from '../components/Common/BackButton';
 import FieldRow from '../components/Common/FieldRow';
 import LabelLink from '../components/Common/LabelLink';
 import Tracklist from '../components/Common/Tracklist';
+import ReleaseLinks from '../components/Common/ReleaseLinks';
 import WantlistButton from '../components/Wantlist/WantlistButton';
 import PageLoadError from '../components/Common/PageLoadError';
 import { getImageUrl } from '../utils/imageUrl';
@@ -159,6 +160,14 @@ const ReleasePage: React.FC = () => {
                             className="w-full h-auto object-cover rounded-box shadow-card"
                         />
                     )}
+
+                    <div className="flex gap-2 mt-4">
+                        <ReleaseLinks
+                            discogsId={albumDetails.discogsId}
+                            artist={stripDiscogsSuffix(albumDetails.artist)}
+                            title={albumDetails.title}
+                        />
+                    </div>
                 </div>
 
                 {/* Album Info */}

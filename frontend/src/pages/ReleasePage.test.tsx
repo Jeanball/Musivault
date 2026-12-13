@@ -112,6 +112,14 @@ describe('ReleasePage details', () => {
         expect(details).toHaveTextContent('Thrash');
     });
 
+    it('links to the release on Discogs and to a Spotify search, without the Discogs "(n)" suffix on the artist', async () => {
+        vi.mocked(getRelease).mockResolvedValue({ ...detailed, discogsId: 2391145, artist: 'Death (2)', title: 'Symbolic' });
+        render(<ReleasePage />);
+
+        expect(await screen.findByRole('link', { name: 'album.viewOnDiscogs' })).toHaveAttribute('href', 'https://www.discogs.com/release/2391145');
+        expect(screen.getByRole('link', { name: 'album.listenOnSpotify' })).toHaveAttribute('href', 'https://open.spotify.com/search/Death%20Symbolic');
+    });
+
     it('lists the tracks with position and duration', async () => {
         vi.mocked(getRelease).mockResolvedValue(detailed);
         render(<ReleasePage />);

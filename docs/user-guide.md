@@ -45,7 +45,8 @@ Use **Search** (top menu or bottom bar).
   artist or an album to see all its pressings, then open **the exact pressing you own**: format, country, year and
   label differ between pressings, and the right one matters for price and for matching your Discogs collection.
   A pressing's release page shows its label and catalogue number, country, release date, genres, styles and the
-  tracklist, so you can tell similar pressings apart. Add it from there: **Add to your collection** (pick the format)
+  tracklist, with buttons to open it on Discogs or search for it on Spotify, so you can tell similar pressings apart.
+  Add it from there: **Add to your collection** (pick the format)
   or **Add to wantlist**.
 - **From a Spotify link:** if your server has Spotify set up, paste an album link in the search box. The details fill
   the manual form so you can check them before saving.
