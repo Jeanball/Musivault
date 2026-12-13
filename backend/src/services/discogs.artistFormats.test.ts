@@ -39,8 +39,8 @@ describe('getArtistReleases, formats', () => {
 
         expect(albums.map(a => [a.id, a.category, a.formats])).toEqual(expect.arrayContaining([
             [1, 'album', ['Vinyl', 'LP', 'Album']],
-            [2, 'other', ['Vinyl', '7"']],
-            [3, 'other', ['7"', 'Ltd', 'Pic']]
+            [2, 'album', ['Vinyl', '7"']],
+            [3, 'album', ['7"', 'Ltd', 'Pic']]
         ]));
         expect(albums).toHaveLength(3);
     });
@@ -63,5 +63,24 @@ describe('getArtistReleases, formats', () => {
         const { albums } = await getArtistReleases('7002');
 
         expect(albums.map(a => a.id).sort()).toEqual([1, 2]);
+    });
+
+    it.each([
+        ['album', '5", Single'], ['album', '7"'], ['album', '8", Flexi'], ['album', '9"'], ['album', '10"'],
+        ['album', '12", Maxi'], ['album', '6½", S/Sided'],
+        ['other', '7", Promo'], ['other', '12", Smplr'], ['other', '7", TP'], ['other', '7", W/Lbl'], ['other', '7", Unofficial'],
+        ['other', 'CD, Single'], ['other', 'Cass'], ['other', 'CDr']
+    ])('counts a masterless release as %s when tagged %s', async (category, format) => {
+        // The artist id is the cache key, so each case needs its own.
+        const id = `8000-${format}`;
+        get.mockImplementation(async (url: string) => {
+            if (url.endsWith(`/artists/${id}`)) return { data: { name: 'A', images: [] } };
+            if (url.endsWith('/releases')) {
+                return { data: { pagination: { pages: 1 }, releases: [{ id: 1, type: 'release', role: 'Main', title: 'T', year: 2000, thumb: '', format }] } };
+            }
+            return { data: { pagination: { pages: 1 }, results: [] } };
+        });
+
+        expect((await getArtistReleases(id)).albums[0].category).toBe(category);
     });
 });

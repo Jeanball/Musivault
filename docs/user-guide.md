@@ -55,8 +55,9 @@ Use **Search** (top menu or bottom bar).
   title when the record's Discogs master isn't known, so a retitled pressing can be missed. The master is stored
   when you add a record, and [Check now](#check-now) fills it in for records in your Discogs collection; with it,
   any pressing is found. Matches by title only count copies
-  whose format fits (a 7" is not counted on the LP of the same title, and a promo or sampler is not credited to the retail album you own). An artist's page hides singles and other
-  non-albums until you tick **Show all releases**, except the ones you own.
+  whose format fits (a 7" is not counted on the LP of the same title, and a promo or sampler is not credited to the retail album you own). An artist's page shows albums, EPs,
+  compilations and official vinyl of any size (7", 10", 12"…). CD singles, cassettes, demos and promos are hidden
+  until you tick **Show all releases**, except the ones you own.
 - **From a Spotify link:** if your server has Spotify set up, paste an album link in the search box. The details fill
   the manual form so you can check them before saving.
 - **Manually:** for a record Discogs does not have. Enter the details and a cover; it is stored as your own album.
