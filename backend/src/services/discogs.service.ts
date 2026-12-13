@@ -554,16 +554,22 @@ function categorizeRelease(formats: string[]): ArtistReleaseCategory {
     return formats.some(f => ALBUM_FORMAT_KEYWORDS.includes(f.toLowerCase())) ? 'album' : 'other';
 }
 
+/** A vinyl (or flexi) size as Discogs tags it: 7", 10", 12", and the odd 5", 8" or 9". */
+const SIZE_TAG = /^\d+(½)?"$/;
+
+const sizeOf = (formats: string[]): string => formats.map(f => f.trim()).find(f => SIZE_TAG.test(f)) ?? '';
+
 /**
  * Discogs indexes several masters for the same record: the canonical one, badly
  * entered duplicates and 2-in-1 packs. They have different ids, so only the
  * title tells them apart. Search ranks the canonical master first, hence the
- * first hit wins.
+ * first hit wins. A record of another size is not a duplicate: a 7" often shares
+ * its title with the LP, and would otherwise be listed nowhere.
  */
-function dedupeByTitle<T extends { title: string; category: ArtistReleaseCategory }>(albums: T[]): T[] {
+function dedupeByTitle<T extends { title: string; category: ArtistReleaseCategory; formats: string[] }>(albums: T[]): T[] {
     const seen = new Set<string>();
     return albums.filter(album => {
-        const key = `${album.category}|${album.title.toLowerCase()}`;
+        const key = `${album.category}|${sizeOf(album.formats)}|${album.title.toLowerCase()}`;
         if (seen.has(key)) return false;
         seen.add(key);
         return true;

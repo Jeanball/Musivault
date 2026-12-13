@@ -44,4 +44,24 @@ describe('getArtistReleases, formats', () => {
         ]));
         expect(albums).toHaveLength(3);
     });
+
+    it('keeps a 7" and an LP of the same title apart even when both are shown, and still drops a true duplicate', async () => {
+        get.mockImplementation(async (url: string) => {
+            if (url.endsWith('/artists/7002')) return { data: { name: 'Kill Your Idols', images: [] } };
+            if (url.endsWith('/artists/7002/releases')) {
+                return { data: { pagination: { pages: 1 }, releases: [1, 2, 3].map(id => (
+                    { id, type: 'master', role: 'Main', title: 'Funeral For A Feeling', year: 2001, thumb: '' }
+                )) } };
+            }
+            return { data: { pagination: { pages: 1 }, results: [
+                { id: 1, format: ['Vinyl', 'LP', 'Album'] },
+                { id: 2, format: ['Vinyl', '7"', 'EP'] },
+                { id: 3, format: ['CD', 'Album'] }
+            ] } };
+        });
+
+        const { albums } = await getArtistReleases('7002');
+
+        expect(albums.map(a => a.id).sort()).toEqual([1, 2]);
+    });
 });
