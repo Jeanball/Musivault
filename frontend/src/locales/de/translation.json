@@ -432,6 +432,8 @@
         "confirmDiscardLocalEditsRematch": "Beim Neu zuordnen gehen deine lokalen Änderungen verloren. Fortfahren?",
         "label": "Label",
         "catalogNumber": "Katalognummer",
+        "country": "Land",
+        "released": "Erschienen",
         "genres": "GENRES",
         "styles": "STILE",
         "formatDetails": "FORMAT-DETAILS",

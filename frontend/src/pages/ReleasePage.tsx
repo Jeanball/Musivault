@@ -8,10 +8,13 @@ import { useCollectionData } from '../hooks/collection/useCollectionData';
 import { useReleasePrice } from '../hooks/useReleasePrice';
 import { useTranslation } from 'react-i18next';
 import { toastService } from '../utils/toast';
-import { stripDiscogsSuffix } from '../utils/formatters';
+import { formatReleaseDate, stripDiscogsSuffix } from '../utils/formatters';
 import { type AlbumDetails, type FormatDetails } from '../types/album.types';
 import ConfirmAddModal from '../components/Modal/ConfirmAddModal';
 import BackButton from '../components/Common/BackButton';
+import FieldRow from '../components/Common/FieldRow';
+import LabelLink from '../components/Common/LabelLink';
+import Tracklist from '../components/Common/Tracklist';
 import WantlistButton from '../components/Wantlist/WantlistButton';
 import PageLoadError from '../components/Common/PageLoadError';
 import { getImageUrl } from '../utils/imageUrl';
@@ -20,7 +23,7 @@ import { getFormatButtonStyle } from '../utils/formatColors';
 const ReleasePage: React.FC = () => {
     const { releaseId } = useParams<{ releaseId: string }>();
     const navigate = useNavigate();
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
     const { refreshCollection } = useCollectionData();
     const [albumDetails, setAlbumDetails] = useState<AlbumDetails | null>(null);
     const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -135,6 +138,11 @@ const ReleasePage: React.FC = () => {
     }
 
     const formats = albumDetails.availableFormats || [];
+    const labels = (albumDetails.labels || []).filter(label => label.name);
+    const genres = albumDetails.genres || [];
+    const styles = albumDetails.styles || [];
+    // Discogs' "released" is the exact date; "year" is all that is known for some releases.
+    const released = (albumDetails.released && formatReleaseDate(albumDetails.released, i18n.language)) || albumDetails.year;
 
     return (
         <div className="p-4 md:p-8">
@@ -157,7 +165,25 @@ const ReleasePage: React.FC = () => {
                 <div className="flex-1">
                     <h1 className="text-3xl font-bold">{albumDetails.title}</h1>
                     <p className="text-xl text-base-content/70 mt-2">{stripDiscogsSuffix(albumDetails.artist)}</p>
-                    <p className="text-base-content/50 mt-1">{albumDetails.year}</p>
+
+                    <div className="mt-4" data-testid="release-details">
+                        {labels.length > 0 && (
+                            <FieldRow label={t('album.label')}>
+                                {labels.map((label, index) => (
+                                    <span key={index} className="inline-flex items-baseline gap-2">
+                                        <LabelLink label={label} />
+                                        {label.catno && label.catno !== 'none' && (
+                                            <span className="text-base-content/50">· {label.catno}</span>
+                                        )}
+                                    </span>
+                                ))}
+                            </FieldRow>
+                        )}
+                        {albumDetails.country && <FieldRow label={t('album.country')}>{albumDetails.country}</FieldRow>}
+                        <FieldRow label={t('album.released')}>{released || '—'}</FieldRow>
+                        {genres.length > 0 && <FieldRow label={t('album.genres')}>{genres.join(' · ')}</FieldRow>}
+                        {styles.length > 0 && <FieldRow label={t('album.styles')}>{styles.join(' · ')}</FieldRow>}
+                    </div>
 
                     <div className="mt-4">
                         <WantlistButton releaseId={albumDetails.discogsId} />
@@ -192,6 +218,9 @@ const ReleasePage: React.FC = () => {
                         </div>
                     )}
 
+                    <div className="mt-8">
+                        <Tracklist tracks={albumDetails.tracklist || []} />
+                    </div>
                 </div>
             </div>
 

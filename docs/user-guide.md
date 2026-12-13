@@ -44,7 +44,9 @@ Use **Search** (top menu or bottom bar).
 - **By Discogs:** search an artist, title, Discogs release id or **barcode** (the scanner button on a phone). Open an
   artist or an album to see all its pressings, then open **the exact pressing you own**: format, country, year and
   label differ between pressings, and the right one matters for price and for matching your Discogs collection.
-  Add it from its release page: **Add to your collection** (pick the format) or **Add to wantlist**.
+  A pressing's release page shows its label and catalogue number, country, release date, genres, styles and the
+  tracklist, so you can tell similar pressings apart. Add it from there: **Add to your collection** (pick the format)
+  or **Add to wantlist**.
 - **From a Spotify link:** if your server has Spotify set up, paste an album link in the search box. The details fill
   the manual form so you can check them before saving.
 - **Manually:** for a record Discogs does not have. Enter the details and a cover; it is stored as your own album.

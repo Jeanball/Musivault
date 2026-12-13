@@ -432,6 +432,8 @@
         "confirmDiscardLocalEditsRematch": "重新匹配此专辑将丢失本地修改。继续？",
         "label": "厂牌",
         "catalogNumber": "目录编号",
+        "country": "国家/地区",
+        "released": "发行日期",
         "genres": "流派",
         "styles": "风格",
         "formatDetails": "格式详情",

@@ -76,6 +76,10 @@ export interface DiscogsReleaseResponse {
     title: string;
     artists: { name: string }[];
     year: string;
+    /** Country of the pressing, as Discogs spells it ("US", "UK & Europe"). */
+    country?: string;
+    /** Release date: "2007-04-10", or only "2007-04" / "2007" when Discogs doesn't know more. */
+    released?: string;
     images: { type: string; uri: string; uri150?: string }[];
     formats: DiscogsFormat[];
     genres?: string[];
@@ -165,6 +169,10 @@ export interface CleanedReleaseDetails {
     title: string;
     artist: string;
     year: string;
+    /** Empty when Discogs has none. */
+    country: string;
+    /** The release date as Discogs gives it, as precise as it is known; empty when it has none. */
+    released: string;
     cover_image: string;
     genres: string[];
     styles: string[];

@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Show the label with its catalogue number, the country, the release date, the genres and styles and the tracklist on a release's page, so similar pressings can be told apart before one is added
 - Open a release's page from a version on an album's versions list instead of adding it to the collection there: the page shows its details and is where the pressing is added to the collection or the wantlist (rematching a collection item still picks the version on the list)
 - Add a heart beside each version on an album's versions list to put that pressing on the wantlist, next to adding it to the collection; it works without a connected Discogs account, a filled heart removes a want kept only in Musivault, and one copied from Discogs shows as wanted
 - Add a `docs/` folder with a configuration reference for every environment variable, an architecture overview, a user guide and a developer guide, and ask pull requests to keep them up to date

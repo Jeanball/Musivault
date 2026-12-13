@@ -10,7 +10,7 @@ import type { AlbumDetails } from '../types/album.types';
 
 const navigate = vi.fn();
 
-vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'en' } }) }));
 vi.mock('react-router', () => ({
     useParams: vi.fn(),
     useNavigate: vi.fn(),
@@ -69,5 +69,76 @@ describe('ReleasePage add', () => {
 
         await waitFor(() => expect(addToCollection).toHaveBeenCalledTimes(1));
         expect(navigate).not.toHaveBeenCalled();
+    });
+});
+
+describe('ReleasePage details', () => {
+    const detailed: AlbumDetails = {
+        ...album,
+        year: '2009',
+        country: 'US',
+        released: '2009-11-03',
+        genres: ['Rock'],
+        styles: ['Thrash'],
+        labels: [{ discogsId: 5, name: 'American Recordings', catno: '2-519 05' }, { name: 'Sony', catno: 'none' }],
+        tracklist: [
+            { position: 'A1', title: 'World Painted Blood', duration: '5:39', artist: '' },
+            { position: 'A2', title: 'Unit 731', duration: '', artist: '' },
+        ],
+    };
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        vi.mocked(useParams).mockReturnValue({ releaseId: '123' });
+        vi.mocked(useNavigate).mockReturnValue(navigate);
+        vi.mocked(getPreferences).mockResolvedValue({} as never);
+        vi.mocked(useCollectionData).mockReturnValue({ refreshCollection: vi.fn() } as never);
+    });
+
+    it('shows the labels with catalogue numbers, country, release date, genres and styles', async () => {
+        vi.mocked(getRelease).mockResolvedValue(detailed);
+        render(<ReleasePage />);
+
+        const details = await screen.findByTestId('release-details');
+        expect(details).toHaveTextContent('American Recordings');
+        expect(details).toHaveTextContent('2-519 05');
+        // A catalogue number Discogs fills with "none" is not shown.
+        expect(details).toHaveTextContent('Sony');
+        expect(details).not.toHaveTextContent('none');
+        expect(details).toHaveTextContent('album.country');
+        expect(details).toHaveTextContent('US');
+        expect(details).toHaveTextContent('November 3, 2009');
+        expect(details).toHaveTextContent('Rock');
+        expect(details).toHaveTextContent('Thrash');
+    });
+
+    it('lists the tracks with position and duration', async () => {
+        vi.mocked(getRelease).mockResolvedValue(detailed);
+        render(<ReleasePage />);
+
+        expect(await screen.findByText('World Painted Blood')).toBeInTheDocument();
+        expect(screen.getByText('A1')).toBeInTheDocument();
+        expect(screen.getByText('5:39')).toBeInTheDocument();
+        expect(screen.getByText('Unit 731')).toBeInTheDocument();
+        expect(screen.getByText('album.tracklist', { exact: false })).toHaveTextContent('(2)');
+    });
+
+    it('uses the year when Discogs gives an empty release date such as 0000-00-00', async () => {
+        vi.mocked(getRelease).mockResolvedValue({ ...album, year: '1959', released: '0000-00-00' });
+        render(<ReleasePage />);
+
+        expect(await screen.findByTestId('release-details')).toHaveTextContent('1959');
+        expect(screen.getByTestId('release-details')).not.toHaveTextContent('0000');
+    });
+
+    it('falls back to the year when Discogs has no release date, and leaves out what it does not have', async () => {
+        vi.mocked(getRelease).mockResolvedValue({ ...album, year: '1959' });
+        render(<ReleasePage />);
+
+        const details = await screen.findByTestId('release-details');
+        expect(details).toHaveTextContent('1959');
+        expect(details).not.toHaveTextContent('album.country');
+        expect(details).not.toHaveTextContent('album.label');
+        expect(screen.queryByText('album.tracklist', { exact: false })).not.toBeInTheDocument();
     });
 });

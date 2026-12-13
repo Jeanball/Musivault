@@ -453,6 +453,8 @@
         "confirmDiscardLocalEditsRematch": "Vos modifications locales seront perdues lors du rematch. Continuer ?",
         "label": "Label",
         "catalogNumber": "Numéro de catalogue",
+        "country": "Pays",
+        "released": "Sortie",
         "genres": "GENRES",
         "styles": "STYLES",
         "formatDetails": "DÉTAILS DU FORMAT",

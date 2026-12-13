@@ -29,6 +29,7 @@ import FormatColorBadge from '../components/Common/FormatColorBadge';
 import CustomFieldsEditor from '../components/Common/CustomFieldsEditor';
 import LabelLink from '../components/Common/LabelLink';
 import FieldRow from '../components/Common/FieldRow';
+import Tracklist from '../components/Common/Tracklist';
 import BackButton from '../components/Common/BackButton';
 import ManualAlbumEditModal from '../components/Modal/ManualAlbumEditModal';
 import { useCurrency } from '../hooks/useCurrency';
@@ -518,26 +519,7 @@ const AlbumDetailPage: React.FC = () => {
                         })()}
                     </div>
 
-                    {tracklist.length > 0 && (
-                        <div className="mb-5">
-                            <h3 className="text-xs font-semibold uppercase tracking-wide text-base-content/60 mb-1">
-                                {t('album.tracklist')}{' '}
-                                <span className="normal-case font-normal">({tracklist.length})</span>
-                            </h3>
-                            <div className="border-t border-base-300 sm:columns-2 sm:gap-x-8">
-                                {tracklist.map((track, index) => {
-                                    const fullTitle = track.artist ? `${track.title} — ${track.artist}` : track.title;
-                                    return (
-                                        <div key={index} className="flex items-baseline gap-2 py-1.5 border-b border-base-300 text-sm break-inside-avoid">
-                                            <span className="font-mono text-xs text-base-content/50 w-6 shrink-0">{track.position}</span>
-                                            <span className="flex-1 min-w-0 truncate" title={fullTitle}>{fullTitle}</span>
-                                            <span className="font-mono tabular-nums text-xs text-base-content/50 shrink-0">{track.duration || '—'}</span>
-                                        </div>
-                                    );
-                                })}
-                            </div>
-                        </div>
-                    )}
+                    <Tracklist tracks={tracklist} />
 
                     <div className="flex flex-wrap gap-3">
                         {album.isManual && (

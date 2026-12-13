@@ -453,6 +453,8 @@
         "confirmDiscardLocalEditsRematch": "Your local edits will be lost when you rematch this album. Continue?",
         "label": "Label",
         "catalogNumber": "Catalog Number",
+        "country": "Country",
+        "released": "Released",
         "genres": "GENRES",
         "styles": "STYLES",
         "formatDetails": "FORMAT DETAILS",

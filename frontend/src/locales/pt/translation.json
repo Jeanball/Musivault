@@ -435,6 +435,8 @@
         "confirmDiscardLocalEditsRematch": "As suas edições locais serão perdidas ao refazer o match deste álbum. Continuar?",
         "label": "Gravadora",
         "catalogNumber": "Número de catálogo",
+        "country": "País",
+        "released": "Lançamento",
         "genres": "GÊNEROS",
         "styles": "ESTILOS",
         "formatDetails": "DETALHES DO FORMATO",

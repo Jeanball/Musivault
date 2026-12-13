@@ -226,6 +226,8 @@ export async function getReleaseDetails(releaseId: string): Promise<CleanedRelea
         title: data.title,
         artist: data.artists?.map(a => a.name).join(', ') || 'Unknown artist',
         year: data.year,
+        country: data.country || '',
+        released: data.released || '',
         cover_image: data.images?.find(img => img.type === 'primary')?.uri || data.images?.[0]?.uri || '',
         genres: data.genres || [],
         styles: data.styles || [],

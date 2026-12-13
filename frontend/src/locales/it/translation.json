@@ -453,6 +453,8 @@
         "confirmDiscardLocalEditsRematch": "Riconfrontando l'album le modifiche locali andranno perse. Continuare?",
         "label": "Etichetta",
         "catalogNumber": "Numero di catalogo",
+        "country": "Paese",
+        "released": "Uscita",
         "genres": "GENERI",
         "styles": "STILI",
         "formatDetails": "DETTAGLI DEL FORMATO",

@@ -435,6 +435,8 @@
         "confirmDiscardLocalEditsRematch": "Al emparejar de nuevo se perderán tus ediciones locales. ¿Continuar?",
         "label": "Sello",
         "catalogNumber": "Número de catálogo",
+        "country": "País",
+        "released": "Publicación",
         "genres": "GÉNEROS",
         "styles": "ESTILOS",
         "formatDetails": "DETALLES DEL FORMATO",
