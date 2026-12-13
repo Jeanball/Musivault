@@ -12,6 +12,7 @@ import type { CollectionItem } from '../types/collection.types';
 
 const navigate = vi.fn();
 
+import { getWantStatus, removeFromWantlist } from '../api/wantlist';
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'en' } }) }));
 vi.mock('react-router', () => ({
     useParams: vi.fn(),
@@ -21,6 +22,7 @@ vi.mock('react-router', () => ({
 vi.mock('../api/discogs', () => ({ getRelease: vi.fn() }));
 vi.mock('../api/collection', () => ({ addToCollection: vi.fn() }));
 vi.mock('../api/preferences', () => ({ getPreferences: vi.fn() }));
+vi.mock('../api/wantlist', () => ({ getWantStatus: vi.fn(), removeFromWantlist: vi.fn() }));
 vi.mock('../components/Wantlist/WantlistButton', () => ({ default: () => null }));
 vi.mock('../hooks/collection/useCollectionData', () => ({ useCollectionData: vi.fn() }));
 vi.mock('../hooks/useReleasePrice', () => ({ useReleasePrice: () => ({ price: 10, isLoading: false }) }));
@@ -50,6 +52,7 @@ describe('ReleasePage add', () => {
         vi.mocked(getRelease).mockResolvedValue(album);
         vi.mocked(getPreferences).mockResolvedValue({} as never);
         vi.mocked(addToCollection).mockResolvedValue({ item: { _id: 'item-9' } } as never);
+        vi.mocked(getWantStatus).mockResolvedValue(null);
         vi.mocked(useCollectionData).mockReturnValue({ refreshCollection: vi.fn(), collection: [], isLoading: false } as never);
     });
 
@@ -61,6 +64,23 @@ describe('ReleasePage add', () => {
 
         await waitFor(() => expect(addToCollection).toHaveBeenCalledTimes(1));
         await waitFor(() => expect(navigate).toHaveBeenCalledWith('/app/album/item-9?edit=discogs'));
+    });
+
+    it('asks about a wanted release before leaving, and opens the edit form once answered', async () => {
+        vi.mocked(getWantStatus).mockResolvedValue({ _id: 'w1', origin: 'musivault' });
+        vi.mocked(removeFromWantlist).mockResolvedValue();
+        render(<ReleasePage />);
+
+        fireEvent.click(await screen.findByRole('button', { name: /Vinyl/ }));
+        fireEvent.click(await screen.findByRole('button', { name: 'confirm-add' }));
+
+        const remove = await screen.findByText('wantlist.remove');
+        expect(navigate).not.toHaveBeenCalled();
+        fireEvent.click(remove);
+
+        await waitFor(() => expect(navigate).toHaveBeenCalledWith('/app/album/item-9?edit=discogs'));
+        expect(getWantStatus).toHaveBeenCalledWith(123);
+        expect(removeFromWantlist).toHaveBeenCalledWith('w1');
     });
 
     it('stays on the page when the add fails', async () => {

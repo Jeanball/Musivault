@@ -19,6 +19,7 @@ import ReleaseLinks from '../components/Common/ReleaseLinks';
 import OwnedBadge from '../components/Common/OwnedBadge';
 import OwnedCopiesNotice from '../components/Common/OwnedCopiesNotice';
 import { useOwnership } from '../hooks/useOwnership';
+import { useWantRemovalOffer } from '../hooks/useWantRemovalOffer';
 import { matchRelease, ownsFormat } from '../utils/ownership';
 import WantlistButton from '../components/Wantlist/WantlistButton';
 import PageLoadError from '../components/Common/PageLoadError';
@@ -31,6 +32,7 @@ const ReleasePage: React.FC = () => {
     const { t, i18n } = useTranslation();
     const { refreshCollection } = useCollectionData();
     const owned = useOwnership();
+    const { offerWantRemoval, removeWantModal } = useWantRemovalOffer();
     const [albumDetails, setAlbumDetails] = useState<AlbumDetails | null>(null);
     const [isLoading, setIsLoading] = useState<boolean>(true);
     const [loadError, setLoadError] = useState<unknown>(null);
@@ -110,6 +112,8 @@ const ReleasePage: React.FC = () => {
             });
             toastService.success(t('common.addedSuccess', { title: albumDetails.title }));
             void refreshCollection({ silent: true });
+            // Ask before leaving the page, which would take the question with it.
+            await offerWantRemoval(albumDetails.discogsId, albumDetails.title);
             // Open the edit form immediately: new Discogs albums often need
             // custom fields or small corrections before they are filed away.
             navigate(`/app/album/${item._id}?edit=discogs`);
@@ -270,6 +274,7 @@ const ReleasePage: React.FC = () => {
                 onConfirm={handleConfirmAdd}
                 onCancel={handleConfirmCancel}
             />
+            {removeWantModal}
 
         </div>
     );

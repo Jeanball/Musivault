@@ -112,6 +112,9 @@ computer, a switch at the top of the Collection page on a phone).
 - **In your collection.** A want that is already in your collection shows **In your collection** with the condition of
   each copy and a link. A want whose album you own in another pressing shows **another pressing**; this is a guess by
   artist and title. Nothing is removed automatically, because you may want a better copy or another pressing on purpose.
+- **When you get a record you wanted.** Adding it to your collection, from its release page or by scanning its barcode,
+  asks whether to remove it from your wantlist; keep it if you still want a better copy. A want copied from Discogs is
+  removed on Discogs instead, and Musivault says so. Importing a file or applying a Discogs check doesn't ask.
 
 ## Statistics
 
