@@ -50,4 +50,19 @@ describe('getMasterVersions', () => {
 
         expect((await getMasterVersions('9003')).masterArtist).toBe('');
     });
+
+    it('returns every version with its catalogue number, empty when Discogs gives none', async () => {
+        get.mockImplementation(async (url: string) =>
+            url.endsWith('/versions')
+                ? { data: { versions: [
+                    { id: 1, title: 'T', format: 'LP', label: 'L', country: 'US', released: '2009', catno: 'ABC-1', major_formats: ['Vinyl'] },
+                    { id: 2, title: 'T', format: 'LP', label: 'L', country: 'US', released: '2009', major_formats: ['Vinyl'] }
+                ], pagination: { pages: 1 } } }
+                : { data: { title: 'T', artists: [], images: [] } }
+        );
+
+        const { versions } = await getMasterVersions('9004');
+
+        expect(versions.map(v => [v.id, v.catno])).toEqual([[1, 'ABC-1'], [2, '']]);
+    });
 });

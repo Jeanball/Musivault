@@ -9,6 +9,10 @@ import { useTranslation } from 'react-i18next';
 import { toastService } from '../utils/toast';
 import { type AlbumDetails, type FormatDetails } from '../types/album.types';
 import WantlistToggle from '../components/Wantlist/WantlistToggle';
+import OwnedBadge from '../components/Common/OwnedBadge';
+import OwnedCopiesNotice from '../components/Common/OwnedCopiesNotice';
+import { useOwnership } from '../hooks/useOwnership';
+import { masterFormatTags, matchAlbum } from '../utils/ownership';
 import BackButton from '../components/Common/BackButton';
 import PageLoadError from '../components/Common/PageLoadError';
 import { getFormatButtonStyle } from '../utils/formatColors';
@@ -21,7 +25,18 @@ interface MasterVersion {
     label: string;
     country: string;
     released: string;
+    /** Catalogue number, empty when Discogs has none. */
+    catno?: string;
     majorFormat: string;
+}
+/** One line of the versions list: a release, and the format entry it stands for. */
+interface VersionRow {
+    details: AlbumDetails;
+    format: FormatDetails;
+    versionId: number;
+    catno: string;
+    /** The release's other format entries, shown in the title when browsing (a 2 x LP + 7" is one release). */
+    otherFormats: FormatDetails[];
 }
 interface VersionsPageData {
     masterTitle: string;
@@ -47,6 +62,7 @@ const MasterPage: React.FC = () => {
     const [searchParams] = useSearchParams();
     const { t } = useTranslation();
     const wants = useWantStatuses();
+    const owned = useOwnership();
     const [wantBusyId, setWantBusyId] = useState<number | null>(null);
     const [pageData, setPageData] = useState<VersionsPageData | null>(null);
     const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -98,6 +114,11 @@ const MasterPage: React.FC = () => {
         };
         fetchData();
     }, [masterId, retryCount]);
+
+    /** The format tags of every version ("Vinyl", "7\"", "LP"…), to tell this master's copies from another master's. */
+    const masterFormats = useMemo(() => masterFormatTags(
+        (pageData?.versions ?? []).map(version => [version.majorFormat, ...version.format.split(',').map(tag => tag.trim())])
+    ), [pageData]);
 
     /** Years present in the master, most recent first, with their version count. */
     const yearCounts = useMemo(() => {
@@ -268,6 +289,20 @@ const MasterPage: React.FC = () => {
                 </div>
 
                 <div className="flex-1">
+                    {/* The album's copies are found by artist and title, so this covers every page of the list.
+                        Rematching a collection item has its own copy among them: no notice there. */}
+                    {owned.isReady && !isRematchMode && (() => {
+                        // Only copies that fit this master's formats: another master of the same title may be the 7".
+                        const copies = matchAlbum(owned.index, pageData.masterArtist ?? '', pageData.masterTitle, masterFormats);
+                        return (
+                            <OwnedCopiesNotice
+                                message={t('ownership.albumInCollection', { count: copies.length, defaultValue: 'This album is in your collection' })}
+                                copies={copies}
+                                isGuess
+                            />
+                        );
+                    })()}
+
                     {/* Helper Tooltip / Alert */}
                     <div className="alert bg-base-200/50 border border-base-300 shadow-panel py-3 mb-6">
                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" className="stroke-info shrink-0 w-6 h-6"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
@@ -384,20 +419,23 @@ const MasterPage: React.FC = () => {
                                     <div className="flex flex-col gap-2 pl-2 border-l-2 border-base-300/50">
                                         {(() => {
                                             let isGroupLoading = false;
-                                            const uniqueFormatsMap = new Map();
+                                            const rows: VersionRow[] = [];
 
+                                            // One row per version, so pressings that look alike (same year, label and format
+                                            // text) each keep their own release page; the catalogue number tells them apart.
+                                            // Rematching picks a format of the release, so there it is one row per format.
                                             group.versions.forEach(version => {
                                                 if (loadingReleaseIds.has(version.id)) {
                                                     isGroupLoading = true;
                                                 }
                                                 const details = releaseDetailsCache.get(version.id);
-                                                if (details && details.availableFormats) {
-                                                    details.availableFormats.forEach(format => {
-                                                        const key = `${format.text || ''}|${(format.descriptions || []).join(',')}`;
-                                                        if (!uniqueFormatsMap.has(key)) {
-                                                            uniqueFormatsMap.set(key, { details, format, versionId: version.id });
-                                                        }
-                                                    });
+                                                const formats = details?.availableFormats ?? [];
+                                                if (!details || formats.length === 0) return;
+                                                const catno = version.catno ?? '';
+                                                if (isRematchMode) {
+                                                    formats.forEach(format => rows.push({ details, format, versionId: version.id, catno, otherFormats: [] }));
+                                                } else {
+                                                    rows.push({ details, format: formats[0], versionId: version.id, catno, otherFormats: formats.slice(1) });
                                                 }
                                             });
 
@@ -410,22 +448,25 @@ const MasterPage: React.FC = () => {
                                                 );
                                             }
 
-                                            const uniqueFormats = Array.from(uniqueFormatsMap.values());
-
-                                            if (uniqueFormats.length === 0) {
+                                            if (rows.length === 0) {
                                                 return null;
                                             }
 
-                                            return uniqueFormats.map((item, index) => {
-                                                const { details, format, versionId } = item;
-                                                
+                                            return rows.map((row, index) => {
+                                                const { details, format, versionId, catno, otherFormats } = row;
+
                                                 const descStr = format.descriptions?.join(', ') || '';
-                                                const displayTitle = format.text || descStr || format.name;
+                                                const titleOf = (f: FormatDetails) => f.text || f.descriptions?.join(', ') || f.name;
+                                                const displayTitle = [format, ...otherFormats].map(titleOf).join(' + ');
                                                 const displaySubtitle = format.text ? descStr : '';
 
                                                 // Rematching replaces a collection item's release, so the wantlist has no part in it.
-                                                const showWant = wants.isReady && !isRematchMode && !!details;
-                                                const want = details ? wants.statusOf(details.discogsId) : null;
+                                                const showWant = wants.isReady && !isRematchMode;
+                                                const want = wants.statusOf(details.discogsId);
+                                                // This very release is in the collection: matched by its Discogs id, so it is exact.
+                                                const copies = owned.isReady && !isRematchMode
+                                                    ? owned.index.byRelease.get(details.discogsId)?.length ?? 0
+                                                    : 0;
                                                 const rowClass = 'btn btn-sm border border-base-300 bg-transparent hover:border-primary/50 hover:bg-transparent normal-case justify-start text-left group transition-all w-full h-auto py-2 px-3 relative overflow-hidden';
                                                 const rowContent = (
                                                     <>
@@ -442,12 +483,18 @@ const MasterPage: React.FC = () => {
                                                             <div className="flex flex-col items-start min-w-0 flex-1 w-full gap-0.5">
                                                                 <div className="flex items-center w-full">
                                                                     <span className="font-bold whitespace-normal wrap-break-word overflow-hidden text-sm mr-1.5">{displayTitle}</span>
+                                                                    {copies > 0 && <OwnedBadge ownership={{ kind: 'owned', count: copies }} />}
                                                                     <ChevronRight size={16} className="opacity-0 group-hover:opacity-100 transition-opacity ml-auto shrink-0" />
                                                                 </div>
                                                                 {/* Render a non-breaking space if empty to ensure uniform button height */}
                                                                 <span className="text-xs wrap-break-word whitespace-normal leading-tight mt-0.5 text-base-content/80 font-medium min-h-4">
                                                                     {displaySubtitle || '\u00A0'}
                                                                 </span>
+                                                                {catno && (
+                                                                    <span className="text-xs text-base-content/60 font-mono" title={t('album.catalogNumber', 'Catalog Number')}>
+                                                                        {catno}
+                                                                    </span>
+                                                                )}
                                                             </div>
                                                         </div>
                                                     </>
@@ -456,18 +503,18 @@ const MasterPage: React.FC = () => {
                                                 // A version opens its release page, where its details are checked before it is added to the
                                                 // collection or the wantlist. Rematching picks the new release right here instead.
                                                 return (
-                                                    <div key={`${versionId}-fmt-${index}`} className="flex items-stretch gap-2">
+                                                    <div key={`${versionId}-${index}`} className="flex items-stretch gap-2">
                                                         {isRematchMode ? (
                                                             <button
                                                                 className={rowClass}
-                                                                onClick={() => details && void handleRematch(details.discogsId, format)}
-                                                                disabled={isSubmitting || !details}
+                                                                onClick={() => void handleRematch(details.discogsId, format)}
+                                                                disabled={isSubmitting}
                                                                 title={t('album.rematch')}
                                                                 style={getFormatButtonStyle(format.text, format.descriptions)}
                                                             >
                                                                 {rowContent}
                                                             </button>
-                                                        ) : details ? (
+                                                        ) : (
                                                             <Link
                                                                 to={`/app/release/${details.discogsId}`}
                                                                 className={rowClass}
@@ -476,10 +523,6 @@ const MasterPage: React.FC = () => {
                                                             >
                                                                 {rowContent}
                                                             </Link>
-                                                        ) : (
-                                                            <span className={`${rowClass} btn-disabled`} style={getFormatButtonStyle(format.text, format.descriptions)}>
-                                                                {rowContent}
-                                                            </span>
                                                         )}
                                                         {showWant && (
                                                             <WantlistToggle

@@ -472,6 +472,7 @@ export async function getMasterVersions(masterId: string): Promise<CleanedMaster
             label: v.label,
             country: v.country,
             released: v.released,
+            catno: v.catno || '',
             majorFormat: v.major_formats?.[0] || 'N/A'
         }))
     };
@@ -611,7 +612,8 @@ async function fetchArtistDiscography(artistId: string): Promise<CleanedArtistRe
                 year: r.year || 0,
                 thumb: r.thumb,
                 type: r.type as 'master' | 'release',
-                category: categorizeRelease(formats)
+                category: categorizeRelease(formats),
+                formats
             };
         });
 

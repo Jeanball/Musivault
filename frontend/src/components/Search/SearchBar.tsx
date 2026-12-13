@@ -17,6 +17,8 @@ import type { SpotifyAlbumImport } from '../../types/spotify.types';
 import { useDebounce } from '../../hooks/useDebounce';
 import { useRecentSearches } from '../../hooks/useRecentSearches';
 import { useCollectionData } from '../../hooks/collection/useCollectionData';
+import { useOwnership } from '../../hooks/useOwnership';
+import { ownershipOfResult } from '../../utils/ownership';
 import { detectIntent } from '../../utils/searchIntent';
 import SearchField from './SearchField';
 import { ScanFrameIcon } from './SearchIcons';
@@ -73,6 +75,7 @@ const SearchBar: React.FC = () => {
     const inputRef = useRef<HTMLInputElement>(null);
     const { recents, remember, clear: clearRecents } = useRecentSearches();
     const { refreshCollection } = useCollectionData();
+    const owned = useOwnership();
 
     // Mobile detection: drives the shorter placeholder, and suppresses autofocus
     // so landing on the home page doesn't pop the keyboard over the content.
@@ -685,6 +688,7 @@ const SearchBar: React.FC = () => {
                                 optionId={`search-result-${result.id}`}
                                 isActive={index === activeIndex}
                                 onShowDetails={() => handleSelectAlbum(result)}
+                                ownership={owned.isReady ? ownershipOfResult(owned.index, result) : null}
                             />
                         ))}
                     </div>

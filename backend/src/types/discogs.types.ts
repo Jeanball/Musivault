@@ -105,6 +105,8 @@ export interface DiscogsVersion {
     label: string;
     country: string;
     released: string;
+    /** Catalogue number; Discogs leaves it out when the label gave none. */
+    catno?: string;
     major_formats: string[];
 }
 
@@ -209,6 +211,8 @@ export interface CleanedMasterVersions {
         label: string;
         country: string;
         released: string;
+        /** Catalogue number, empty when there is none; tells apart pressings that are otherwise alike. */
+        catno: string;
         majorFormat: string;
     }[];
 }
@@ -226,6 +230,8 @@ export interface CleanedArtistReleases {
         thumb: string;
         type: 'master' | 'release';
         category: ArtistReleaseCategory;
+        /** The Discogs format tags ("Vinyl", "7\"", "EP"…), empty when Discogs doesn't say; lets the client tell a 7" from an LP. */
+        formats: string[];
     }[];
 }
 

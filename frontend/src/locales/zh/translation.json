@@ -55,6 +55,11 @@
         "hi": "你好",
         "account": "账户"
     },
+    "ownership": {
+        "youOwn_other": "你有这张专辑的 {{count}} 个版本",
+        "guessHint": "按艺术家和标题匹配，所以是推测。",
+        "albumInCollection_other": "这张专辑的 {{count}} 个版本在你的收藏中"
+    },
     "wantlist": {
         "localStillWorks": "你仍可以在这里维护自己的愿望单：搜索唱片并加入愿望单。",
         "emptyUnavailable": "这里的愿望单是空的。搜索唱片并加入愿望单。",

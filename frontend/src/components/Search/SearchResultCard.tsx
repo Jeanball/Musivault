@@ -2,7 +2,9 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { parseTitle } from '../../utils/formatters';
 import { getImageUrl } from '../../utils/imageUrl';
+import OwnedBadge from '../Common/OwnedBadge';
 import type { DiscogsResult } from '../../types/discogs.types';
+import type { Ownership } from '../../utils/ownership';
 
 interface SearchResultCardProps {
   result: DiscogsResult;
@@ -21,6 +23,8 @@ interface SearchResultCardProps {
   isActive?: boolean;
   /** Set when the card sits in a listbox, so the active row can be announced */
   optionId?: string;
+  /** What the user's collection holds of this record; no badge when null or left out. */
+  ownership?: Ownership | null;
 }
 
 /** Beyond three, the descriptors stop helping and start wrapping. */
@@ -32,7 +36,8 @@ const SearchResultCard: React.FC<SearchResultCardProps> = ({
   role = 'button',
   artistName,
   isActive = false,
-  optionId
+  optionId,
+  ownership = null
 }) => {
   const { t } = useTranslation();
   const parsed = parseTitle(result.title);
@@ -77,6 +82,7 @@ const SearchResultCard: React.FC<SearchResultCardProps> = ({
             a format, a label and a catalog number. The words themselves mean nothing
             to most people. */}
         <div className="flex flex-wrap items-center gap-1 mt-1 sm:mt-1.5">
+          {ownership && <OwnedBadge ownership={ownership} />}
           {result.year && (
             <span className="badge badge-xs sm:badge-sm badge-ghost tabular-nums">{result.year}</span>
           )}

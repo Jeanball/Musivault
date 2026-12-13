@@ -55,6 +55,13 @@
         "hi": "Bonjour",
         "account": "Compte"
     },
+    "ownership": {
+        "youOwn_one": "Vous possédez cet album",
+        "youOwn_other": "Vous possédez {{count}} éditions de cet album",
+        "guessHint": "Trouvé par artiste et titre : une supposition.",
+        "albumInCollection_one": "Cet album est dans votre collection",
+        "albumInCollection_other": "{{count}} éditions de cet album sont dans votre collection"
+    },
     "wantlist": {
         "localStillWorks": "Vous pouvez toujours tenir votre propre wantlist ici : cherchez un disque et ajoutez-le à votre wantlist.",
         "emptyUnavailable": "Votre wantlist est vide ici. Cherchez un disque et ajoutez-le à votre wantlist.",

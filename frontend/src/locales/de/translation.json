@@ -55,6 +55,13 @@
         "hi": "Hallo",
         "account": "Konto"
     },
+    "ownership": {
+        "youOwn_one": "Du besitzt dieses Album",
+        "youOwn_other": "Du besitzt {{count}} Pressungen dieses Albums",
+        "guessHint": "Nach Künstler und Titel zugeordnet, also eine Vermutung.",
+        "albumInCollection_one": "Dieses Album ist in deiner Sammlung",
+        "albumInCollection_other": "{{count}} Pressungen dieses Albums sind in deiner Sammlung"
+    },
     "wantlist": {
         "localStillWorks": "Du kannst hier weiterhin deine eigene Wantlist führen: Suche eine Platte und füge sie deiner Wantlist hinzu.",
         "emptyUnavailable": "Deine Wantlist ist hier leer. Suche eine Platte und füge sie deiner Wantlist hinzu.",

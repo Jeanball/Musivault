@@ -55,6 +55,13 @@
         "hi": "Hi",
         "account": "Account"
     },
+    "ownership": {
+        "youOwn_one": "You own this album",
+        "youOwn_other": "You own {{count}} pressings of this album",
+        "guessHint": "Matched by artist and title, so it is a guess.",
+        "albumInCollection_one": "This album is in your collection",
+        "albumInCollection_other": "{{count}} pressings of this album are in your collection"
+    },
     "wantlist": {
         "localStillWorks": "You can still keep your own wantlist here: look up a record and add it to your wantlist.",
         "emptyUnavailable": "Your wantlist is empty here. Look up a record and add it to your wantlist.",

@@ -29,6 +29,8 @@ export interface ArtistAlbum {
   thumb: string;
   type: 'master' | 'release';
   category: ArtistReleaseCategory;
+  /** Discogs format tags ("Vinyl", "7\"", "EP"…), empty when unknown. */
+  formats?: string[];
 }
 
 export interface LabelInfo {

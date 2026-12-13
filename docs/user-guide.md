@@ -42,12 +42,19 @@ Your collection is private unless you [share it](#sharing-your-collection).
 Use **Search** (top menu or bottom bar).
 
 - **By Discogs:** search an artist, title, Discogs release id or **barcode** (the scanner button on a phone). Open an
-  artist or an album to see all its pressings, then open **the exact pressing you own**: format, country, year and
+  artist or an album to see all its pressings (one row each, with its catalogue number to tell look-alikes apart), then open **the exact pressing you own**: format, country, year and
   label differ between pressings, and the right one matters for price and for matching your Discogs collection.
   A pressing's release page shows its label and catalogue number, country, release date, genres, styles and the
   tracklist, with buttons to open it on Discogs or search for it on Spotify, so you can tell similar pressings apart.
   Add it from there: **Add to your collection** (pick the format)
   or **Add to wantlist**.
+  Records you already have are marked as you search and browse: **In your collection** on a search result or a
+  pressing that is one of your copies (matched by Discogs release), and a notice on the album's versions list and on
+  a release page that links to your copies. A release page also disables the formats you already own, since a second
+  copy in the same format is refused. "You own this album" and "You own another pressing" are guesses by artist and
+  title, because an album doesn't store its Discogs master: a retitled pressing is missed. They only count copies
+  whose format fits (a 7" is not counted on the LP of the same title, and a promo or sampler is not credited to the retail album you own). An artist's page hides singles and other
+  non-albums until you tick **Show all releases**, except the ones you own.
 - **From a Spotify link:** if your server has Spotify set up, paste an album link in the search box. The details fill
   the manual form so you can check them before saving.
 - **Manually:** for a record Discogs does not have. Enter the details and a cover; it is stored as your own album.

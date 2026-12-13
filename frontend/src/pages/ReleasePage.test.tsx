@@ -1,3 +1,4 @@
+import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import ReleasePage from './ReleasePage';
@@ -7,6 +8,7 @@ import { useCollectionData } from '../hooks/collection/useCollectionData';
 import { getPreferences } from '../api/preferences';
 import { useNavigate, useParams } from 'react-router';
 import type { AlbumDetails } from '../types/album.types';
+import type { CollectionItem } from '../types/collection.types';
 
 const navigate = vi.fn();
 
@@ -14,6 +16,7 @@ vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => k
 vi.mock('react-router', () => ({
     useParams: vi.fn(),
     useNavigate: vi.fn(),
+    Link: ({ to, children }: { to: string; children: React.ReactNode }) => <a href={to}>{children}</a>,
 }));
 vi.mock('../api/discogs', () => ({ getRelease: vi.fn() }));
 vi.mock('../api/collection', () => ({ addToCollection: vi.fn() }));
@@ -47,7 +50,7 @@ describe('ReleasePage add', () => {
         vi.mocked(getRelease).mockResolvedValue(album);
         vi.mocked(getPreferences).mockResolvedValue({} as never);
         vi.mocked(addToCollection).mockResolvedValue({ item: { _id: 'item-9' } } as never);
-        vi.mocked(useCollectionData).mockReturnValue({ refreshCollection: vi.fn() } as never);
+        vi.mocked(useCollectionData).mockReturnValue({ refreshCollection: vi.fn(), collection: [], isLoading: false } as never);
     });
 
     it('opens the edit form for the newly added Discogs album', async () => {
@@ -92,7 +95,7 @@ describe('ReleasePage details', () => {
         vi.mocked(useParams).mockReturnValue({ releaseId: '123' });
         vi.mocked(useNavigate).mockReturnValue(navigate);
         vi.mocked(getPreferences).mockResolvedValue({} as never);
-        vi.mocked(useCollectionData).mockReturnValue({ refreshCollection: vi.fn() } as never);
+        vi.mocked(useCollectionData).mockReturnValue({ refreshCollection: vi.fn(), collection: [], isLoading: false } as never);
     });
 
     it('shows the labels with catalogue numbers, country, release date, genres and styles', async () => {
@@ -148,5 +151,73 @@ describe('ReleasePage details', () => {
         expect(details).not.toHaveTextContent('album.country');
         expect(details).not.toHaveTextContent('album.label');
         expect(screen.queryByText('album.tracklist', { exact: false })).not.toBeInTheDocument();
+    });
+});
+
+describe('ReleasePage, already in the collection', () => {
+    const copy = (id: string, discogsId: number | undefined, format = { name: 'Vinyl', descriptions: ['LP'], text: 'Vinyl LP' }): CollectionItem => ({
+        _id: id, album: { _id: `a${id}`, title: 'Kind of Blue', artist: 'Miles Davis', cover_image: '', thumb: '', year: '1959', discogsId },
+        format, addedAt: '2026-01-01'
+    });
+    const withCollection = (collection: CollectionItem[], isLoading = false) =>
+        vi.mocked(useCollectionData).mockReturnValue({ refreshCollection: vi.fn(), collection, isLoading } as never);
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        vi.mocked(useParams).mockReturnValue({ releaseId: '123' });
+        vi.mocked(useNavigate).mockReturnValue(navigate);
+        vi.mocked(getRelease).mockResolvedValue(album);
+        vi.mocked(getPreferences).mockResolvedValue({} as never);
+    });
+
+    it('says the release is in the collection, links to the copy, and does not offer to add that format again', async () => {
+        withCollection([copy('c1', 123)]);
+        render(<ReleasePage />);
+
+        const notice = await screen.findByTestId('owned-notice');
+        expect(notice).toHaveTextContent('wantlist.inCollection');
+        expect(notice.querySelector('a')).toHaveAttribute('href', '/app/album/c1');
+        expect(screen.getByRole('button', { name: /Vinyl/ })).toBeDisabled();
+        expect(screen.getByTestId('owned-badge')).toBeInTheDocument();
+    });
+
+    it('still offers a format of the release that is not in the collection yet', async () => {
+        withCollection([copy('c1', 123, { name: 'CD', descriptions: ['Album'], text: '' })]);
+        render(<ReleasePage />);
+
+        await screen.findByTestId('owned-notice');
+        expect(screen.getByRole('button', { name: /Vinyl/ })).toBeEnabled();
+    });
+
+    it('mentions another pressing of the same album as a guess, and still lets this one be added', async () => {
+        withCollection([copy('c2', 999)]);
+        render(<ReleasePage />);
+
+        const notice = await screen.findByTestId('owned-notice');
+        expect(notice).toHaveTextContent('wantlist.otherPressing');
+        expect(notice).toHaveTextContent('ownership.guessHint');
+        expect(screen.getByRole('button', { name: /Vinyl/ })).toBeEnabled();
+    });
+
+    it('does not call a 7" another pressing of an LP release', async () => {
+        withCollection([copy('c2', 999, { name: 'Vinyl', descriptions: ['7"'], text: '' })]);
+        render(<ReleasePage />);
+
+        await screen.findByRole('button', { name: /Vinyl/ });
+        expect(screen.queryByTestId('owned-notice')).not.toBeInTheDocument();
+    });
+
+    it('shows nothing about ownership for a record that is not in the collection, or while the collection loads', async () => {
+        withCollection([]);
+        const { unmount } = render(<ReleasePage />);
+        await screen.findByRole('button', { name: /Vinyl/ });
+        expect(screen.queryByTestId('owned-notice')).not.toBeInTheDocument();
+        unmount();
+
+        withCollection([copy('c1', 123)], true);
+        render(<ReleasePage />);
+        await screen.findByRole('button', { name: /Vinyl/ });
+        expect(screen.queryByTestId('owned-notice')).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: /Vinyl/ })).toBeEnabled();
     });
 });
