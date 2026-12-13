@@ -199,7 +199,7 @@ const WantlistPage: React.FC = () => {
                         {canCopy
                             ? t('wantlist.empty', 'Your wantlist is empty here. "Check now" in Settings copies the records you want from your Discogs account.')
                             : connection === 'unavailable'
-                                ? t('wantlist.emptyUnavailable', 'Your wantlist is empty here. Add records to it from a release page.')
+                                ? t('wantlist.emptyUnavailable', 'Your wantlist is empty here. Look up a record and add it to your wantlist.')
                                 : t('wantlist.emptyNotConnected', 'Your wantlist is empty here. Once your Discogs account is connected, "Check now" in Settings copies the records you want from it.')}
                     </p>
                     {settingsButton}

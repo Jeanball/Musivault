@@ -87,8 +87,10 @@ computer, a switch at the top of the Collection page on a phone).
   [**Check now**](#check-now) in Settings, together with your collection. The report lists the wants that are new on
   Discogs and the ones Discogs no longer lists, and you tick what to copy or remove. Without a connection the page
   shows a hint to connect first, with a link to Settings → Discogs.
-- **Add from Musivault.** On a release page, **Add to wantlist** keeps it in Musivault only. It is marked **Musivault
-  only** and can be removed here. If the next check finds it on your Discogs wantlist it becomes the Discogs one.
+- **Add from Musivault** (no Discogs connection needed). Search for a record: on its versions list, the **heart** beside a
+  version adds that pressing to your wantlist, and on a release page the **Add to wantlist** button does the same. It is
+  kept in Musivault only, marked **Musivault only**, and can be removed here or with the filled heart. If the next check
+  finds it on your Discogs wantlist it becomes the Discogs one.
   Records that came from Discogs are removed on Discogs, then in Musivault by the next check.
 - **Find and sort.** Search by artist, title, label or year. Sort by artist, title, year, format, label, date added or
   lowest price, in either direction. Filter by format, "has copies for sale", "Musivault only" and "hide records I own".

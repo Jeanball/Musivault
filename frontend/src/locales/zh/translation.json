@@ -56,8 +56,8 @@
         "account": "账户"
     },
     "wantlist": {
-        "localStillWorks": "你仍可以在发行版本页面将唱片加入愿望单。",
-        "emptyUnavailable": "这里的愿望单是空的。可在发行版本页面添加唱片。",
+        "localStillWorks": "你仍可以在这里维护自己的愿望单：搜索唱片并加入愿望单。",
+        "emptyUnavailable": "这里的愿望单是空的。搜索唱片并加入愿望单。",
         "title": "愿望单",
         "copiesForSale": "在售版本",
         "allPressings": "所有版本",

@@ -7,10 +7,12 @@ import { isApiError, isRateLimitError } from '../api/errors';
 import { getPreferences } from '../api/preferences';
 import { useCollectionData } from '../hooks/collection/useCollectionData';
 import { useReleasePrice } from '../hooks/useReleasePrice';
+import { useWantStatuses } from '../hooks/useWantStatuses';
 import { useTranslation } from 'react-i18next';
 import { toastService } from '../utils/toast';
 import { type AlbumDetails, type FormatDetails } from '../types/album.types';
 import ConfirmAddModal from '../components/Modal/ConfirmAddModal';
+import WantlistToggle from '../components/Wantlist/WantlistToggle';
 import BackButton from '../components/Common/BackButton';
 import PageLoadError from '../components/Common/PageLoadError';
 import { getFormatButtonStyle } from '../utils/formatColors';
@@ -48,6 +50,8 @@ const MasterPage: React.FC = () => {
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
     const { t } = useTranslation();
+    const wants = useWantStatuses();
+    const [wantBusyId, setWantBusyId] = useState<number | null>(null);
     const { refreshCollection } = useCollectionData();
     const [pageData, setPageData] = useState<VersionsPageData | null>(null);
     const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -210,6 +214,26 @@ const MasterPage: React.FC = () => {
     const handlePageChange = (page: number) => {
         setCurrentPage(Math.min(Math.max(page, 1), totalPages));
         listRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+
+    /** Add a release to the wantlist, or take a want kept only in Musivault off it. */
+    const toggleWant = async (releaseId: number, isWanted: boolean) => {
+        setWantBusyId(releaseId);
+        try {
+            if (isWanted) {
+                await wants.remove(releaseId);
+                toastService.success(t('wantlist.removed', 'Removed from your wantlist.'));
+            } else {
+                await wants.add(releaseId);
+                toastService.success(t('wantlist.added', 'Added to your wantlist.'));
+            }
+        } catch {
+            toastService.error(isWanted
+                ? t('wantlist.removeFailed', 'Could not remove it from your wantlist.')
+                : t('wantlist.addFailed', 'Could not add it to your wantlist.'));
+        } finally {
+            setWantBusyId(null);
+        }
     };
 
     const handleFormatClick = (album: AlbumDetails, format: FormatDetails) => {
@@ -475,9 +499,13 @@ const MasterPage: React.FC = () => {
                                                 const displayTitle = format.text || descStr || format.name;
                                                 const displaySubtitle = format.text ? descStr : '';
 
+                                                // Rematching replaces a collection item's release, so the wantlist has no part in it.
+                                                const showWant = wants.isReady && !isRematchMode && !!details;
+                                                const want = details ? wants.statusOf(details.discogsId) : null;
+
                                                 return (
+                                                    <div key={`${versionId}-fmt-${index}`} className="flex items-stretch gap-2">
                                                     <button
-                                                        key={`${versionId}-fmt-${index}`}
                                                         className="btn btn-sm border border-base-300 bg-transparent hover:border-primary/50 hover:bg-transparent normal-case justify-start text-left group transition-all w-full h-auto py-2 px-3 relative overflow-hidden"
                                                         onClick={() => details && handleFormatClick(details, format)}
                                                         disabled={isSubmitting}
@@ -506,6 +534,15 @@ const MasterPage: React.FC = () => {
                                                             </div>
                                                         </div>
                                                     </button>
+                                                    {showWant && (
+                                                        <WantlistToggle
+                                                            status={want}
+                                                            isBusy={wantBusyId === details.discogsId}
+                                                            onAdd={() => void toggleWant(details.discogsId, false)}
+                                                            onRemove={() => void toggleWant(details.discogsId, true)}
+                                                        />
+                                                    )}
+                                                    </div>
                                                 );
                                             });
                                         })()}

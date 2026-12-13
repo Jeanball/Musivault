@@ -56,8 +56,8 @@
         "account": "Account"
     },
     "wantlist": {
-        "localStillWorks": "You can still add records to your wantlist from a release page.",
-        "emptyUnavailable": "Your wantlist is empty here. Add records to it from a release page.",
+        "localStillWorks": "You can still keep your own wantlist here: look up a record and add it to your wantlist.",
+        "emptyUnavailable": "Your wantlist is empty here. Look up a record and add it to your wantlist.",
         "title": "Wantlist",
         "copiesForSale": "Copies for sale",
         "allPressings": "All pressings",

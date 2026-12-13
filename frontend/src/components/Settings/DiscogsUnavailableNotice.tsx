@@ -74,7 +74,7 @@ const DiscogsUnavailableNotice: React.FC<Props> = ({ isAdmin, variant, setup }) 
                     </ul>
                 )}
                 {variant === 'wantlist' && (
-                    <p className="mt-1">{t('wantlist.localStillWorks', 'You can still add records to your wantlist from a release page.')}</p>
+                    <p className="mt-1">{t('wantlist.localStillWorks', 'You can still keep your own wantlist here: look up a record and add it to your wantlist.')}</p>
                 )}
             </div>
             {isAdmin && (

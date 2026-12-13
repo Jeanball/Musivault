@@ -56,8 +56,8 @@
         "account": "Konto"
     },
     "wantlist": {
-        "localStillWorks": "Du kannst weiterhin Platten von einer Release-Seite zu deiner Wantlist hinzufügen.",
-        "emptyUnavailable": "Deine Wantlist ist hier leer. Füge Platten von einer Release-Seite hinzu.",
+        "localStillWorks": "Du kannst hier weiterhin deine eigene Wantlist führen: Suche eine Platte und füge sie deiner Wantlist hinzu.",
+        "emptyUnavailable": "Deine Wantlist ist hier leer. Suche eine Platte und füge sie deiner Wantlist hinzu.",
         "title": "Wantlist",
         "copiesForSale": "Exemplare zum Verkauf",
         "allPressings": "Alle Pressungen",

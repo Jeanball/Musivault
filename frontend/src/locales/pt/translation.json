@@ -56,8 +56,8 @@
         "account": "Conta"
     },
     "wantlist": {
-        "localStillWorks": "Você ainda pode adicionar discos à sua wantlist pela página de uma edição.",
-        "emptyUnavailable": "Sua wantlist está vazia aqui. Adicione discos pela página de uma edição.",
+        "localStillWorks": "Você ainda pode manter sua própria wantlist aqui: procure um disco e adicione-o à sua wantlist.",
+        "emptyUnavailable": "Sua wantlist está vazia aqui. Procure um disco e adicione-o à sua wantlist.",
         "title": "Wantlist",
         "copiesForSale": "Cópias à venda",
         "allPressings": "Todas as edições",

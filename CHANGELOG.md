@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Add a heart beside each version on an album's versions list to put that pressing on the wantlist, next to adding it to the collection; it works without a connected Discogs account, a filled heart removes a want kept only in Musivault, and one copied from Discogs shows as wanted
 - Add a `docs/` folder with a configuration reference for every environment variable, an architecture overview, a user guide and a developer guide, and ask pull requests to keep them up to date
 - Show on the Wantlist which wanted records are already in your collection, with the condition of each copy and a link to it, and which have another pressing of the same album in it (matched by artist and title, so it is a guess); wanted records are never removed for being owned, since a better copy may still be wanted, and "Hide records I own" leaves the owned ones out
 - Sort the wantlist by artist, title, year, format, label, date added or lowest price, in either direction, remembered for the browser session like the collection's sort, and filter it by format, by wants with copies for sale and by wants kept only in Musivault
