@@ -144,6 +144,11 @@ private again; the link stops working.
 - **Import a Discogs CSV** (Settings → Import): export your collection from Discogs and drop the file in. Rows are
   matched by release id, then catalog number, then artist and title, and you get a log of every row. A CSV carries less detail than Discogs
   itself; **Refresh from Discogs** on a record fills in the rest.
+  A row with a release id (as in a Discogs export) is exact. A row without one is a best guess, so put the **Format**
+  (`Vinyl`, `CD`, `Cassette`, `7"`…) in the file: Musivault then prefers a release of that format, and a regular
+  pressing to a promo, test pressing or unofficial release, which is used only when nothing else matches. With no
+  format column it takes the best title match, and a release of another format can come back. Check the log, and use
+  **Rematch** on a record that landed on the wrong pressing.
 - **Export to CSV** (Settings → Export): your whole collection, covers included as base64 and custom field values. It
   is also a backup you can import again.
 

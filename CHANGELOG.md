@@ -44,6 +44,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Update `i18next` to 27 and `react-i18next` to 18 (the old `i18next` has a prototype-pollution advisory), and fix the `cross-spawn` advisory in both lockfiles
 
 ### Fixed
+- Match a CSV import row without a release ID to a release of its format: a row naming `Vinyl`, `CD`, `Cassette` or a size such as `7"` no longer lands on a DVD, a CD single or a 7" promo of the same title, and a promo, test pressing or unofficial release is chosen only when nothing regular matches (#93)
 - Show official vinyl of any size (7", 10", 12"…) on an artist's page without "Show all releases": a 7" or a split was hidden unless Discogs happened to tag it "EP"; promos, test and unofficial pressings, CD singles and cassettes stay hidden
 - Keep a 7" and an LP with the same title as separate entries on an artist's page, where one of them could be missing even with "Show all releases"
 - Fill in the `resolved` and `integrity` fields that 70 entries of `backend/package-lock.json` were missing, so tools that download packages from the lockfile alone (such as offline installs and the Nix package) can fetch every dependency; no versions change
