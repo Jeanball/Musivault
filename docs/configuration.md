@@ -88,9 +88,19 @@ logs.
 Optional. It encrypts secrets stored in the database, today the Discogs tokens users connect in Settings
 (AES-256-GCM, key derived from this value). Generate one with `openssl rand -hex 32`.
 
-- **Not set:** the *Discogs* section is hidden in Settings and nothing else changes.
+- **Not set:** the *Discogs* section in Settings and the Wantlist page say that Discogs sync isn't turned on. Members
+  are told to ask an administrator. Administrators are told to set this variable, and Settings shows them a checklist
+  of it, [`DISCOGS_KEY` and `DISCOGS_SECRET`](#discogs_key-and-discogs_secret) and [`DISCOGS_PAT`](#discogs_pat) with
+  which are set (never their values). Nothing else changes: wants added in Musivault and the wantlist price check
+  still work.
 - **Changed or lost:** every stored Discogs token becomes unreadable, so every connected account is disconnected
   and has to reconnect. Unlike `JWT_SECRET`, treat it as permanent and back it up.
+
+**Lost your key?** There is no way to recover or re-encrypt the old tokens without it. Set a new one and restart. Each
+connected user is then asked to reconnect in Settings → Discogs, in Settings and on the Wantlist page, and background
+checks skip them until they do. Nothing else is lost: collections, wantlists and logins don't use this key. Tokens
+that Discogs no longer accepts (revoked, regenerated or expired) are handled the same way, and a user who regenerates
+theirs just connects again with the new one. If you rotate the key on purpose, expect the same reconnect.
 
 ### `NODE_ENV`
 

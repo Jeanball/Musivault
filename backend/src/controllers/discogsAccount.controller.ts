@@ -2,7 +2,7 @@ import axios from 'axios';
 import { Request, Response } from 'express';
 import User from '../models/User';
 import { logger } from '../config/logger.config';
-import { discogsRequest, hasPAT } from '../utils/discogs.utils';
+import { discogsRequest, hasCredentials, hasPAT } from '../utils/discogs.utils';
 import { decryptSecret, encryptSecret, hasEncryptionKey } from '../utils/crypto.utils';
 
 interface DiscogsIdentity {
@@ -20,6 +20,8 @@ function isUnauthorized(error: unknown): boolean {
 
 /**
  * Connection status for the Settings page. Never includes the token.
+ * Without `ENCRYPTION_KEY` it is `{ available: false, reason: 'noEncryptionKey' }`, for every user; an administrator also
+ * gets `setup`, which of the other Discogs variables are set (never their values), so Settings can say what is left to do.
  * Re-checks a connected token with Discogs, so a revoked one shows up as
  * `needsReconnect` as soon as the user opens Settings. If Discogs can't be
  * reached, the stored state is returned unchanged.
@@ -31,9 +33,14 @@ export async function getDiscogsAccount(req: Request, res: Response) {
             return;
         }
 
-        // Without a key nothing can be stored, so the whole section stays hidden.
+        // Without a key no token can be stored. The reason lets Settings tell members to ask an
+        // administrator, and tell administrators what to set.
         if (!hasEncryptionKey()) {
-            res.status(200).json({ available: false });
+            res.status(200).json({
+                available: false,
+                reason: 'noEncryptionKey',
+                ...(req.user.isAdmin ? { setup: { apiKey: hasCredentials(), serverToken: hasPAT() } } : {})
+            });
             return;
         }
 

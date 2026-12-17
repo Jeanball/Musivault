@@ -76,6 +76,10 @@ export interface DiscogsReleaseResponse {
     title: string;
     artists: { name: string }[];
     year: string;
+    /** Country of the pressing, as Discogs spells it ("US", "UK & Europe"). */
+    country?: string;
+    /** Release date: "2007-04-10", or only "2007-04" / "2007" when Discogs doesn't know more. */
+    released?: string;
     images: { type: string; uri: string; uri150?: string }[];
     formats: DiscogsFormat[];
     genres?: string[];
@@ -101,6 +105,8 @@ export interface DiscogsVersion {
     label: string;
     country: string;
     released: string;
+    /** Catalogue number; Discogs leaves it out when the label gave none. */
+    catno?: string;
     major_formats: string[];
 }
 
@@ -165,6 +171,10 @@ export interface CleanedReleaseDetails {
     title: string;
     artist: string;
     year: string;
+    /** Empty when Discogs has none. */
+    country: string;
+    /** The release date as Discogs gives it, as precise as it is known; empty when it has none. */
+    released: string;
     cover_image: string;
     genres: string[];
     styles: string[];
@@ -201,6 +211,8 @@ export interface CleanedMasterVersions {
         label: string;
         country: string;
         released: string;
+        /** Catalogue number, empty when there is none; tells apart pressings that are otherwise alike. */
+        catno: string;
         majorFormat: string;
     }[];
 }
@@ -218,6 +230,8 @@ export interface CleanedArtistReleases {
         thumb: string;
         type: 'master' | 'release';
         category: ArtistReleaseCategory;
+        /** The Discogs format tags ("Vinyl", "7\"", "EP"…), empty when Discogs doesn't say; lets the client tell a 7" from an LP. */
+        formats: string[];
     }[];
 }
 
@@ -225,6 +239,8 @@ export interface CleanedArtistReleases {
 
 /** Album fields taken from a full release (GET /releases/:id) */
 export interface ReleaseAlbumFields {
+    /** Absent when the release has no master. */
+    masterId?: number;
     genres: string[];
     styles: string[];
     tracklist: { position: string; title: string; duration: string; artist: string }[];
@@ -268,6 +284,8 @@ export interface DiscogsCollectionRelease {
     basic_information: {
         id: number;
         title: string;
+        /** 0 when the release has no master. */
+        master_id?: number;
         year: number;
         thumb?: string;
         artists?: { name: string }[];

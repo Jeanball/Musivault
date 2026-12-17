@@ -147,7 +147,7 @@ All collections are in one MongoDB database. The important ones:
 | Model | Holds | Notes |
 |---|---|---|
 | `User` | Credentials or SSO identity, `isAdmin`, token version, `publicShareId`, preferences, Discogs connection (token encrypted) | Usernames are stored in lowercase and are unique |
-| `Album` | The record itself: title, artist, year, genres, styles, tracklist, labels, cover, `discogsId` | A Discogs album is **shared** between users (unique `discogsId`); a manual album belongs to one user |
+| `Album` | The record itself: title, artist, year, genres, styles, tracklist, labels, cover, `discogsId`, `masterId` (the Discogs master, set on add, kept current by the Discogs check) | A Discogs album is **shared** between users (unique `discogsId`); a manual album belongs to one user |
 | `CollectionItem` | One copy a user owns: link to the album, user, format, conditions, price cache, custom field values, local overrides, date added | The same album can be owned several times |
 | `WantItem` | One wanted release of a user, with origin (`discogs` or `musivault`) and the last market data | Unique per user and release |
 | `CustomFieldDefinition` | A user's custom columns | Values live on the collection item |
@@ -177,6 +177,8 @@ Everything that calls Discogs goes through `utils/discogs.utils.ts` (`discogsReq
   waits `RATE_LIMIT_MS` (1.1 s) between calls and `withRateLimitRetry` waits and retries when Discogs answers 429.
   Anything that makes many calls (a collection check, a wantlist price check, a price refresh) is therefore slow by
   design: a check of 1,500 records takes minutes.
+- **Release details are cached in memory for an hour** (up to 500 releases), and a master's version list for a day, so
+  browsing the versions of an album and going back costs no Discogs request. A restart empties the caches.
 - **Identities:** the server's application key and secret (searching, release data), the server's personal token
   ([`DISCOGS_PAT`](configuration.md#discogs_pat), prices and the "server account"), and each user's own token (stored encrypted with
   [`ENCRYPTION_KEY`](configuration.md#encryption_key), used for their collection and wantlist). The application key and secret are

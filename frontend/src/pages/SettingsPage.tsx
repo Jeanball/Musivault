@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, User, Settings, Upload, Info, Disc3 } from 'lucide-react';
-import { useNavigate } from 'react-router';
+import { useNavigate, useOutletContext, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import ProfileSettings from '../components/Settings/ProfileSettings';
 import PreferencesSettings from '../components/Settings/PreferencesSettings';
@@ -9,11 +9,19 @@ import ImportSettings from '../components/Settings/ImportSettings';
 import ExportSettings from '../components/Settings/ExportSettings';
 import DiscogsSettings from '../components/Settings/DiscogsSettings';
 import DiscogsPendingNotice from '../components/Settings/DiscogsPendingNotice';
+import DiscogsUnavailableNotice from '../components/Settings/DiscogsUnavailableNotice';
 import { useDiscogsPending } from '../context/DiscogsPendingContext';
 import { getDiscogsAccount } from '../api/discogsAccount';
 import type { DiscogsAccountStatus } from '../types/discogsAccount.types';
+import type { PrivateOutletContext } from '../types/auth.types';
 
 type SettingsSection = 'profile' | 'preferences' | 'discogs' | 'import' | 'about';
+
+const SECTIONS: SettingsSection[] = ['profile', 'preferences', 'discogs', 'import', 'about'];
+
+/** The section named by `?section=` (links such as the wantlist's open Discogs directly); Profile otherwise. */
+const sectionFrom = (value: string | null): SettingsSection | null =>
+    SECTIONS.includes(value as SettingsSection) ? value as SettingsSection : null;
 
 interface MenuItem {
     id: SettingsSection;
@@ -25,15 +33,22 @@ const SettingsPage: React.FC = () => {
     const navigate = useNavigate();
     const { t } = useTranslation();
     const { count: pending } = useDiscogsPending();
-    const [activeSection, setActiveSection] = useState<SettingsSection>('profile');
-    const [showMobileMenu, setShowMobileMenu] = useState(true);
+    const isAdmin = useOutletContext<PrivateOutletContext | undefined>()?.isAdmin ?? false;
+    const [searchParams] = useSearchParams();
+    const linkedSection = sectionFrom(searchParams.get('section'));
+    const [activeSection, setActiveSection] = useState<SettingsSection>(linkedSection ?? 'profile');
+    // A link to a section opens it directly on a phone too, instead of the menu.
+    const [showMobileMenu, setShowMobileMenu] = useState(linkedSection === null);
     const [discogsStatus, setDiscogsStatus] = useState<DiscogsAccountStatus | null>(null);
+    const [discogsLoadFailed, setDiscogsLoadFailed] = useState(false);
 
     const loadDiscogsStatus = useCallback(async () => {
         try {
             setDiscogsStatus(await getDiscogsAccount());
+            setDiscogsLoadFailed(false);
         } catch (error) {
             console.error('Failed to fetch Discogs account status:', error);
+            setDiscogsLoadFailed(true);
         }
     }, []);
 
@@ -44,10 +59,8 @@ const SettingsPage: React.FC = () => {
     const menuItems: MenuItem[] = [
         { id: 'profile', labelKey: 'settings.profile', icon: <User size={18} /> },
         { id: 'preferences', labelKey: 'settings.preferences', icon: <Settings size={18} /> },
-        // Hidden until the server confirms it can store tokens (ENCRYPTION_KEY set).
-        ...(discogsStatus?.available
-            ? [{ id: 'discogs' as const, labelKey: 'discogsAccount.title', icon: <Disc3 size={18} /> }]
-            : []),
+        // Listed even when the server can't store tokens (no ENCRYPTION_KEY): the section then says why.
+        { id: 'discogs', labelKey: 'discogsAccount.title', icon: <Disc3 size={18} /> },
         { id: 'import', labelKey: 'settings.import', icon: <Upload size={18} /> },
         { id: 'about', labelKey: 'settings.about', icon: <Info size={18} /> },
     ];
@@ -59,9 +72,20 @@ const SettingsPage: React.FC = () => {
             case 'preferences':
                 return <PreferencesSettings />;
             case 'discogs':
-                return discogsStatus?.available
+                // The section is always listed, so say what is going on while its status loads, or if it can't.
+                if (!discogsStatus) {
+                    return discogsLoadFailed
+                        ? (
+                            <div role="alert" className="alert alert-error text-sm">
+                                <span className="flex-1">{t('discogsAccount.loadFailed')}</span>
+                                <button className="btn btn-sm" onClick={() => void loadDiscogsStatus()}>{t('errors.retry')}</button>
+                            </div>
+                        )
+                        : <div className="flex justify-center py-8"><span className="loading loading-spinner loading-md" /></div>;
+                }
+                return discogsStatus.available
                     ? <DiscogsSettings status={discogsStatus} onChanged={loadDiscogsStatus} />
-                    : <ProfileSettings />;
+                    : <DiscogsUnavailableNotice isAdmin={isAdmin} variant="settings" setup={discogsStatus.setup} />;
             case 'import':
                 return (
                     <div className="flex flex-col gap-6">

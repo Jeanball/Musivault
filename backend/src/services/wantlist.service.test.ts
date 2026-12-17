@@ -51,6 +51,17 @@ const rejected = (status: number) => Object.assign(new Error(`HTTP ${status}`), 
 describe('connectionOf', () => {
     const userWith = (discogs?: { enabled: boolean; needsReconnect?: boolean }) => ({ discogs }) as unknown as IUser;
 
+    beforeEach(() => {
+        vi.stubEnv('ENCRYPTION_KEY', 'test-key');
+        return () => vi.unstubAllEnvs();
+    });
+
+    it('is unavailable without ENCRYPTION_KEY, even for a connected account', () => {
+        vi.stubEnv('ENCRYPTION_KEY', '');
+        expect(connectionOf(userWith(undefined))).toBe('unavailable');
+        expect(connectionOf(userWith({ enabled: true, needsReconnect: false }))).toBe('unavailable');
+    });
+
     it('is notConnected without an account, and when sync is switched off', () => {
         expect(connectionOf(userWith(undefined))).toBe('notConnected');
         expect(connectionOf(userWith({ enabled: false }))).toBe('notConnected');

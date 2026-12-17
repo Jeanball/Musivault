@@ -16,6 +16,11 @@ export interface ILabel {
 
 export interface IAlbum extends Document {
   discogsId?: number;
+  /**
+   * Discogs master of the release, shared by the pressings of one album. Unset when the release has none, or for
+   * a record saved before this was stored: the Discogs check fills it in for records in the user's collection.
+   */
+  masterId?: number;
   isManual: boolean;
   /**
    * Owner of a manual album; unset for Discogs albums, which are meant to be shared by
@@ -56,6 +61,9 @@ const albumSchema = new Schema<IAlbum>({
     unique: true,
     sparse: true, // Allows null/undefined values while maintaining uniqueness for non-null
     index: true,
+  },
+  masterId: {
+    type: Number,
   },
   isManual: {
     type: Boolean,

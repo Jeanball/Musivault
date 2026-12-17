@@ -3,7 +3,7 @@ import WantItem, { IWantMarket } from '../models/WantItem';
 import User from '../models/User';
 import { logger } from '../config/logger.config';
 import { discogsRequest, hasCredentials, withRateLimitRetry } from '../utils/discogs.utils';
-import { DiscogsCheckError, enqueueJob, flagRejectedToken, resolveToken } from './discogsSync.service';
+import { DiscogsCheckError, enqueueJob, flagRejectedToken, resolveToken, StoredTokenError } from './discogsSync.service';
 
 /** Currencies the Discogs marketplace quotes prices in. */
 export const DISCOGS_CURRENCIES = ['USD', 'GBP', 'EUR', 'CAD', 'AUD', 'JPY', 'CHF', 'MXN', 'BRL', 'NZD', 'SEK', 'ZAR'];
@@ -74,7 +74,18 @@ export async function startPriceCheck(userId: mongoose.Types.ObjectId): Promise<
     if (user?.discogs?.enabled && user.discogs.needsReconnect) {
         throw new DiscogsCheckError('needsReconnect', 'Discogs no longer accepts the stored token.');
     }
-    const token = user?.discogs?.enabled ? resolveToken(user) : undefined;
+    let token: string | undefined;
+    if (user?.discogs?.enabled) {
+        try {
+            token = resolveToken(user);
+        } catch (error) {
+            if (error instanceof StoredTokenError) {
+                await flagRejectedToken(userId, error);
+                throw new DiscogsCheckError('needsReconnect', 'The stored Discogs token can\'t be used.');
+            }
+            throw error;
+        }
+    }
     if (!token && !hasCredentials()) {
         throw new DiscogsCheckError('unavailable', 'No Discogs credentials are configured on this server.');
     }

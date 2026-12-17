@@ -1,5 +1,6 @@
 import axios from 'axios';
 import mongoose from 'mongoose';
+import Album from '../models/Album';
 import CollectionItem from '../models/CollectionItem';
 import DiscogsSyncReport, {
     IDiscogsReportFlag,
@@ -338,14 +339,29 @@ export function logConfirmedMerges(result: ComparisonResult, context: string): v
     }
 }
 
-/** The token to call Discogs with for this user: the instance PAT for `server`, their own for `own`. */
+/**
+ * Thrown by `resolveToken` when the stored token can't be used at all: `ENCRYPTION_KEY` was lost or changed,
+ * the stored value is damaged, or the server's `DISCOGS_PAT` was removed. Discogs was never asked, so unlike a
+ * 401 the cause is on this side, but the fix for the user is the same: connect again.
+ */
+export class StoredTokenError extends Error {}
+
+/**
+ * The token to call Discogs with for this user: the instance PAT for `server`, their own for `own`.
+ * @throws StoredTokenError when there is no token to return or the stored one can't be decrypted
+ */
 export function resolveToken(user: IUser): string {
     const discogs = user.discogs;
-    const token = discogs?.source === 'server'
-        ? process.env.DISCOGS_PAT
-        : discogs?.tokenEncrypted && decryptSecret(discogs.tokenEncrypted);
+    let token: string | undefined | false;
+    try {
+        token = discogs?.source === 'server'
+            ? process.env.DISCOGS_PAT
+            : discogs?.tokenEncrypted && decryptSecret(discogs.tokenEncrypted);
+    } catch {
+        throw new StoredTokenError('The stored Discogs token can\'t be decrypted');
+    }
     if (!token) {
-        throw new Error('No Discogs token available');
+        throw new StoredTokenError('No Discogs token available');
     }
     return token;
 }
@@ -425,10 +441,29 @@ export async function storeInstanceLinks(userId: mongoose.Types.ObjectId, links:
 }
 
 /**
+ * Keep the master id of albums in the user's Discogs collection as Discogs has it now: filled in for records
+ * saved without one, moved when Discogs moved the release, removed when it has no master any more. Writes only
+ * `masterId`, without asking: it changes nothing the user sees on a record, only what "do I own this?" finds.
+ * Albums are shared, so this serves every user who has the release. No Discogs calls of its own.
+ */
+export async function storeMasterIds(releases: DiscogsCollectionRelease[]): Promise<void> {
+    const masters = new Map<number, number>();
+    for (const { id, basic_information: info } of releases) {
+        if (info.master_id !== undefined) masters.set(id, info.master_id);
+    }
+    if (masters.size === 0) return;
+    await Album.bulkWrite([...masters].map(([discogsId, masterId]) => ({
+        updateOne: masterId
+            ? { filter: { discogsId, masterId: { $ne: masterId } }, update: { $set: { masterId } } }
+            : { filter: { discogsId, masterId: { $exists: true } }, update: { $unset: { masterId: 1 as const } } }
+    })));
+}
+
+/**
  * Read the user's Discogs wantlist and compare it with their wants. Unlike the collection, a failure here
  * does not fail the job: it returns null, so the collection result is kept and the report says the wantlist
  * could not be read.
- * @throws only when Discogs rejected the token (401), which fails the collection read just the same
+ * @throws only when Discogs rejected the token (401) or it can't be used (`StoredTokenError`), which fails the collection read just the same
  */
 export async function readWantlist(userId: mongoose.Types.ObjectId): Promise<{ entries: DiscogsWantEntry[]; comparison: WantlistComparison } | null> {
     try {
@@ -437,7 +472,7 @@ export async function readWantlist(userId: mongoose.Types.ObjectId): Promise<{ e
         const entries = await fetchWantlist(user.discogs.username, resolveToken(user));
         return { entries, comparison: compareWantlist(entries, await loadWants(userId)) };
     } catch (error) {
-        if (axios.isAxiosError(error) && error.response?.status === 401) throw error;
+        if (error instanceof StoredTokenError || (axios.isAxiosError(error) && error.response?.status === 401)) throw error;
         logger.warn({ err: error, userId: String(userId) }, '[DiscogsCheck] Could not read the wantlist');
         return null;
     }
@@ -492,9 +527,13 @@ export async function saveResult(
     });
 }
 
-/** Whether Discogs rejected the token, in which case the connection is marked as needing a reconnect. */
+/**
+ * Whether the token was rejected (a 401 from Discogs) or can't be used (`StoredTokenError`, e.g. a lost
+ * `ENCRYPTION_KEY`), in which case the connection is marked as needing a reconnect. Other failures, such as a
+ * network error or a 429, are transient and leave the connection alone.
+ */
 export async function flagRejectedToken(userId: mongoose.Types.ObjectId, error: unknown): Promise<boolean> {
-    const rejected = axios.isAxiosError(error) && error.response?.status === 401;
+    const rejected = error instanceof StoredTokenError || (axios.isAxiosError(error) && error.response?.status === 401);
     if (rejected) {
         await User.updateOne({ _id: userId }, { $set: { 'discogs.needsReconnect': true } });
     }
@@ -512,6 +551,7 @@ async function runCheck(userId: mongoose.Types.ObjectId): Promise<void> {
         const result = compareCollections(releases, await loadItems(userId));
         logConfirmedMerges(result, 'DiscogsCheck');
         await storeInstanceLinks(userId, result.clearLinks);
+        await storeMasterIds(releases);
 
         // The wantlist is read after the collection; if it can't be read the collection result stands.
         const wantlist = await readWantlist(userId);

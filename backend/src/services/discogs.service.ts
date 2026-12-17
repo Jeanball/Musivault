@@ -57,7 +57,9 @@ function pressingDetails(item: DiscogsSearchResultExtended) {
         format: item.format || [],
         label: item.label?.[0] || '',
         country: item.country || '',
-        catno: item.catno || ''
+        catno: item.catno || '',
+        // Lets a release hit be recognised as a pressing of an album in the collection.
+        master_id: item.master_id || undefined
     };
 }
 
@@ -211,9 +213,36 @@ export async function lookupByReference(
 // ===== Detail Functions (for Controller) =====
 
 /**
- * Get release details by ID
+ * Release details change rarely, and browsing a master asks for several of them at once (and again on every
+ * Back), against the 60 requests a minute Discogs allows the whole server. Kept for an hour, so a release looked
+ * at again costs no request; the size is capped so a long-running server doesn't grow without bound.
  */
-export async function getReleaseDetails(releaseId: string): Promise<CleanedReleaseDetails> {
+const RELEASE_CACHE_TTL_MS = 60 * 60 * 1000;
+const RELEASE_CACHE_MAX_ENTRIES = 500;
+const releaseCache = new Map<string, { release: Promise<CleanedReleaseDetails>; expiresAt: number }>();
+
+/**
+ * Get release details by ID. Answers from a one-hour cache when it can; a request already under way is shared,
+ * and a failed one is not kept, so the next call asks Discogs again.
+ */
+export function getReleaseDetails(releaseId: string): Promise<CleanedReleaseDetails> {
+    const cached = releaseCache.get(releaseId);
+    if (cached && cached.expiresAt > Date.now()) return cached.release;
+
+    const release = fetchReleaseDetails(releaseId);
+    releaseCache.delete(releaseId);
+    releaseCache.set(releaseId, { release, expiresAt: Date.now() + RELEASE_CACHE_TTL_MS });
+    if (releaseCache.size > RELEASE_CACHE_MAX_ENTRIES) {
+        const oldest = releaseCache.keys().next().value;
+        if (oldest !== undefined) releaseCache.delete(oldest);
+    }
+    release.catch(() => {
+        if (releaseCache.get(releaseId)?.release === release) releaseCache.delete(releaseId);
+    });
+    return release;
+}
+
+async function fetchReleaseDetails(releaseId: string): Promise<CleanedReleaseDetails> {
     const data = await discogsRequest<DiscogsReleaseResponse>(
         `/releases/${releaseId}`,
         {},
@@ -226,6 +255,8 @@ export async function getReleaseDetails(releaseId: string): Promise<CleanedRelea
         title: data.title,
         artist: data.artists?.map(a => a.name).join(', ') || 'Unknown artist',
         year: data.year,
+        country: data.country || '',
+        released: data.released || '',
         cover_image: data.images?.find(img => img.type === 'primary')?.uri || data.images?.[0]?.uri || '',
         genres: data.genres || [],
         styles: data.styles || [],
@@ -443,6 +474,7 @@ export async function getMasterVersions(masterId: string): Promise<CleanedMaster
             label: v.label,
             country: v.country,
             released: v.released,
+            catno: v.catno || '',
             majorFormat: v.major_formats?.[0] || 'N/A'
         }))
     };
@@ -582,7 +614,8 @@ async function fetchArtistDiscography(artistId: string): Promise<CleanedArtistRe
                 year: r.year || 0,
                 thumb: r.thumb,
                 type: r.type as 'master' | 'release',
-                category: categorizeRelease(formats)
+                category: categorizeRelease(formats),
+                formats
             };
         });
 
@@ -813,9 +846,10 @@ async function searchReleasesInternal(
  * Map the album fields of a full release, so every path that saves an album stores the same data
  */
 export function mapReleaseToAlbumFields(
-    release: Pick<DiscogsReleaseResponse, 'genres' | 'styles' | 'tracklist' | 'labels'>
+    release: Pick<DiscogsReleaseResponse, 'master_id' | 'genres' | 'styles' | 'tracklist' | 'labels'>
 ): ReleaseAlbumFields {
     return {
+        masterId: release.master_id || undefined,
         genres: release.genres || [],
         styles: release.styles || [],
         tracklist: release.tracklist?.map(t => ({
@@ -851,6 +885,7 @@ export function mapReleaseToAlbumUpdate(
 ): AlbumUpdate {
     const releaseFields = mapReleaseToAlbumFields(release);
     return {
+        masterId: releaseFields.masterId,
         title: release.title,
         artist: stripArtistSuffixes(release.artists?.map(a => a.name).join(', ') || current.artist),
         year: release.year?.toString() || current.year,
@@ -893,7 +928,7 @@ export async function fetchByReleaseId(
             thumb: string;
             images?: { uri: string }[];
             formats?: DiscogsFormat[];
-        } & Pick<DiscogsReleaseResponse, 'genres' | 'styles' | 'tracklist' | 'labels'>>(`${DISCOGS_BASE_URL}/releases/${releaseId}`, {
+        } & Pick<DiscogsReleaseResponse, 'master_id' | 'genres' | 'styles' | 'tracklist' | 'labels'>>(`${DISCOGS_BASE_URL}/releases/${releaseId}`, {
             headers: DISCOGS_HEADERS,
             params: { key: auth.key, secret: auth.secret }
         });

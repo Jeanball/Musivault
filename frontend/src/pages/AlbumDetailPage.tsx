@@ -23,12 +23,13 @@ import { MEDIA_CONDITIONS, SLEEVE_CONDITIONS } from '../utils/conditions';
 import { useCollectionData } from '../hooks/collection/useCollectionData';
 import { getImageUrl } from '../utils/imageUrl';
 import { getFormatVerificationMessage, hasActiveFormatVerificationIssue, hasIgnoredFormatVerificationIssue } from '../utils/formatVerification';
-import { SpotifyIcon, DiscogsIcon } from '../components/Common/BrandIcons';
 import FormatVerificationBadge from '../components/Common/FormatVerificationBadge';
 import FormatColorBadge from '../components/Common/FormatColorBadge';
 import CustomFieldsEditor from '../components/Common/CustomFieldsEditor';
 import LabelLink from '../components/Common/LabelLink';
 import FieldRow from '../components/Common/FieldRow';
+import Tracklist from '../components/Common/Tracklist';
+import ReleaseLinks from '../components/Common/ReleaseLinks';
 import BackButton from '../components/Common/BackButton';
 import ManualAlbumEditModal from '../components/Modal/ManualAlbumEditModal';
 import { useCurrency } from '../hooks/useCurrency';
@@ -44,7 +45,6 @@ const AlbumDetailPage: React.FC = () => {
     const { t } = useTranslation();
     const { refreshCollection } = useCollectionData();
     const [item, setItem] = useState<CollectionItem | null>(null);
-    const [spotifyUrl, setSpotifyUrl] = useState<string>('');
     const [loading, setLoading] = useState(true);
     const [conditionGradingEnabled, setConditionGradingEnabled] = useState(false);
     const [isSyncingPrice, setIsSyncingPrice] = useState(false);
@@ -82,7 +82,6 @@ const AlbumDetailPage: React.FC = () => {
 
     useEffect(() => {
         if (item) {
-            searchSpotify(item.album.artist, item.album.title);
             setLoading(false);
         }
     }, [item]);
@@ -154,11 +153,6 @@ const AlbumDetailPage: React.FC = () => {
         } finally {
             setIsRefreshing(false);
         }
-    };
-
-    const searchSpotify = (artist: string, album: string) => {
-        const query = encodeURIComponent(`${artist} ${album}`);
-        setSpotifyUrl(`https://open.spotify.com/search/${query}`);
     };
 
     const handleDelete = async () => {
@@ -332,30 +326,7 @@ const AlbumDetailPage: React.FC = () => {
                     )}
 
                     <div className="flex gap-2">
-                        {spotifyUrl && (
-                            <a
-                                href={spotifyUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="btn btn-sm flex-1 btn-spotify"
-                                aria-label={t('album.listenOnSpotify')}
-                            >
-                                <SpotifyIcon className="w-3.5 h-3.5" />
-                                Spotify
-                            </a>
-                        )}
-                        {album.discogsId && (
-                            <a
-                                href={`https://www.discogs.com/release/${album.discogsId}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="btn btn-sm flex-1 btn-discogs"
-                                aria-label={t('album.viewOnDiscogs')}
-                            >
-                                <DiscogsIcon className="w-3.5 h-3.5" />
-                                Discogs
-                            </a>
-                        )}
+                        <ReleaseLinks discogsId={album.discogsId} artist={album.artist} title={album.title} />
                         {album.discogsId && (
                             <button
                                 onClick={refreshFromDiscogs}
@@ -518,26 +489,7 @@ const AlbumDetailPage: React.FC = () => {
                         })()}
                     </div>
 
-                    {tracklist.length > 0 && (
-                        <div className="mb-5">
-                            <h3 className="text-xs font-semibold uppercase tracking-wide text-base-content/60 mb-1">
-                                {t('album.tracklist')}{' '}
-                                <span className="normal-case font-normal">({tracklist.length})</span>
-                            </h3>
-                            <div className="border-t border-base-300 sm:columns-2 sm:gap-x-8">
-                                {tracklist.map((track, index) => {
-                                    const fullTitle = track.artist ? `${track.title} — ${track.artist}` : track.title;
-                                    return (
-                                        <div key={index} className="flex items-baseline gap-2 py-1.5 border-b border-base-300 text-sm break-inside-avoid">
-                                            <span className="font-mono text-xs text-base-content/50 w-6 shrink-0">{track.position}</span>
-                                            <span className="flex-1 min-w-0 truncate" title={fullTitle}>{fullTitle}</span>
-                                            <span className="font-mono tabular-nums text-xs text-base-content/50 shrink-0">{track.duration || '—'}</span>
-                                        </div>
-                                    );
-                                })}
-                            </div>
-                        </div>
-                    )}
+                    <Tracklist tracks={tracklist} />
 
                     <div className="flex flex-wrap gap-3">
                         {album.isManual && (

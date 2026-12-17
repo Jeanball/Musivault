@@ -876,6 +876,8 @@ export async function refreshItemFromDiscogs(req: Request, res: Response) {
     const changed = REFRESHABLE_ALBUM_FIELDS.filter(
       field => JSON.stringify(update[field]) !== JSON.stringify(album.toObject()[field])
     );
+    // Not one of the reported fields: nothing the user sees on the record changes with it.
+    const masterChanged = update.masterId !== album.masterId;
     Object.assign(album, update);
 
     const formatDetails = release.formats?.find(f => f.name.toLowerCase() === item.format.name.toLowerCase());
@@ -892,7 +894,7 @@ export async function refreshItemFromDiscogs(req: Request, res: Response) {
     // The refresh overwrites the local edits after the user confirmed it.
     const overridesCleared = await clearAlbumOverrides(item, album.cover_image);
 
-    if (changed.length > 0) await album.save();
+    if (changed.length > 0 || masterChanged) await album.save();
     if (formatChanged || overridesCleared) await item.save();
     await dropUpdatedRelease(req.user._id, album.discogsId);
 

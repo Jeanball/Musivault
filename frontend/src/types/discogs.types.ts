@@ -9,6 +9,8 @@ export interface DiscogsResult {
   label?: string;
   country?: string;
   catno?: string;
+  /** The master of a release hit; 0 or absent when it has none. */
+  master_id?: number;
 }
 
 export interface ArtistResult {
@@ -29,6 +31,8 @@ export interface ArtistAlbum {
   thumb: string;
   type: 'master' | 'release';
   category: ArtistReleaseCategory;
+  /** Discogs format tags ("Vinyl", "7\"", "EP"…), empty when unknown. */
+  formats?: string[];
 }
 
 export interface LabelInfo {

@@ -8,10 +8,19 @@ import { useCollectionData } from '../hooks/collection/useCollectionData';
 import { useReleasePrice } from '../hooks/useReleasePrice';
 import { useTranslation } from 'react-i18next';
 import { toastService } from '../utils/toast';
-import { stripDiscogsSuffix } from '../utils/formatters';
+import { formatReleaseDate, stripDiscogsSuffix } from '../utils/formatters';
 import { type AlbumDetails, type FormatDetails } from '../types/album.types';
 import ConfirmAddModal from '../components/Modal/ConfirmAddModal';
 import BackButton from '../components/Common/BackButton';
+import FieldRow from '../components/Common/FieldRow';
+import LabelLink from '../components/Common/LabelLink';
+import Tracklist from '../components/Common/Tracklist';
+import ReleaseLinks from '../components/Common/ReleaseLinks';
+import OwnedBadge from '../components/Common/OwnedBadge';
+import OwnedCopiesNotice from '../components/Common/OwnedCopiesNotice';
+import { useOwnership } from '../hooks/useOwnership';
+import { useWantRemovalOffer } from '../hooks/useWantRemovalOffer';
+import { matchRelease, ownsFormat } from '../utils/ownership';
 import WantlistButton from '../components/Wantlist/WantlistButton';
 import PageLoadError from '../components/Common/PageLoadError';
 import { getImageUrl } from '../utils/imageUrl';
@@ -20,8 +29,10 @@ import { getFormatButtonStyle } from '../utils/formatColors';
 const ReleasePage: React.FC = () => {
     const { releaseId } = useParams<{ releaseId: string }>();
     const navigate = useNavigate();
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
     const { refreshCollection } = useCollectionData();
+    const owned = useOwnership();
+    const { offerWantRemoval, removeWantModal } = useWantRemovalOffer();
     const [albumDetails, setAlbumDetails] = useState<AlbumDetails | null>(null);
     const [isLoading, setIsLoading] = useState<boolean>(true);
     const [loadError, setLoadError] = useState<unknown>(null);
@@ -101,6 +112,8 @@ const ReleasePage: React.FC = () => {
             });
             toastService.success(t('common.addedSuccess', { title: albumDetails.title }));
             void refreshCollection({ silent: true });
+            // Ask before leaving the page, which would take the question with it.
+            await offerWantRemoval(albumDetails.discogsId, albumDetails.title);
             // Open the edit form immediately: new Discogs albums often need
             // custom fields or small corrections before they are filed away.
             navigate(`/app/album/${item._id}?edit=discogs`);
@@ -135,6 +148,20 @@ const ReleasePage: React.FC = () => {
     }
 
     const formats = albumDetails.availableFormats || [];
+    const labels = (albumDetails.labels || []).filter(label => label.name);
+    const genres = albumDetails.genres || [];
+    const styles = albumDetails.styles || [];
+    // What the collection already holds: copies of this very release (by Discogs id), and other pressings of the
+    // album (by master, or by artist and title as a guess). The server refuses a second copy in the same format, so those are marked.
+    const ownedCopies = owned.isReady
+        ? matchRelease(
+            owned.index, albumDetails.discogsId, stripDiscogsSuffix(albumDetails.artist), albumDetails.title,
+            (albumDetails.availableFormats ?? []).flatMap(f => [f.name, ...(f.descriptions ?? [])]),
+            albumDetails.master_id
+        )
+        : { exact: [], others: [] };
+    // Discogs' "released" is the exact date; "year" is all that is known for some releases.
+    const released = (albumDetails.released && formatReleaseDate(albumDetails.released, i18n.language)) || albumDetails.year;
 
     return (
         <div className="p-4 md:p-8">
@@ -151,15 +178,49 @@ const ReleasePage: React.FC = () => {
                             className="w-full h-auto object-cover rounded-box shadow-card"
                         />
                     )}
+
+                    <div className="flex gap-2 mt-4">
+                        <ReleaseLinks
+                            discogsId={albumDetails.discogsId}
+                            artist={stripDiscogsSuffix(albumDetails.artist)}
+                            title={albumDetails.title}
+                        />
+                    </div>
                 </div>
 
                 {/* Album Info */}
                 <div className="flex-1">
                     <h1 className="text-3xl font-bold">{albumDetails.title}</h1>
                     <p className="text-xl text-base-content/70 mt-2">{stripDiscogsSuffix(albumDetails.artist)}</p>
-                    <p className="text-base-content/50 mt-1">{albumDetails.year}</p>
+
+                    <div className="mt-4" data-testid="release-details">
+                        {labels.length > 0 && (
+                            <FieldRow label={t('album.label')}>
+                                {labels.map((label, index) => (
+                                    <span key={index} className="inline-flex items-baseline gap-2">
+                                        <LabelLink label={label} />
+                                        {label.catno && label.catno !== 'none' && (
+                                            <span className="text-base-content/50">· {label.catno}</span>
+                                        )}
+                                    </span>
+                                ))}
+                            </FieldRow>
+                        )}
+                        {albumDetails.country && <FieldRow label={t('album.country')}>{albumDetails.country}</FieldRow>}
+                        <FieldRow label={t('album.released')}>{released || '—'}</FieldRow>
+                        {genres.length > 0 && <FieldRow label={t('album.genres')}>{genres.join(' · ')}</FieldRow>}
+                        {styles.length > 0 && <FieldRow label={t('album.styles')}>{styles.join(' · ')}</FieldRow>}
+                    </div>
 
                     <div className="mt-4">
+                        <OwnedCopiesNotice message={t('wantlist.inCollection', 'In your collection')} copies={ownedCopies.exact} />
+                        {ownedCopies.exact.length === 0 && (
+                            <OwnedCopiesNotice
+                                message={t('wantlist.otherPressing', { count: ownedCopies.others.length, defaultValue: 'You own another pressing' })}
+                                copies={ownedCopies.others}
+                                isGuess
+                            />
+                        )}
                         <WantlistButton releaseId={albumDetails.discogsId} />
                     </div>
 
@@ -168,30 +229,37 @@ const ReleasePage: React.FC = () => {
                         <div className="mt-6">
                             <h3 className="text-sm font-semibold text-base-content/70 mb-3">{t('versions.selectFormat')}</h3>
                             <div className="flex flex-col gap-2">
-                                {formats.map((format, index) => (
-                                    <button
-                                        key={index}
-                                        className="btn border border-base-300 bg-transparent hover:border-primary/50 hover:bg-transparent h-auto py-3 normal-case justify-start max-w-full relative overflow-hidden group"
-                                        onClick={() => handleFormatClick(format)}
-                                        disabled={isSubmitting}
-                                        style={getFormatButtonStyle(format.text, format.descriptions)}
-                                    >
-                                        <div className="absolute inset-0 bg-base-content opacity-0 group-hover:opacity-[0.08] transition-opacity pointer-events-none"></div>
-                                        <div className="text-left w-full wrap-break-word whitespace-normal overflow-hidden relative z-10 flex flex-col justify-center gap-0.5">
-                                            <div className="font-bold text-lg leading-tight">
-                                                {format.name}
-                                                {format.text && <span className="ml-2 wrap-break-word">{format.text}</span>}
+                                {formats.map((format, index) => {
+                                    const isOwned = ownsFormat(ownedCopies.exact, format);
+                                    return (
+                                        <button
+                                            key={index}
+                                            className="btn border border-base-300 bg-transparent hover:border-primary/50 hover:bg-transparent h-auto py-3 normal-case justify-start max-w-full relative overflow-hidden group"
+                                            onClick={() => handleFormatClick(format)}
+                                            disabled={isSubmitting || isOwned}
+                                            style={getFormatButtonStyle(format.text, format.descriptions)}
+                                        >
+                                            <div className="absolute inset-0 bg-base-content opacity-0 group-hover:opacity-[0.08] transition-opacity pointer-events-none"></div>
+                                            <div className="text-left w-full wrap-break-word whitespace-normal overflow-hidden relative z-10 flex flex-col justify-center gap-0.5">
+                                                <div className="font-bold text-lg leading-tight">
+                                                    {format.name}
+                                                    {format.text && <span className="ml-2 wrap-break-word">{format.text}</span>}
+                                                    {isOwned && <span className="ml-3 align-middle"><OwnedBadge ownership={{ kind: 'owned', count: 1 }} /></span>}
+                                                </div>
+                                                <div className="text-xs font-normal opacity-80 mt-1 wrap-break-word min-h-4">
+                                                    {format.descriptions?.length > 0 ? format.descriptions.join(', ') : '\u00A0'}
+                                                </div>
                                             </div>
-                                            <div className="text-xs font-normal opacity-80 mt-1 wrap-break-word min-h-4">
-                                                {format.descriptions?.length > 0 ? format.descriptions.join(', ') : '\u00A0'}
-                                            </div>
-                                        </div>
-                                    </button>
-                                ))}
+                                        </button>
+                                    );
+                                })}
                             </div>
                         </div>
                     )}
 
+                    <div className="mt-8">
+                        <Tracklist tracks={albumDetails.tracklist || []} />
+                    </div>
                 </div>
             </div>
 
@@ -207,6 +275,7 @@ const ReleasePage: React.FC = () => {
                 onConfirm={handleConfirmAdd}
                 onCancel={handleConfirmCancel}
             />
+            {removeWantModal}
 
         </div>
     );

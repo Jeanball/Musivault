@@ -7,8 +7,14 @@ export interface DiscogsConnection {
     needsReconnect: boolean;
 }
 
+/** `available: false` with `reason: 'noEncryptionKey'` when the server has no `ENCRYPTION_KEY`. */
 export type DiscogsAccountStatus =
-    | { available: false }
+    | {
+        available: false;
+        reason?: 'noEncryptionKey';
+        /** Administrators only: whether `DISCOGS_KEY` + `DISCOGS_SECRET` and `DISCOGS_PAT` are set. */
+        setup?: { apiKey: boolean; serverToken: boolean };
+    }
     | { available: true; canUseServerAccount: boolean; connection: DiscogsConnection | null };
 
 export interface DiscogsReportRelease {

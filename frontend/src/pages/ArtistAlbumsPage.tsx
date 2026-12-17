@@ -11,6 +11,8 @@ import BackButton from '../components/Common/BackButton';
 import PageLoadError from '../components/Common/PageLoadError';
 import SearchField from '../components/Search/SearchField';
 import SearchResultCard from '../components/Search/SearchResultCard';
+import { useOwnership } from '../hooks/useOwnership';
+import { ownershipOfResult } from '../utils/ownership';
 
 type SortField = 'title' | 'year';
 type SortOrder = 'asc' | 'desc';
@@ -32,7 +34,8 @@ const toSearchResult = (album: ArtistAlbum): DiscogsResult => ({
     title: album.title,
     thumb: album.thumb,
     type: album.type,
-    year: album.year > 0 ? String(album.year) : ''
+    year: album.year > 0 ? String(album.year) : '',
+    format: album.formats
 });
 
 const getStoredState = (artistId: string): ArtistPageState | null => {
@@ -51,6 +54,7 @@ const ArtistAlbumsPage: React.FC = () => {
     const { artistId } = useParams<{ artistId: string }>();
     const navigate = useNavigate();
     const { t } = useTranslation();
+    const owned = useOwnership();
     const [pageData, setPageData] = useState<ArtistPageData | null>(null);
     const [isLoading, setIsLoading] = useState<boolean>(true);
     const [loadError, setLoadError] = useState<unknown>(null);
@@ -97,9 +101,12 @@ const ArtistAlbumsPage: React.FC = () => {
     const sortedAlbums = useMemo(() => {
         if (!pageData) return [];
 
+        // Singles and the like are hidden until asked for, unless the collection holds a copy: a record you own
+        // shouldn't vanish because Discogs didn't tag it "EP".
         let result = showAllReleases
             ? pageData.albums
-            : pageData.albums.filter(a => a.category === 'album');
+            : pageData.albums.filter(a => a.category === 'album'
+                || (owned.isReady && ownershipOfResult(owned.index, toSearchResult(a), pageData.artist.name) !== null));
 
         if (searchTerm.trim() !== '') {
             const lowerQuery = searchTerm.toLowerCase();
@@ -115,7 +122,7 @@ const ArtistAlbumsPage: React.FC = () => {
                 return sortOrder === 'asc' ? comparison : -comparison;
             }
         });
-    }, [pageData, sortField, sortOrder, searchTerm, showAllReleases]);
+    }, [pageData, sortField, sortOrder, searchTerm, showAllReleases, owned.isReady, owned.index]);
 
     const handleAlbumClick = (album: ArtistAlbum) => {
         if (album.type === 'master') {
@@ -254,6 +261,7 @@ const ArtistAlbumsPage: React.FC = () => {
                         result={toSearchResult(album)}
                         artistName={null}
                         onShowDetails={() => handleAlbumClick(album)}
+                        ownership={owned.isReady ? ownershipOfResult(owned.index, toSearchResult(album), pageData.artist.name) : null}
                     />
                 ))}
             </div>

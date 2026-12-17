@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { searchAll, searchByBarcode, lookup, getRelease } from '../../api/discogs';
 import { addToCollection } from '../../api/collection';
+import { useWantRemovalOffer } from '../../hooks/useWantRemovalOffer';
 import { getSpotifyAlbum } from '../../api/spotify';
 import { isApiError, isCanceledError, isRateLimitError } from '../../api/errors';
 import { useTranslation } from 'react-i18next';
@@ -17,6 +18,8 @@ import type { SpotifyAlbumImport } from '../../types/spotify.types';
 import { useDebounce } from '../../hooks/useDebounce';
 import { useRecentSearches } from '../../hooks/useRecentSearches';
 import { useCollectionData } from '../../hooks/collection/useCollectionData';
+import { useOwnership } from '../../hooks/useOwnership';
+import { ownershipOfResult } from '../../utils/ownership';
 import { detectIntent } from '../../utils/searchIntent';
 import SearchField from './SearchField';
 import { ScanFrameIcon } from './SearchIcons';
@@ -73,6 +76,8 @@ const SearchBar: React.FC = () => {
     const inputRef = useRef<HTMLInputElement>(null);
     const { recents, remember, clear: clearRecents } = useRecentSearches();
     const { refreshCollection } = useCollectionData();
+    const { offerWantRemoval, removeWantModal } = useWantRemovalOffer();
+    const owned = useOwnership();
 
     // Mobile detection: drives the shorter placeholder, and suppresses autofocus
     // so landing on the home page doesn't pop the keyboard over the content.
@@ -321,6 +326,10 @@ const SearchBar: React.FC = () => {
             toastService.success(t('search.addedToCollection', { title: releaseDetails.title }));
             // Keep the collection page in sync when the user goes back to it.
             void refreshCollection({ silent: true });
+            // The pick-a-release list must be gone before the wantlist question is asked.
+            setIsSelectModalOpen(false);
+            setIsAddingFromBarcode(false);
+            await offerWantRemoval(releaseId, releaseDetails.title);
             // Open the edit form for this new Discogs album, like the release
             // and master pages do, so custom fields can be filled in at once.
             navigate(`/app/album/${item._id}?edit=discogs`);
@@ -685,6 +694,7 @@ const SearchBar: React.FC = () => {
                                 optionId={`search-result-${result.id}`}
                                 isActive={index === activeIndex}
                                 onShowDetails={() => handleSelectAlbum(result)}
+                                ownership={owned.isReady ? ownershipOfResult(owned.index, result) : null}
                             />
                         ))}
                     </div>
@@ -717,6 +727,7 @@ const SearchBar: React.FC = () => {
                 onSelect={handleSelectFromBarcode}
                 isLoading={isAddingFromBarcode}
             />
+            {removeWantModal}
         </div>
     );
 };

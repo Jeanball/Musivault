@@ -1,12 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import mongoose from 'mongoose';
 
-const { reports, users, discogsRequest, storedItems, bulkWrite, storedWants, wantBulkWrite, reportSets } = vi.hoisted(() => ({
+const { reports, users, discogsRequest, storedItems, bulkWrite, albumBulkWrite, storedWants, wantBulkWrite, reportSets } = vi.hoisted(() => ({
     storedWants: [] as unknown[],
     wantBulkWrite: vi.fn(),
     reportSets: [] as Record<string, unknown>[],
     storedItems: [] as unknown[],
     bulkWrite: vi.fn(),
+    albumBulkWrite: vi.fn(),
     reports: new Map<string, { status: string }>(),
     users: [] as { _id: unknown; discogs: { enabled: boolean; source: string; username: string; needsReconnect?: boolean } }[],
     discogsRequest: vi.fn()
@@ -41,6 +42,7 @@ vi.mock('../models/DiscogsSyncReport', () => ({
 vi.mock('../models/CollectionItem', () => ({
     default: { find: () => ({ populate: () => ({ lean: async () => storedItems }) }), bulkWrite }
 }));
+vi.mock('../models/Album', () => ({ default: { bulkWrite: albumBulkWrite } }));
 vi.mock('../models/WantItem', () => ({ default: { find: () => ({ select: () => ({ lean: async () => storedWants }) }), bulkWrite: wantBulkWrite } }));
 vi.mock('../utils/discogs.utils', async importOriginal => ({
     ...(await importOriginal<typeof import('../utils/discogs.utils')>()),
@@ -50,6 +52,7 @@ vi.mock('../utils/discogs.utils', async importOriginal => ({
 
 import User from '../models/User';
 import { checkAllUsers, startCheck } from './discogsSync.service';
+import { encryptSecret } from '../utils/crypto.utils';
 
 const emptyPage = { pagination: { page: 1, pages: 1, items: 0 }, releases: [] };
 const emptyWants = { pagination: { page: 1, pages: 1, items: 0 }, wants: [] };
@@ -99,6 +102,26 @@ describe('checkAllUsers', () => {
                 update: { $set: { discogsInstanceId: 11 } }
             }
         }]);
+    });
+
+    it('keeps the master id of the albums as Discogs has it, without asking', async () => {
+        addUser('masters');
+        const entry = (id: number, master_id?: number) => ({
+            id, instance_id: id * 10, date_added: '2020-01-01T00:00:00Z',
+            basic_information: { id, title: 'T', year: 1990, master_id, artists: [{ name: 'A' }], formats: [{ name: 'Vinyl' }] }
+        });
+        discogsRequest.mockImplementation(answer({
+            pagination: { page: 1, pages: 1, items: 3 },
+            releases: [entry(1, 73592), entry(2, 0), entry(3)]
+        }));
+
+        await checkAllUsers();
+
+        // Release 3 says nothing about a master, so it is left as it is.
+        expect(albumBulkWrite).toHaveBeenCalledWith([
+            { updateOne: { filter: { discogsId: 1, masterId: { $ne: 73592 } }, update: { $set: { masterId: 73592 } } } },
+            { updateOne: { filter: { discogsId: 2, masterId: { $exists: true } }, update: { $unset: { masterId: 1 } } } }
+        ]);
     });
 
     describe('the wantlist', () => {
@@ -196,6 +219,27 @@ describe('checkAllUsers', () => {
 
         expect(await checkAllUsers()).toEqual({ checked: 0, failed: 1, skipped: 0 });
         expect(User.updateOne).toHaveBeenCalledWith({ _id: user._id }, { $set: { 'discogs.needsReconnect': true } });
+    });
+
+    it('marks a user whose stored token can no longer be decrypted as needing a reconnect', async () => {
+        // A lost or replaced ENCRYPTION_KEY: the token was stored under the old key.
+        vi.stubEnv('ENCRYPTION_KEY', 'the-old-key');
+        const tokenEncrypted = encryptSecret('their-token');
+        vi.stubEnv('ENCRYPTION_KEY', 'the-new-key');
+        const user = addUser('locked-out', { source: 'own', tokenEncrypted } as never);
+
+        expect(await checkAllUsers()).toEqual({ checked: 0, failed: 1, skipped: 0 });
+        expect(User.updateOne).toHaveBeenCalledWith({ _id: user._id }, { $set: { 'discogs.needsReconnect': true } });
+        expect(discogsRequest).not.toHaveBeenCalled();
+        vi.unstubAllEnvs();
+    });
+
+    it('does not mark a user as needing a reconnect when Discogs is just unreachable', async () => {
+        addUser('offline');
+        discogsRequest.mockRejectedValueOnce(Object.assign(new Error('ECONNRESET'), { isAxiosError: true }));
+
+        expect(await checkAllUsers()).toEqual({ checked: 0, failed: 1, skipped: 0 });
+        expect(User.updateOne).not.toHaveBeenCalled();
     });
 
     it('leaves out a user whose own check is already running', async () => {
