@@ -41,7 +41,10 @@ import {
     normalizeString,
     calculateSimilarity,
     artistMatches,
-    withRateLimitRetry
+    withRateLimitRetry,
+    formatFits,
+    isNotRetailPressing,
+    wantedFormatTags
 } from '../utils/discogs.utils';
 import { logger } from '../config/logger.config';
 import type { IAlbum } from '../models/Album';
@@ -550,12 +553,6 @@ const sizeOf = (formats: string[]): string => formats.map(f => f.trim()).find(f 
 /** Formats describing a complete record. */
 const ALBUM_FORMAT_KEYWORDS = ['album', 'ep', 'lp', 'mini-album', 'compilation', 'box set'];
 
-/** Tags, long or abbreviated, of pressings that were not sold as records of their own. */
-const NOT_A_RETAIL_PRESSING = [
-    'promo', 'promotional', 'sampler', 'smplr', 'test pressing', 'test press', 'tp', 'w/lbl', 'misprint',
-    'unofficial', 'unofficial release'
-];
-
 /**
  * `album` is shown on the artist's page; `other` only behind "Show all releases". An album is a complete record
  * (see `ALBUM_FORMAT_KEYWORDS`), or any official record with a size, so that 7\"s and splits don't depend on a
@@ -568,7 +565,7 @@ function categorizeRelease(formats: string[]): ArtistReleaseCategory {
     if (formats.length === 0) return 'album';
     const tags = formats.map(f => f.trim().toLowerCase());
     if (tags.some(t => ALBUM_FORMAT_KEYWORDS.includes(t))) return 'album';
-    const isRetailVinyl = tags.some(t => SIZE_TAG.test(t)) && !tags.some(t => NOT_A_RETAIL_PRESSING.includes(t));
+    const isRetailVinyl = tags.some(t => SIZE_TAG.test(t)) && !isNotRetailPressing(tags);
     return isRetailVinyl ? 'album' : 'other';
 }
 

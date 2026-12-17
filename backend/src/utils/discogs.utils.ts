@@ -16,6 +16,42 @@ export const RATE_LIMIT_MS = 1100;
 export const RATE_LIMIT_RETRY_MS = 30_000;
 export const MAX_RATE_LIMIT_RETRIES = 3;
 
+// ===== Pressings and formats =====
+
+/** Tags, long or abbreviated, of pressings that were not sold as records of their own. */
+export const NOT_A_RETAIL_PRESSING = [
+    'promo', 'promotional', 'sampler', 'smplr', 'test pressing', 'test press', 'tp', 'w/lbl', 'misprint',
+    'unofficial', 'unofficial release'
+];
+
+/** Whether Discogs format tags mark a promo, test pressing, white label, misprint or unofficial release. */
+export function isNotRetailPressing(tags: string[] | undefined): boolean {
+    return !!tags?.some(tag => NOT_A_RETAIL_PRESSING.includes(tag.trim().toLowerCase()));
+}
+
+/** Spellings a CSV may use for the tags Discogs uses. */
+const FORMAT_ALIASES: Record<string, string> = {
+    vinyle: 'vinyl', records: 'vinyl', 'compact disc': 'cd', 'compact-disc': 'cd'
+};
+
+/** The format names a CSV cell asks for (`Vinyl, 7"` asks for two), as Discogs tags them, lower case. */
+export function wantedFormatTags(wanted: string | undefined): string[] {
+    return (wanted ?? '').split(',').map(part => part.trim().toLowerCase()).filter(Boolean)
+        .map(part => FORMAT_ALIASES[part] ?? part);
+}
+
+/**
+ * Whether Discogs format tags (`['Vinyl', 'LP', 'Album']`) satisfy the format a CSV row names (`Vinyl`, `CD`,
+ * `7"`, `Vinyl, 12"`): every name asked for must be among the tags. A row naming no format, or tags that are
+ * not known, are no evidence either way and return `undefined`.
+ */
+export function formatFits(wanted: string | undefined, tags: string[] | undefined): boolean | undefined {
+    const asked = wantedFormatTags(wanted);
+    if (!asked.length || !tags?.length) return undefined;
+    const have = new Set(tags.map(tag => tag.trim().toLowerCase()));
+    return asked.every(name => have.has(name));
+}
+
 // ===== Authentication =====
 
 export interface DiscogsAuthParams {
