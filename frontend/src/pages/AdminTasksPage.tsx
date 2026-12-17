@@ -2,6 +2,7 @@ import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { verify } from '../api/auth';
 import { getTasks, runTask, subscribeTask, type TaskEvent } from '../api/admin';
 import { useNavigate } from 'react-router';
+import { useLatest } from '../hooks/useLatest';
 import { useTranslation } from 'react-i18next';
 import type { AdminTask } from '../types/admin.types';
 import { toastService } from '../utils/toast';
@@ -10,6 +11,7 @@ import AdminTabs from '../components/Admin/AdminTabs';
 const AdminTasksPage: React.FC = () => {
     const navigate = useNavigate();
     const { t, i18n } = useTranslation();
+    const tRef = useLatest(t);
     const [tasks, setTasks] = useState<AdminTask[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [isAdmin, setIsAdmin] = useState(false);
@@ -90,6 +92,8 @@ const AdminTasksPage: React.FC = () => {
             setActiveTaskProgress('');
         }
     }, [consumeEvents]);
+    // consumeEvents follows `t`; the mount effect below must not re-subscribe on a language switch.
+    const subscribeToRunningTaskRef = useLatest(subscribeToRunningTask);
 
     useEffect(() => {
         const verifyAndLoad = async () => {
@@ -105,13 +109,13 @@ const AdminTasksPage: React.FC = () => {
                 const loadedTasks = await loadTasks();
 
                 // Auto-subscribe to any task that's already running
-                const runningTask = loadedTasks.find((t: AdminTask) => t.isRunning);
+                const runningTask = loadedTasks.find((task: AdminTask) => task.isRunning);
                 if (runningTask) {
-                    subscribeToRunningTask(runningTask.id);
+                    subscribeToRunningTaskRef.current(runningTask.id);
                 }
             } catch (error) {
                 console.error('Error loading admin tasks:', error);
-                toastService.error(t('admin.accessDenied'));
+                toastService.error(tRef.current('admin.accessDenied'));
                 navigate('/app');
             } finally {
                 setIsLoading(false);
@@ -119,7 +123,7 @@ const AdminTasksPage: React.FC = () => {
         };
 
         verifyAndLoad();
-    }, [navigate]);
+    }, [navigate, loadTasks, subscribeToRunningTaskRef, tRef]);
 
     const getTaskName = (taskId: string) => {
         switch (taskId) {

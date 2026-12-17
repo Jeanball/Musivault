@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router';
+import { useLatest } from '../hooks/useLatest';
 import { useTranslation } from 'react-i18next';
 import { Lock, ArrowLeft } from 'lucide-react';
 import CollectionContent from '../components/Collection/CollectionContent';
@@ -14,6 +15,7 @@ interface PublicCollectionPageProps {
 const PublicCollectionPage: React.FC<PublicCollectionPageProps> = ({ isAuthenticated = false }) => {
     const { shareId } = useParams<{ shareId: string }>();
     const { t } = useTranslation();
+    const tRef = useLatest(t);
     const [collection, setCollection] = useState<CollectionItem[]>([]);
     const [username, setUsername] = useState<string>('');
     const [isLoading, setIsLoading] = useState(true);
@@ -29,9 +31,9 @@ const PublicCollectionPage: React.FC<PublicCollectionPageProps> = ({ isAuthentic
                 setUsername(data.username);
             } catch (err) {
                 if (isApiError(err) && err.status === 404) {
-                    setError(t('publicCollection.notFound'));
+                    setError(tRef.current('publicCollection.notFound'));
                 } else {
-                    setError(t('publicCollection.failedLoad'));
+                    setError(tRef.current('publicCollection.failedLoad'));
                 }
             } finally {
                 setIsLoading(false);
@@ -39,7 +41,7 @@ const PublicCollectionPage: React.FC<PublicCollectionPageProps> = ({ isAuthentic
         };
 
         fetchPublicCollection();
-    }, [shareId]);
+    }, [shareId, tRef]);
 
     if (error) {
         return (

@@ -2,6 +2,7 @@ import React, { useEffect, useState, useMemo } from 'react';
 import { getUsers, updateUser, deleteUser } from '../api/users';
 import { verify } from '../api/auth';
 import { useNavigate } from 'react-router';
+import { useLatest } from '../hooks/useLatest';
 import { useTranslation } from 'react-i18next';
 import type { AdminUser } from '../types/admin.types';
 import { toastService } from '../utils/toast';
@@ -12,6 +13,7 @@ import UserFormModal from '../components/Admin/UserFormModal';
 const AdminPage: React.FC = () => {
     const navigate = useNavigate();
     const { t, i18n } = useTranslation();
+    const tRef = useLatest(t);
     const [users, setUsers] = useState<AdminUser[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [isAdmin, setIsAdmin] = useState(false);
@@ -48,7 +50,7 @@ const AdminPage: React.FC = () => {
                 setUsers(allUsers);
             } catch (error) {
                 console.error('Error fetching users:', error);
-                toastService.error(t('admin.accessDenied'));
+                toastService.error(tRef.current('admin.accessDenied'));
                 navigate('/app');
             } finally {
                 setIsLoading(false);
@@ -56,7 +58,7 @@ const AdminPage: React.FC = () => {
         };
 
         verifyAndFetch();
-    }, [navigate]);
+    }, [navigate, tRef]);
 
     // Filtered and sorted users (alphabetical A-Z, filtered by search)
     const filteredUsers = useMemo(() => {

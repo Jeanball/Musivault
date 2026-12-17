@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { MusivaultMark } from '../components/Common/BrandIcons';
+import { useLatest } from '../hooks/useLatest';
 import { useTranslation } from 'react-i18next';
 import Footer from "../components/Navigation/Footer";
 import { toastService } from "../utils/toast";
@@ -19,6 +20,7 @@ const LoginPage: React.FC = () => {
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
     const { t } = useTranslation();
+    const tRef = useLatest(t);
     const [inputValue, setInputValue] = useState<LoginFormState>({ identifier: "", password: "", });
     const { config } = useAuthConfig();
     const { oidcEnabled, oidcProviderName, signupEnabled } = config;
@@ -28,9 +30,9 @@ const LoginPage: React.FC = () => {
         // Check for OIDC error in URL
         const error = searchParams.get('error');
         if (error === 'oidc_failed') {
-            toastService.error(t('auth.ssoFailed'));
+            toastService.error(tRef.current('auth.ssoFailed'));
         }
-    }, [searchParams]);
+    }, [searchParams, tRef]);
 
     const handleOnChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const { name, value } = e.target;

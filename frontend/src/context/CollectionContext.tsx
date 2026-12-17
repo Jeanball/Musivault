@@ -1,23 +1,10 @@
-import React, { createContext, useContext, useState, useEffect, type ReactNode, useCallback } from 'react';
+import React, { useState, useEffect, type ReactNode, useCallback } from 'react';
 import { getCollection, removeFromCollection } from '../api/collection';
 import { useTranslation } from 'react-i18next';
 import { toastService } from '../utils/toast';
 import type { CollectionItem } from '../types/collection.types';
+import { CollectionContext, type RefreshOptions } from './useCollectionContext';
 
-interface RefreshOptions {
-    /** Refetch in place, without the loading state, so the list, scroll and filters stay put */
-    silent?: boolean;
-}
-
-interface CollectionContextType {
-    collection: CollectionItem[];
-    isLoading: boolean;
-    isDeleting: boolean;
-    refreshCollection: (options?: RefreshOptions) => Promise<void>;
-    handleDeleteItem: (itemId: string) => Promise<void>;
-}
-
-const CollectionContext = createContext<CollectionContextType | undefined>(undefined);
 
 export const CollectionProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
     const { t } = useTranslation();
@@ -67,12 +54,4 @@ export const CollectionProvider: React.FC<{ children: ReactNode }> = ({ children
             {children}
         </CollectionContext.Provider>
     );
-};
-
-export const useCollectionContext = () => {
-    const context = useContext(CollectionContext);
-    if (context === undefined) {
-        throw new Error('useCollectionContext must be used within a CollectionProvider');
-    }
-    return context;
 };
