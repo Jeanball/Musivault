@@ -150,6 +150,18 @@ describe('import matching: format and official pressings', () => {
             expect((await searchByArtistAlbum('Nirvana', 'Nevermind', undefined, 'CD'))?.discogsId).toBe(30);
         });
 
+        it('prefers the real band to a tribute act whose name contains it, even when only the tribute is the right format', async () => {
+            discogs({
+                masters: [
+                    hit(1, 'The Australian Pink Floyd Show - The Dark Side Of The Moon Live', ['CD', 'Album'], 'master', '2004'),
+                    hit(2, 'Pink Floyd - The Dark Side Of The Moon', ['Vinyl', 'LP', 'Album'], 'master', '1973'),
+                ],
+                releases: [hit(50, 'Pink Floyd - The Dark Side Of The Moon', ['CD', 'Album', 'Reissue'])],
+            });
+
+            expect((await searchByArtistAlbum('Pink Floyd', 'The Dark Side Of The Moon', undefined, 'CD'))?.discogsId).toBe(50);
+        });
+
         it('prefers a regular master to an unofficial one of the right format', async () => {
             discogs({
                 masters: [

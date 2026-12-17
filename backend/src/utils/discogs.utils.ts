@@ -283,6 +283,14 @@ export function artistMatches(searchArtist: string, resultArtist: string): boole
         calculateSimilarity(normSearch, normResult) >= 0.8;
 }
 
+/**
+ * Whether a result's artist is exactly the searched one, ignoring case, punctuation and Discogs' "(2)" suffix.
+ * `artistMatches` also accepts "The Australian Pink Floyd Show" for "Pink Floyd"; this tells them apart.
+ */
+export function artistEquals(searchArtist: string, resultArtist: string): boolean {
+    return normalizeString(searchArtist) === normalizeString(resultArtist.replace(/\(\d+\)/g, ''));
+}
+
 // ===== Collection fields =====
 
 const GRADE_CODES = new Set(['M', 'NM', 'VG+', 'VG', 'G+', 'G', 'F', 'P']);

@@ -41,6 +41,7 @@ import {
     normalizeString,
     calculateSimilarity,
     artistMatches,
+    artistEquals,
     withRateLimitRetry,
     formatFits,
     isNotRetailPressing,
@@ -680,8 +681,14 @@ const FORMAT_FIT_BONUS = 25;
 const NOT_RETAIL_PENALTY = 30;
 /** A hit below this title, artist and year score is not the album asked for, whatever its format. */
 const MIN_MATCH_SCORE = 30;
-/** Hits this close to the best title, artist and year score compete on format and pressing. */
-const FORMAT_CONTEST_MARGIN = 10;
+/** The artist is the one searched, or only contains its name ("The Australian Pink Floyd Show" for "Pink Floyd"). */
+const ARTIST_EXACT_SCORE = 30;
+const ARTIST_PARTIAL_SCORE = 20;
+/**
+ * Hits this close to the best title, artist and year score compete on format and pressing. Smaller than the gap
+ * between an exact and a partial artist, so a tribute act in the right format never beats the real band.
+ */
+const FORMAT_CONTEST_MARGIN = 5;
 
 /** How well a hit's title, artist and year match the row. */
 function matchScore(result: DiscogsSearchResultExtended, searchArtist: string, searchTitle: string, searchYear?: string): number {
@@ -692,8 +699,10 @@ function matchScore(result: DiscogsSearchResultExtended, searchArtist: string, s
     score += titleSim * 50;
 
     const titlePrefix = result.title?.split(' - ')[0] || '';
-    if (artistMatches(searchArtist, titlePrefix)) {
-        score += 30;
+    if (artistEquals(searchArtist, titlePrefix)) {
+        score += ARTIST_EXACT_SCORE;
+    } else if (artistMatches(searchArtist, titlePrefix)) {
+        score += ARTIST_PARTIAL_SCORE;
     }
 
     if (searchYear && result.year?.toString() === searchYear.trim()) {

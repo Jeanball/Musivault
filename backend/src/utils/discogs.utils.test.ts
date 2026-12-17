@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
-    MAX_RATE_LIMIT_RETRIES, formatFits, isNotRetailPressing, parseDiscogsCondition, wantedFormatTags, withRateLimitRetry
+    MAX_RATE_LIMIT_RETRIES, artistEquals, formatFits, isNotRetailPressing, parseDiscogsCondition, wantedFormatTags, withRateLimitRetry
 } from './discogs.utils';
 
 describe('parseDiscogsCondition', () => {
@@ -121,5 +121,17 @@ describe('isNotRetailPressing', () => {
         [undefined, false]
     ])('%j is %s', (tags, expected) => {
         expect(isNotRetailPressing(tags)).toBe(expected);
+    });
+});
+
+describe('artistEquals', () => {
+    it.each([
+        ['Pink Floyd', 'Pink Floyd', true],
+        ['pink floyd', 'Pink Floyd (2)', true],
+        ['Guns N\' Roses', 'Guns N Roses', true],
+        ['Pink Floyd', 'The Australian Pink Floyd Show', false],
+        ['Nirvana', 'Nirvana Tribute', false]
+    ])('"%s" against "%s" is %s', (searched, found, expected) => {
+        expect(artistEquals(searched, found)).toBe(expected);
     });
 });
