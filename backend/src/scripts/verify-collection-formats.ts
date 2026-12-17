@@ -15,8 +15,8 @@ import mongoose from 'mongoose';
 import axios from 'axios';
 import fs from 'fs';
 import path from 'path';
-import CollectionItem from '../models/CollectionItem';
-import Album from '../models/Album';
+import CollectionItem, { ICollectionItem } from '../models/CollectionItem';
+import Album, { IAlbum } from '../models/Album';
 import '../models/User';
 import { logger } from '../config/logger.config';
 
@@ -33,6 +33,14 @@ interface DiscogsRelease {
     artists?: { name: string }[];
     formats?: { name?: string; descriptions?: string[] }[];
 }
+
+/** A collection item as the query below returns it: lean, with the album and the username populated. */
+type PopulatedItem = Omit<ICollectionItem, 'album' | 'user' | 'formatVerification'> & {
+    formatVerification?: Parameters<typeof buildVerificationState>[1];
+    _id: mongoose.Types.ObjectId;
+    album: IAlbum | null;
+    user?: { username?: string } | null;
+};
 
 interface VerificationEntry {
     itemId: string;
@@ -172,7 +180,7 @@ async function run() {
         const ignoredEntries: VerificationEntry[] = [];
 
         for (let index = 0; index < items.length; index++) {
-            const item = items[index] as any;
+            const item = items[index] as unknown as PopulatedItem;
             const album = item.album;
             const username = item.user?.username;
 

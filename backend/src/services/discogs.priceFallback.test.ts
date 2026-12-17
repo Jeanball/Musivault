@@ -18,6 +18,7 @@ vi.mock('../utils/discogs.utils', async (importOriginal) => {
 import { getMarketplaceStats } from './discogs.service';
 
 const notFound = Object.assign(new Error('Request failed with status code 404'), {
+    isAxiosError: true, // what axios sets on its errors; the service tells them apart by it
     response: { status: 404 },
 });
 

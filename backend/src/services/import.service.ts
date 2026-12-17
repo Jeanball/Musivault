@@ -2,9 +2,10 @@ import { Readable } from 'stream';
 import csv from 'csv-parser';
 import fs from 'fs';
 import path from 'path';
+import { HydratedDocument, Types } from 'mongoose';
 import Album, { ITrack } from '../models/Album';
 import CollectionItem from '../models/CollectionItem';
-import ImportLog, { IImportLogEntry } from '../models/ImportLog';
+import ImportLog, { IImportLog, IImportLogEntry } from '../models/ImportLog';
 import User from '../models/User';
 import { discogsService } from './discogs.service';
 import { loadCustomFieldsWithUuids } from './customFields.service';
@@ -304,7 +305,7 @@ export interface ImportRowOptions {
 /** A hand-added album has no Discogs release, so rebuild it from the CSV row. */
 async function createManualAlbumFromRow(
     row: CsvRow,
-    userId: any,
+    userId: Types.ObjectId | string,
     options: ImportRowOptions,
     customFields: Record<string, string>
 ): Promise<ProcessRowResult> {
@@ -462,7 +463,7 @@ export async function upsertAlbumFromDiscogs(found: FoundAlbumInfo) {
  */
 export async function processImportRow(
     row: CsvRow,
-    userId: any,
+    userId: Types.ObjectId | string,
     options: ImportRowOptions = {}
 ): Promise<ProcessRowResult> {
     // Validate row - need at least artist/album OR releaseId
@@ -567,7 +568,7 @@ export async function processImportRow(
  */
 export async function importFromCsv(
     buffer: Buffer,
-    userId: any,
+    userId: Types.ObjectId | string,
     fileName?: string
 ): Promise<{ logId: string; totalRows: number }> {
     const rows = await parseCsvBuffer(buffer);
@@ -607,7 +608,7 @@ export async function importFromCsv(
  * name. An export from another instance has unknown uuids but may still match
  * by name.
  */
-async function loadCustomFieldDefinitions(userId: any): Promise<CustomFieldLookup> {
+async function loadCustomFieldDefinitions(userId: Types.ObjectId | string): Promise<CustomFieldLookup> {
     const definitions = await loadCustomFieldsWithUuids(userId);
     const byUuid = new Map<string, string>();
     const byName = new Map<string, string>();
@@ -627,8 +628,8 @@ async function loadCustomFieldDefinitions(userId: any): Promise<CustomFieldLooku
  */
 async function processImportBackground(
     rows: CsvRow[],
-    importLog: any,
-    userId: any,
+    importLog: HydratedDocument<IImportLog>,
+    userId: Types.ObjectId | string,
     customFieldDefinitions: CustomFieldLookup
 ) {
     let imported = 0;
@@ -674,10 +675,10 @@ async function processImportBackground(
                 logEntry.status = 'failed';
                 logEntry.reason = result.reason;
             }
-        } catch (err: any) {
+        } catch (err) {
             logger.warn({ err }, `[Import] Error processing row ${i + 1}`);
             logEntry.status = 'failed';
-            logEntry.reason = `Processing error: ${err.message}`;
+            logEntry.reason = `Processing error: ${err instanceof Error ? err.message : String(err)}`;
             failures++;
         }
 
@@ -703,7 +704,7 @@ async function processImportBackground(
     await saveJsonLogFile(importLog);
 }
 
-async function saveJsonLogFile(importLog: any) {
+async function saveJsonLogFile(importLog: HydratedDocument<IImportLog>) {
     try {
         // Get user info for filename
         const userId = importLog.user;
@@ -737,7 +738,7 @@ async function saveJsonLogFile(importLog: any) {
 /**
  * Get import logs for a user
  */
-export async function getImportLogs(userId: any, limit: number = 10) {
+export async function getImportLogs(userId: Types.ObjectId | string, limit: number = 10) {
     return ImportLog.find({ user: userId })
         .select('-entries') // Don't include full entries for list view
         .sort({ importedAt: -1 })
@@ -747,7 +748,7 @@ export async function getImportLogs(userId: any, limit: number = 10) {
 /**
  * Get a specific import log with full details
  */
-export async function getImportLogById(logId: string, userId: any) {
+export async function getImportLogById(logId: string, userId: Types.ObjectId | string) {
     return ImportLog.findOne({ _id: logId, user: userId });
 }
 

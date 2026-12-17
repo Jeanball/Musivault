@@ -210,7 +210,7 @@ async function executeMigration(migration: MigrationDefinition): Promise<void> {
     );
 
     logger.info(`[Migration] ${migration.id} completed in ${durationMs}ms`);
-  } catch (error: any) {
+  } catch (error) {
     const durationMs = Date.now() - start;
 
     await Migration.findOneAndUpdate(
@@ -221,7 +221,7 @@ async function executeMigration(migration: MigrationDefinition): Promise<void> {
         executedAt: new Date(),
         durationMs,
         status: 'failed',
-        details: error.message || String(error),
+        details: (error instanceof Error && error.message) || String(error),
       },
       { upsert: true }
     );
