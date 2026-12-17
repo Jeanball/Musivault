@@ -47,10 +47,10 @@ describe('backfillManualAlbumOwners', () => {
     });
 
     it('assigns the single owner of an album only one user references', async () => {
-        vi.mocked(Album.find).mockResolvedValue([sharedAlbum] as any);
+        vi.mocked(Album.find).mockResolvedValue([sharedAlbum] as never);
         vi.mocked(CollectionItem.find).mockReturnValue({
             sort: vi.fn().mockResolvedValue([{ user: 'user-A', addedAt: new Date('2026-01-01') }]),
-        } as any);
+        } as never);
 
         await backfillManualAlbumOwners();
 
@@ -60,8 +60,8 @@ describe('backfillManualAlbumOwners', () => {
     });
 
     it('leaves an ownerless album with no collection items untouched', async () => {
-        vi.mocked(Album.find).mockResolvedValue([orphanAlbum] as any);
-        vi.mocked(CollectionItem.find).mockReturnValue({ sort: vi.fn().mockResolvedValue([]) } as any);
+        vi.mocked(Album.find).mockResolvedValue([orphanAlbum] as never);
+        vi.mocked(CollectionItem.find).mockReturnValue({ sort: vi.fn().mockResolvedValue([]) } as never);
 
         await backfillManualAlbumOwners();
 
@@ -69,13 +69,13 @@ describe('backfillManualAlbumOwners', () => {
     });
 
     it('keeps the earliest owner on the original document and clones it for every other owner', async () => {
-        vi.mocked(Album.find).mockResolvedValue([sharedAlbum] as any);
+        vi.mocked(Album.find).mockResolvedValue([sharedAlbum] as never);
         vi.mocked(CollectionItem.find).mockReturnValue({
             sort: vi.fn().mockResolvedValue([
                 { user: 'user-A', addedAt: new Date('2026-01-01') },
                 { user: 'user-B', addedAt: new Date('2026-02-01') },
             ]),
-        } as any);
+        } as never);
 
         await backfillManualAlbumOwners();
 
