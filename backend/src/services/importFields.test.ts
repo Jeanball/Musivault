@@ -264,4 +264,17 @@ describe('CSV fields', () => {
         expect(saveCoverFromBase64).not.toHaveBeenCalled();
         expect(existing.cover_image).toBe('/uploads/covers/existing.jpg');
     });
+    it('tells the searches which format the row names, and nothing when the file has no format column', async () => {
+        vi.mocked(discogsService.searchByArtistAlbum).mockResolvedValue(null);
+        vi.mocked(discogsService.searchByCatalogNumber).mockResolvedValue(null);
+
+        await processImportRow({ artist: 'Nirvana', album: 'Nevermind', formatName: 'Cassette', catalogNumber: 'GEF 1', year: '1991' }, 'user-1', {});
+        await processImportRow({ artist: 'Nirvana', album: 'Nevermind', year: '1991' }, 'user-1', {});
+        await processImportRow({ artist: 'Nirvana', album: 'Nevermind' }, 'user-1', { formatName: 'CD' });
+
+        expect(discogsService.searchByCatalogNumber).toHaveBeenCalledWith('GEF 1', 'Nirvana', 'Nevermind', 'Cassette');
+        expect(discogsService.searchByArtistAlbum).toHaveBeenNthCalledWith(1, 'Nirvana', 'Nevermind', '1991', 'Cassette');
+        expect(discogsService.searchByArtistAlbum).toHaveBeenNthCalledWith(2, 'Nirvana', 'Nevermind', '1991', undefined);
+        expect(discogsService.searchByArtistAlbum).toHaveBeenNthCalledWith(3, 'Nirvana', 'Nevermind', undefined, 'CD');
+    });
 });

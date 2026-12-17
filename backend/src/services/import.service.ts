@@ -478,6 +478,9 @@ export async function processImportRow(
         return createManualAlbumFromRow(row, userId, options, customFields);
     }
 
+    // What the row says it is, to prefer a release of that format; undefined when the file has no format column.
+    const wantedFormat = options.formatName || row.formatName || row.format;
+
     let found: FoundAlbumInfo | null = null;
     let matchMethod: 'releaseId' | 'catalogNumber' | 'search' = 'search';
 
@@ -494,7 +497,7 @@ export async function processImportRow(
     // Priority 2: Catalog number search
     if (!found && row.catalogNumber) {
         logger.debug(`[Import] Trying catalog number search: ${row.catalogNumber}`);
-        found = await discogsService.searchByCatalogNumber(row.catalogNumber, row.artist, row.album);
+        found = await discogsService.searchByCatalogNumber(row.catalogNumber, row.artist, row.album, wantedFormat);
         if (found) {
             matchMethod = 'catalogNumber';
             logger.debug(`[Import] Matched via catalog number: ${found.artist} - ${found.title}`);
@@ -504,7 +507,7 @@ export async function processImportRow(
     // Priority 3: Standard artist/album search
     if (!found && row.artist && row.album) {
         logger.debug(`[Import] Trying artist/album search: ${row.artist} - ${row.album}`);
-        found = await discogsService.searchByArtistAlbum(row.artist, row.album, row.year);
+        found = await discogsService.searchByArtistAlbum(row.artist, row.album, row.year, wantedFormat);
         if (found) {
             matchMethod = 'search';
             logger.debug(`[Import] Matched via search: ${found.artist} - ${found.title}`);

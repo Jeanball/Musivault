@@ -674,10 +674,17 @@ export async function getArtistReleases(
 
 // ===== Import Functions (for CSV Import Service) =====
 
-/**
- * Score a result based on match quality
- */
-function scoreResult(result: DiscogsSearchResultExtended, searchArtist: string, searchTitle: string, searchYear?: string): number {
+/** What a hit gains for being the format the row names, and loses for not being a regular retail pressing. */
+const FORMAT_FIT_BONUS = 25;
+/** Larger than the bonus: an unofficial release of the right format must not beat a regular match of another one, which the release search then replaces. */
+const NOT_RETAIL_PENALTY = 30;
+/** A hit below this title, artist and year score is not the album asked for, whatever its format. */
+const MIN_MATCH_SCORE = 30;
+/** Hits this close to the best title, artist and year score compete on format and pressing. */
+const FORMAT_CONTEST_MARGIN = 10;
+
+/** How well a hit's title, artist and year match the row. */
+function matchScore(result: DiscogsSearchResultExtended, searchArtist: string, searchTitle: string, searchYear?: string): number {
     let score = 0;
 
     const cleanedTitle = cleanAlbumTitle(result.title || '');
@@ -697,14 +704,50 @@ function scoreResult(result: DiscogsSearchResultExtended, searchArtist: string, 
 }
 
 /**
- * Search for album by artist and title (for CSV import)
+ * Hits best first. A hit's `format` tags (`Vinyl`, `LP`, `Promo`…) decide between hits that match the row equally
+ * well, so a row naming a format prefers a release of it, and a promo, test pressing or unofficial release loses
+ * to a regular one but is still chosen when it is the only match. `match` is the title, artist and year score alone,
+ * which is what a caller compares with `MIN_MATCH_SCORE`; `fits` is undefined when the row or the hit names no format.
+ */
+function rankHits(
+    results: DiscogsSearchResultExtended[],
+    searchArtist: string,
+    searchTitle: string,
+    searchYear?: string,
+    wantedFormat?: string
+) {
+    const matches = results.map(result => ({ result, match: matchScore(result, searchArtist, searchTitle, searchYear) }));
+    const top = Math.max(...matches.map(m => m.match));
+    return matches
+        .map(({ result, match }) => {
+            const fits = formatFits(wantedFormat, result.format);
+            // Only hits that match the row about as well as the best one compete on format, so a different
+            // album in the right format never beats the right album in another one.
+            const contender = match >= top - FORMAT_CONTEST_MARGIN;
+            const score = contender
+                ? match + (fits ? FORMAT_FIT_BONUS : 0) - (isNotRetailPressing(result.format) ? NOT_RETAIL_PENALTY : 0)
+                : match;
+            return { result, match, score, fits };
+        })
+        .sort((a, b) => b.score - a.score);
+}
+
+/**
+ * Search for album by artist and title (for CSV import).
+ *
+ * `wantedFormat` is the format the row names (`Vinyl`, `CD`, `7"`…). Masters are tried first and the master's
+ * main release is taken, as long as the master is of that format (a master's tags describe its main release).
+ * When it is another format (a DVD, a CD for a vinyl row), the releases are searched once, filtered by the
+ * format, and a release that fits wins; with none, the master's main release is kept, as without a format.
+ * A row naming no format behaves as before. Promos and other non-retail pressings rank last among equal hits.
  */
 export async function searchByArtistAlbum(
     artist: string,
     title: string,
-    year?: string
+    year?: string,
+    wantedFormat?: string
 ): Promise<FoundAlbumInfo | null> {
-    logger.debug(`[Discogs] Searching for: "${artist}" - "${title}" (year: ${year || 'N/A'})`);
+    logger.debug(`[Discogs] Searching for: "${artist}" - "${title}" (year: ${year || 'N/A'}, format: ${wantedFormat || 'N/A'})`);
 
     if (!hasCredentials()) {
         logger.error('[Discogs] DISCOGS_KEY or DISCOGS_SECRET not set');
@@ -715,26 +758,36 @@ export async function searchByArtistAlbum(
     const authParams = { key: auth.key, secret: auth.secret, artist, release_title: title };
 
     // Try masters first
-    const masterResult = await searchMastersInternal(authParams, artist, title, year);
-    if (masterResult) return masterResult;
+    const master = await searchMastersInternal(authParams, artist, title, year, wantedFormat);
+    if (master && master.fits !== false) {
+        return fetchMainRelease(master.hit, authParams, artist, master.cleanedTitle);
+    }
+    if (master) {
+        logger.debug(`[Discogs] Master ${master.hit.id} is not ${wantedFormat}: looking for a release of that format`);
+    }
 
-    // Fallback to releases
-    const releaseResult = await searchReleasesInternal(
-        { key: auth.key, secret: auth.secret, q: `${artist} ${title}` },
-        artist, title, year
+    // Releases: the fallback when there is no master, or when the master is another format
+    const wantedTag = wantedFormatTags(wantedFormat)[0];
+    const release = await searchReleasesInternal(
+        { key: auth.key, secret: auth.secret, q: `${artist} ${title}`, ...(master && wantedTag ? { format: wantedTag } : {}) },
+        artist, title, year, wantedFormat
     );
-    if (releaseResult) return releaseResult;
+    if (release && (release.fits === true || !master)) return release.found;
+
+    if (master) return fetchMainRelease(master.hit, authParams, artist, master.cleanedTitle);
 
     logger.debug('[Discogs] No results found');
     return null;
 }
 
+/** The best master for a row, not yet resolved to a release. `fits` is whether it is the format asked for, if known. */
 async function searchMastersInternal(
     authParams: Record<string, string>,
     searchArtist: string,
     searchTitle: string,
-    year?: string
-): Promise<FoundAlbumInfo | null> {
+    year?: string,
+    wantedFormat?: string
+): Promise<{ hit: DiscogsSearchResultExtended; cleanedTitle: string; fits: boolean | undefined } | null> {
     try {
         logger.debug('[Discogs] Trying masters...');
         await delay(RATE_LIMIT_MS);
@@ -749,22 +802,17 @@ async function searchMastersInternal(
 
         if (!results.length) return null;
 
-        const scored = results.map(r => ({
-            result: r,
-            score: scoreResult(r, searchArtist, searchTitle, year)
-        }));
-        scored.sort((a, b) => b.score - a.score);
+        const best = rankHits(results, searchArtist, searchTitle, year, wantedFormat)[0];
 
-        if (scored[0].score < 30) {
-            logger.debug(`[Discogs] Best match score ${scored[0].score} too low, skipping`);
+        if (best.match < MIN_MATCH_SCORE) {
+            logger.debug(`[Discogs] Best match score ${best.match} too low, skipping`);
             return null;
         }
 
-        const r = scored[0].result;
-        const cleanedTitle = cleanAlbumTitle(r.title);
-        logger.debug(`[Discogs] Selected master: ${r.title} -> ${cleanedTitle} (ID: ${r.id}, Score: ${scored[0].score})`);
+        const cleanedTitle = cleanAlbumTitle(best.result.title);
+        logger.debug(`[Discogs] Selected master: ${best.result.title} -> ${cleanedTitle} (ID: ${best.result.id}, Score: ${best.score}, format fits: ${best.fits})`);
 
-        return await fetchMainRelease(r, authParams, searchArtist, cleanedTitle);
+        return { hit: best.result, cleanedTitle, fits: best.fits };
     } catch (err) {
         logger.warn({ err }, '[Discogs] Master search error');
         return null;
@@ -813,8 +861,9 @@ async function searchReleasesInternal(
     authParams: Record<string, string>,
     searchArtist: string,
     searchTitle: string,
-    year?: string
-): Promise<FoundAlbumInfo | null> {
+    year?: string,
+    wantedFormat?: string
+): Promise<{ found: FoundAlbumInfo; fits: boolean | undefined } | null> {
     try {
         logger.debug('[Discogs] Trying releases...');
         await delay(RATE_LIMIT_MS);
@@ -829,28 +878,27 @@ async function searchReleasesInternal(
 
         if (!results.length) return null;
 
-        const scored = results.map(r => ({
-            result: r,
-            score: scoreResult(r, searchArtist, searchTitle, year)
-        }));
-        scored.sort((a, b) => b.score - a.score);
+        const best = rankHits(results, searchArtist, searchTitle, year, wantedFormat)[0];
 
-        if (scored[0].score < 30) {
-            logger.debug(`[Discogs] Best match score ${scored[0].score} too low, skipping`);
+        if (best.match < MIN_MATCH_SCORE) {
+            logger.debug(`[Discogs] Best match score ${best.match} too low, skipping`);
             return null;
         }
 
-        const r = scored[0].result;
+        const r = best.result;
         const cleanedTitle = cleanAlbumTitle(r.title);
-        logger.debug(`[Discogs] Selected release: ${r.title} -> ${cleanedTitle} (ID: ${r.id}, Score: ${scored[0].score})`);
+        logger.debug(`[Discogs] Selected release: ${r.title} -> ${cleanedTitle} (ID: ${r.id}, Score: ${best.score}, format fits: ${best.fits})`);
 
         return {
-            discogsId: r.id,
-            title: cleanedTitle,
-            artist: searchArtist,
-            year: r.year?.toString() || '',
-            thumb: r.thumb || '',
-            cover_image: r.cover_image || r.thumb || ''
+            found: {
+                discogsId: r.id,
+                title: cleanedTitle,
+                artist: searchArtist,
+                year: r.year?.toString() || '',
+                thumb: r.thumb || '',
+                cover_image: r.cover_image || r.thumb || ''
+            },
+            fits: best.fits
         };
     } catch (err) {
         logger.warn({ err }, '[Discogs] Release search error');
@@ -991,12 +1039,15 @@ export async function fetchByReleaseId(
 }
 
 /**
- * Search by catalog number (for CSV import)
+ * Search by catalog number (for CSV import). With an artist and title the hits are ranked as in
+ * `searchByArtistAlbum`: among equal matches the row's `wantedFormat` wins, and a promo, test pressing
+ * or unofficial release comes last.
  */
 export async function searchByCatalogNumber(
     catalogNumber: string,
     artist?: string,
-    title?: string
+    title?: string,
+    wantedFormat?: string
 ): Promise<FoundAlbumInfo | null> {
     logger.debug(`[Discogs] Searching by catalog number: ${catalogNumber}`);
 
@@ -1031,15 +1082,10 @@ export async function searchByCatalogNumber(
         if (!results.length) return null;
 
         if (artist && title) {
-            const scored = results.map(r => ({
-                result: r,
-                score: scoreResult(r, artist, title)
-            }));
-            scored.sort((a, b) => b.score - a.score);
-
-            const best = scored[0].result;
+            const ranked = rankHits(results, artist, title, undefined, wantedFormat)[0];
+            const best = ranked.result;
             const cleanedTitle = cleanAlbumTitle(best.title);
-            logger.debug(`[Discogs] Selected: ${best.title} (ID: ${best.id}, Score: ${scored[0].score})`);
+            logger.debug(`[Discogs] Selected: ${best.title} (ID: ${best.id}, Score: ${ranked.score}, format fits: ${ranked.fits})`);
 
             return {
                 discogsId: best.id,
