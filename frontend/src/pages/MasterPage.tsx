@@ -288,7 +288,7 @@ const MasterPage: React.FC = () => {
                     </p>
                 </div>
 
-                <div className="flex-1">
+                <div className="flex-1 min-w-0">
                     {/* The album's copies are found by artist and title, so this covers every page of the list.
                         Rematching a collection item has its own copy among them: no notice there. */}
                     {owned.isReady && !isRematchMode && (() => {
@@ -467,7 +467,7 @@ const MasterPage: React.FC = () => {
                                                 const copies = owned.isReady && !isRematchMode
                                                     ? owned.index.byRelease.get(details.discogsId)?.length ?? 0
                                                     : 0;
-                                                const rowClass = 'btn btn-sm border border-base-300 bg-transparent hover:border-primary/50 hover:bg-transparent normal-case justify-start text-left group transition-all w-full h-auto py-2 px-3 relative overflow-hidden';
+                                                const rowClass = 'btn btn-sm border border-base-300 bg-transparent hover:border-primary/50 hover:bg-transparent normal-case justify-start text-left group transition-all flex-1 min-w-0 h-auto py-2 px-3 relative overflow-hidden';
                                                 const rowContent = (
                                                     <>
                                                         {/* Subtle Hover Overlay for all buttons including those with gradients */}
@@ -481,17 +481,19 @@ const MasterPage: React.FC = () => {
                                                                 loading="lazy"
                                                             />
                                                             <div className="flex flex-col items-start min-w-0 flex-1 w-full gap-0.5">
-                                                                <div className="flex items-center w-full">
-                                                                    <span className="font-bold whitespace-normal wrap-break-word overflow-hidden text-sm mr-1.5">{displayTitle}</span>
-                                                                    {copies > 0 && <OwnedBadge ownership={{ kind: 'owned', count: copies }} />}
-                                                                    <ChevronRight size={16} className="opacity-0 group-hover:opacity-100 transition-opacity ml-auto shrink-0" />
+                                                                <div className="flex items-center w-full gap-1.5 min-w-0">
+                                                                    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 min-w-0 flex-1">
+                                                                        <span className="font-bold whitespace-normal wrap-break-word overflow-hidden text-sm min-w-0">{displayTitle}</span>
+                                                                        {copies > 0 && <OwnedBadge ownership={{ kind: 'owned', count: copies }} />}
+                                                                    </div>
+                                                                    <ChevronRight size={16} className="opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
                                                                 </div>
                                                                 {/* Render a non-breaking space if empty to ensure uniform button height */}
                                                                 <span className="text-xs wrap-break-word whitespace-normal leading-tight mt-0.5 text-base-content/80 font-medium min-h-4">
                                                                     {displaySubtitle || '\u00A0'}
                                                                 </span>
                                                                 {catno && (
-                                                                    <span className="text-xs text-base-content/60 font-mono" title={t('album.catalogNumber', 'Catalog Number')}>
+                                                                    <span className="text-xs text-base-content/60 font-mono whitespace-normal wrap-break-word max-w-full" title={t('album.catalogNumber', 'Catalog Number')}>
                                                                         {catno}
                                                                     </span>
                                                                 )}
@@ -503,7 +505,7 @@ const MasterPage: React.FC = () => {
                                                 // A version opens its release page, where its details are checked before it is added to the
                                                 // collection or the wantlist. Rematching picks the new release right here instead.
                                                 return (
-                                                    <div key={`${versionId}-${index}`} className="flex items-stretch gap-2">
+                                                    <div key={`${versionId}-${index}`} className="flex items-stretch gap-2 min-w-0">
                                                         {isRematchMode ? (
                                                             <button
                                                                 className={rowClass}

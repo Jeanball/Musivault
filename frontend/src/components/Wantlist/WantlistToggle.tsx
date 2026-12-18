@@ -25,7 +25,7 @@ const WantlistToggle: React.FC<Props> = ({ status, isBusy, onAdd, onRemove }) =>
     return (
         <button
             type="button"
-            className="btn btn-outline btn-sm btn-square h-auto self-stretch"
+            className="btn btn-outline btn-sm btn-square h-auto self-stretch shrink-0"
             onClick={status === null ? onAdd : onRemove}
             disabled={isBusy || status?.origin === 'discogs'}
             aria-label={label}
