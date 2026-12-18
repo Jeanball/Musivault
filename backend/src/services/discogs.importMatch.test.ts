@@ -70,6 +70,16 @@ describe('import matching: format and official pressings', () => {
             expect((await searchByArtistAlbum('Pink Floyd', 'The Dark Side Of The Moon', undefined, 'Vinyl'))?.discogsId).toBe(2);
         });
 
+        it('gives a row that names an unofficial LP the unofficial LP, and any other row the regular one', async () => {
+            discogs({ releases: [
+                hit(1, 'Nirvana - Nevermind', ['Vinyl', 'LP', 'Album', 'Unofficial Release']),
+                hit(2, 'Nirvana - Nevermind', ['Vinyl', 'LP', 'Album']),
+            ] });
+
+            expect((await searchByArtistAlbum('Nirvana', 'Nevermind', undefined, 'Vinyl, LP, Unofficial Release'))?.discogsId).toBe(1);
+            expect((await searchByArtistAlbum('Nirvana', 'Nevermind', undefined, 'Vinyl, LP'))?.discogsId).toBe(2);
+        });
+
         it.each([
             ['Vinyl', 2],
             ['CD', 1],

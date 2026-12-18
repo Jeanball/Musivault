@@ -143,6 +143,8 @@ describe('isUnaskedPressing', () => {
         [['Vinyl', 'LP', 'Promo'], 'Vinyl, Promo', false],
         [['CD', 'Album', 'Unofficial Release'], 'CD', true],
         [['CD', 'Album', 'Unofficial Release'], 'CD, Unofficial Release', false],
+        [['Vinyl', 'LP', 'Album', 'Unofficial Release'], 'Vinyl, LP', true],
+        [['Vinyl', 'LP', 'Album', 'Unofficial Release'], 'Vinyl, LP, Unofficial Release', false],
         [['Vinyl', 'LP', 'Album', 'Reissue'], 'Vinyl', false],
         [undefined, 'Vinyl', false]
     ])('%j for a row saying %j is %s', (tags, wanted, expected) => {
