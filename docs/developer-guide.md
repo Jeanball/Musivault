@@ -74,7 +74,7 @@ The frontend build is `tsc -b && vite build`, the backend's is `tsc`, so type er
 
 ### Code
 
-- **TypeScript everywhere**, no `any` where a type is known.
+- **TypeScript everywhere**, no `any`: the backend lint fails on it. Catch variables are `unknown`, narrowed with `axios.isAxiosError(err)` or `err instanceof Error`; test doubles that only fake part of a model are cast `as never`.
 - **Backend:** routes → controllers → services → models. Controllers read the request and shape the answer; the
   rules live in services; pure helpers go in `utils/`. See [architecture](architecture.md#the-backend).
 - **Discogs:** only through `discogsRequest` and the services around it, never your own HTTP call. The client paces

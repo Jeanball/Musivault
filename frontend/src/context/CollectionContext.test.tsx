@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, waitFor, act } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { CollectionProvider, useCollectionContext } from './CollectionContext';
+import { CollectionProvider } from './CollectionContext';
+import { useCollectionContext } from './useCollectionContext';
 import { getCollection } from '../api/collection';
 import type { CollectionItem } from '../types/collection.types';
 

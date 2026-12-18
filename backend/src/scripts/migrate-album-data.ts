@@ -16,10 +16,10 @@
  */
 
 import dotenv from 'dotenv';
-import mongoose from 'mongoose';
+import mongoose, { HydratedDocument } from 'mongoose';
 import axios from 'axios';
 import path from 'path';
-import Album from '../models/Album';
+import Album, { IAlbum } from '../models/Album';
 import CollectionItem from '../models/CollectionItem';
 import { logger } from '../config/logger.config';
 
@@ -88,8 +88,8 @@ async function fetchWithRetry(discogsId: number, retries: number = 0): Promise<D
             }
         });
         return response.data;
-    } catch (error: any) {
-        if (error.response?.status === 429) {
+    } catch (error) {
+        if (axios.isAxiosError(error) && error.response?.status === 429) {
             // Rate limited
             if (retries < MAX_RETRIES) {
                 logger.info(`  ⏳ Rate limited. Waiting 60 seconds before retry ${retries + 1}/${MAX_RETRIES}...`);
@@ -102,7 +102,7 @@ async function fetchWithRetry(discogsId: number, retries: number = 0): Promise<D
     }
 }
 
-async function fetchPriceWithRetry(discogsId: number, retries: number = 0): Promise<any> {
+async function fetchPriceWithRetry(discogsId: number, retries: number = 0): Promise<Record<string, { currency?: string; value: number }>> {
     if (!DISCOGS_PAT) throw new Error('DISCOGS_PAT missing');
     try {
         const response = await axios.get(`https://api.discogs.com/marketplace/price_suggestions/${discogsId}`, {
@@ -112,8 +112,8 @@ async function fetchPriceWithRetry(discogsId: number, retries: number = 0): Prom
             }
         });
         return response.data;
-    } catch (error: any) {
-        if (error.response?.status === 429) {
+    } catch (error) {
+        if (axios.isAxiosError(error) && error.response?.status === 429) {
             // Rate limited
             if (retries < MAX_RETRIES) {
                 logger.info(`  ⏳ Rate limited. Waiting 60 seconds before retry ${retries + 1}/${MAX_RETRIES}...`);
@@ -137,7 +137,7 @@ interface MissingFields {
     year: boolean;
 }
 
-function checkMissingFields(album: any): MissingFields {
+function checkMissingFields(album: IAlbum): MissingFields {
     const hasLabels = !!album.labels?.length;
 
     return {
@@ -145,7 +145,7 @@ function checkMissingFields(album: any): MissingFields {
         styles: !album.styles || album.styles.length === 0,
         tracklist: !album.tracklist || album.tracklist.length === 0,
         labels: !hasLabels,
-        labelIds: hasLabels && album.labels.some((l: any) => !l.discogsId),
+        labelIds: hasLabels && album.labels.some((l) => !l.discogsId),
         cover_image: !album.cover_image || album.cover_image === '',
         year: !album.year || album.year === '',
     };
@@ -201,13 +201,13 @@ export async function migrateAlbumData(isStandalone = false) {
         // the same record in two collections). populate() hands each item its own
         // document instance, so saving the second one would fail on a stale __v:
         // reuse a single instance per album id.
-        const albumsById = new Map<string, any>();
+        const albumsById = new Map<string, HydratedDocument<IAlbum>>();
 
         for (let i = 0; i < collectionItems.length; i++) {
             const item = collectionItems[i];
-            const populatedAlbum = item.album as any;
+            const populatedAlbum = item.album as unknown as HydratedDocument<IAlbum> | null;
             const albumId = populatedAlbum?._id?.toString();
-            if (albumId && !albumsById.has(albumId)) albumsById.set(albumId, populatedAlbum);
+            if (populatedAlbum && albumId && !albumsById.has(albumId)) albumsById.set(albumId, populatedAlbum);
             const album = albumId ? albumsById.get(albumId) : populatedAlbum;
             const progress = `[${i + 1}/${collectionItems.length}]`;
 
@@ -263,7 +263,7 @@ export async function migrateAlbumData(isStandalone = false) {
                         }
 
                         // Update tracklist
-                        const tracklistNeedsArtist = album.tracklist?.some((t: any) => !t.artist || t.artist === '');
+                        const tracklistNeedsArtist = album.tracklist?.some((t) => !t.artist || t.artist === '');
                         if ((missingAlbumFields.tracklist || tracklistNeedsArtist) && data.tracklist?.length) {
                             album.tracklist = data.tracklist.map(t => ({
                                 position: t.position || '',
@@ -288,7 +288,7 @@ export async function migrateAlbumData(isStandalone = false) {
                             // Labels are already there, only the Discogs id is missing: match on
                             // name (then position) so manually edited catalog numbers survive.
                             let idsAdded = 0;
-                            album.labels = album.labels.map((label: any, index: number) => {
+                            album.labels = album.labels.map((label, index) => {
                                 if (label.discogsId) return label;
 
                                 const match = data.labels!.find(
@@ -368,7 +368,7 @@ export async function migrateAlbumData(isStandalone = false) {
                         logger.warn(`  ⚠️ Skipping Price fetch: DISCOGS_PAT missing in .env`);
                     } else {
                         const suggestions = await fetchPriceWithRetry(album.discogsId);
-                        const currency = (Object.values(suggestions || {})[0] as any)?.currency || 'USD';
+                        const currency = Object.values(suggestions || {})[0]?.currency || 'USD';
                         
                         item.priceCache = {
                             mint: suggestions?.['Mint (M)']?.value ?? undefined,
@@ -408,11 +408,11 @@ export async function migrateAlbumData(isStandalone = false) {
                     if (needsPriceUpdate) updatedPricesCount++;
                 }
 
-            } catch (error: any) {
+            } catch (error) {
                 logger.error({ err: error }, `  ❌ Failed`);
                 // Rejected credentials fail every album the same way: stop, so the runner records
                 // the migration as failed and retries it once the keys are fixed.
-                if (error.response?.status === 401 || error.response?.status === 403) throw error;
+                if (axios.isAxiosError(error) && (error.response?.status === 401 || error.response?.status === 403)) throw error;
                 errorCount++;
                 await sleep(RATE_LIMIT_DELAY_MS);
             }

@@ -54,7 +54,7 @@ const coverUpload = multer({
  * bubble up as a generic 500.
  */
 export const uploadCover = (req: Request, res: Response, next: NextFunction) => {
-    coverUpload.single('cover')(req, res, (err: any) => {
+    coverUpload.single('cover')(req, res, (err: unknown) => {
         if (err instanceof multer.MulterError) {
             logger.warn({ err }, `[ManualAlbum] Multer error: ${err.code} (field: ${err.field})`);
             if (err.code === 'LIMIT_FILE_SIZE') {
@@ -64,7 +64,8 @@ export const uploadCover = (req: Request, res: Response, next: NextFunction) => 
         }
         if (err) {
             logger.warn({ err }, "[ManualAlbum] Upload error");
-            return res.status(400).json({ message: err.message || 'Invalid file upload' });
+            const message = err instanceof Error && err.message ? err.message : 'Invalid file upload';
+            return res.status(400).json({ message });
         }
         next();
     });

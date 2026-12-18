@@ -203,7 +203,7 @@ export async function lookupByReference(
                 type: 'release' as const,
                 ...pressingDetails(item)
             }));
-        } catch (err: any) {
+        } catch (err) {
             logger.warn({ err }, '[Discogs] Catalog number lookup error');
             return [];
         }
@@ -680,7 +680,7 @@ export async function getArtistReleases(
 /**
  * Score a result based on match quality
  */
-function scoreResult(result: any, searchArtist: string, searchTitle: string, searchYear?: string): number {
+function scoreResult(result: DiscogsSearchResultExtended, searchArtist: string, searchTitle: string, searchYear?: string): number {
     let score = 0;
 
     const cleanedTitle = cleanAlbumTitle(result.title || '');
@@ -742,7 +742,7 @@ async function searchMastersInternal(
         logger.debug('[Discogs] Trying masters...');
         await delay(RATE_LIMIT_MS);
 
-        const response = await axios.get<{ results: any[] }>(`${DISCOGS_BASE_URL}/database/search`, {
+        const response = await axios.get<{ results: DiscogsSearchResultExtended[] }>(`${DISCOGS_BASE_URL}/database/search`, {
             headers: DISCOGS_HEADERS,
             params: { ...authParams, type: 'master' }
         });
@@ -768,14 +768,14 @@ async function searchMastersInternal(
         logger.debug(`[Discogs] Selected master: ${r.title} -> ${cleanedTitle} (ID: ${r.id}, Score: ${scored[0].score})`);
 
         return await fetchMainRelease(r, authParams, searchArtist, cleanedTitle);
-    } catch (err: any) {
+    } catch (err) {
         logger.warn({ err }, '[Discogs] Master search error');
         return null;
     }
 }
 
 async function fetchMainRelease(
-    master: any,
+    master: Pick<DiscogsSearchResultExtended, 'id' | 'year' | 'thumb' | 'cover_image'>,
     authParams: Record<string, string>,
     artist: string,
     cleanedTitle: string
@@ -799,7 +799,7 @@ async function fetchMainRelease(
             thumb: master.thumb || '',
             cover_image: coverImage
         };
-    } catch (err: any) {
+    } catch (err) {
         logger.warn({ err }, '[Discogs] Failed to get main_release, falling back to master ID');
         return {
             discogsId: master.id,
@@ -822,7 +822,7 @@ async function searchReleasesInternal(
         logger.debug('[Discogs] Trying releases...');
         await delay(RATE_LIMIT_MS);
 
-        const response = await axios.get<{ results: any[] }>(`${DISCOGS_BASE_URL}/database/search`, {
+        const response = await axios.get<{ results: DiscogsSearchResultExtended[] }>(`${DISCOGS_BASE_URL}/database/search`, {
             headers: DISCOGS_HEADERS,
             params: { ...authParams, type: 'release' }
         });
@@ -855,7 +855,7 @@ async function searchReleasesInternal(
             thumb: r.thumb || '',
             cover_image: r.cover_image || r.thumb || ''
         };
-    } catch (err: any) {
+    } catch (err) {
         logger.warn({ err }, '[Discogs] Release search error');
         return null;
     }
@@ -983,7 +983,7 @@ export async function fetchByReleaseId(
             formats: data.formats,
             ...mapReleaseToAlbumFields(data)
         };
-    } catch (err: any) {
+    } catch (err) {
         if (axios.isAxiosError(err) && err.response?.status === 404) {
             logger.debug(`[Discogs] Release ID ${releaseId} not found`);
         } else {
@@ -1023,7 +1023,7 @@ export async function searchByCatalogNumber(
             params.artist = artist;
         }
 
-        const response = await axios.get<{ results: any[] }>(`${DISCOGS_BASE_URL}/database/search`, {
+        const response = await axios.get<{ results: DiscogsSearchResultExtended[] }>(`${DISCOGS_BASE_URL}/database/search`, {
             headers: DISCOGS_HEADERS,
             params
         });
@@ -1069,7 +1069,7 @@ export async function searchByCatalogNumber(
             thumb: first.thumb || '',
             cover_image: first.cover_image || first.thumb || ''
         };
-    } catch (err: any) {
+    } catch (err) {
         logger.warn({ err }, '[Discogs] Catalog number search error');
         return null;
     }
@@ -1194,9 +1194,9 @@ export async function getMarketplaceStats(
                     currency,
                 });
             }
-        } catch (err: any) {
+        } catch (err) {
             logger.warn({ err }, `[Discogs] Price suggestions error for release ${releaseId}`);
-            const status = err?.response?.status as number | undefined;
+            const status = axios.isAxiosError(err) ? err.response?.status : undefined;
             fallbackReason = status === 404
                 ? 'price suggestions unavailable (404)'
                 : 'price suggestions request failed';
@@ -1219,7 +1219,7 @@ export async function getMarketplaceStats(
                 { reason: fallbackReason },
                 `[Discogs] Marketplace stats fallback found no listing for release ${releaseId}`
             );
-        } catch (err: any) {
+        } catch (err) {
             logger.warn({ err }, `[Discogs] Marketplace stats fallback error for release ${releaseId}`);
         }
         // Remember the miss briefly so a systematic failure is not retried for

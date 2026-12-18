@@ -92,7 +92,7 @@ export async function withRateLimitRetry<T>(
  */
 export async function discogsRequest<T>(
     endpoint: string,
-    params: Record<string, any> = {},
+    params: Record<string, string | number | boolean | undefined> = {},
     options: { useTokenAuth?: boolean; applyRateLimit?: boolean; token?: string } = {}
 ): Promise<T> {
     const { useTokenAuth = false, applyRateLimit = false, token } = options;

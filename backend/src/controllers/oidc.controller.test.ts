@@ -57,10 +57,10 @@ describe('handleOIDCCallback: linking a local account (A-5)', () => {
             id: 'victim-user-id',
             save: vi.fn(async () => undefined),
         };
-        vi.mocked(User.findOne).mockResolvedValue(existingLocalUser as any);
+        vi.mocked(User.findOne).mockResolvedValue(existingLocalUser as never);
         vi.mocked(client.authorizationCodeGrant).mockResolvedValue({
             claims: () => ({ sub: 'victim-sub', email: 'victim@example.com', preferred_username: 'victim', name: 'Victim' }),
-        } as any);
+        } as never);
 
         const res = mockRes();
         await handleOIDCCallback({ query: { state: 'state-1', code: 'abc' } } as unknown as Request, res);
@@ -80,10 +80,10 @@ describe('handleOIDCCallback: linking a local account (A-5)', () => {
             id: 'victim-user-id',
             save: vi.fn(async () => undefined),
         };
-        vi.mocked(User.findOne).mockResolvedValue(existingOidcUser as any);
+        vi.mocked(User.findOne).mockResolvedValue(existingOidcUser as never);
         vi.mocked(client.authorizationCodeGrant).mockResolvedValue({
             claims: () => ({ sub: 'victim-sub', email: 'victim@example.com' }),
-        } as any);
+        } as never);
 
         await handleOIDCCallback({ query: { state: 'state-1', code: 'abc' } } as unknown as Request, mockRes());
 

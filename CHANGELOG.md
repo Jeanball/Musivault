@@ -30,6 +30,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Record security events as structured `audit` lines in the server log, with the client address: logins and signups (a failed login says whether the user exists, never what was typed), throttled login attempts, user creates, edits (which fields changed, not their values, and a role change as `user->admin` or `admin->user`) and deletes, non-administrators calling admin routes, and manual task runs
 
 ### Changed
+- Type the backend's remaining `any`s (catch variables, search results, user ids, the migration and audit scripts) and make `no-explicit-any` a lint error instead of a warning, so no new one gets in
+- Clear the frontend's remaining lint warnings: effects that run on mount no longer list the translation function (a new `useLatest` hook reads the current one, so nothing re-fetches or re-subscribes when the language is switched), and the collection context's hook moves to its own file so Fast Refresh works on the provider
 - Show the commit date instead of the build date in Settings → About; `/api/version` now returns `commitDate` (was `buildDate`), `dirty`, and `null` for an unknown commit or date
 - Run on Node 24 (the active LTS, Node 20 has reached end of life): `.nvmrc`, `engines`, both Dockerfiles and the CI workflow
 - In production with no `CORS_ORIGINS` set, accept only same-origin requests instead of any origin; the standard deployment is same-origin regardless and is unaffected, a deployment that puts the frontend and the API on different origins with nothing unifying them now needs to set `CORS_ORIGINS` explicitly

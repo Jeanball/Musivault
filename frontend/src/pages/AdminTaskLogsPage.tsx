@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { getTaskLogs, getTasks } from '../api/admin';
 import { verify } from '../api/auth';
 import { useNavigate } from 'react-router';
+import { useLatest } from '../hooks/useLatest';
 import { useTranslation } from 'react-i18next';
 import type { AdminTaskLog } from '../types/admin.types';
 import { toastService } from '../utils/toast';
@@ -10,6 +11,7 @@ import AdminTabs from '../components/Admin/AdminTabs';
 const AdminTaskLogsPage: React.FC = () => {
     const navigate = useNavigate();
     const { t, i18n } = useTranslation();
+    const tRef = useLatest(t);
     const [logs, setLogs] = useState<AdminTaskLog[]>([]);
     // Kept separate from `logs` so filtering down to one task never shrinks the filter itself.
     const [taskIds, setTaskIds] = useState<string[]>([]);
@@ -55,7 +57,7 @@ const AdminTaskLogsPage: React.FC = () => {
                 setTaskIds(tasks.map((task) => task.id));
             } catch (error) {
                 console.error('Error loading task logs:', error);
-                toastService.error(t('admin.accessDenied'));
+                toastService.error(tRef.current('admin.accessDenied'));
                 navigate('/app');
             } finally {
                 setIsLoading(false);
@@ -63,7 +65,7 @@ const AdminTaskLogsPage: React.FC = () => {
         };
 
         verifyAndLoad();
-    }, [navigate]);
+    }, [navigate, tRef]);
 
     const handleFilterChange = async (taskId: string) => {
         setFilterTaskId(taskId);

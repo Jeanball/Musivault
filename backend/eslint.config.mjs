@@ -12,8 +12,8 @@ export default tseslint.config(
       globals: globals.node,
     },
     rules: {
-      // 45 existing uses of `any`: reported, not blocking, until they are typed one file at a time.
-      '@typescript-eslint/no-explicit-any': 'warn',
+      // No `any`: type it, or `unknown` and narrow (`axios.isAxiosError`, `instanceof Error`). Test doubles use `as never`.
+      '@typescript-eslint/no-explicit-any': 'error',
       // `const { addedAt, ...rest } = x` to drop a field is fine.
       '@typescript-eslint/no-unused-vars': ['error', { ignoreRestSiblings: true }],
     },

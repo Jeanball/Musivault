@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { X, CalendarClock, Disc3 } from 'lucide-react';
 import type { UpcomingRelease } from '../../types/discover.types';
-import { useCollectionContext } from '../../context/CollectionContext';
+import { useCollectionContext } from '../../context/useCollectionContext';
 import { formatReleaseDate, parseLocalDate } from '../../utils/date';
 import { stripDiscogsSuffix } from '../../utils/formatters';
 import { getImageUrl } from '../../utils/imageUrl';

@@ -295,7 +295,7 @@ export async function importCollectionCSV(req: Request, res: Response) {
       return;
     }
 
-    const file = (req as any).file as Express.Multer.File | undefined;
+    const file = req.file;
     if (!file) {
       res.status(400).json({ message: 'Missing CSV file. Form field name must be "file".' });
       return;
@@ -811,13 +811,13 @@ export async function rematchAlbum(req: Request, res: Response) {
     // Return the updated item
     const updatedItem = await CollectionItem.findById(itemId).populate('album');
     res.status(200).json(updatedItem ? applyAlbumOverrides(updatedItem) : updatedItem);
-  } catch (error: any) {
+  } catch (error) {
     logger.error({ err: error }, 'Error rematching album');
-    if (error.response?.status === 404) {
+    if (axios.isAxiosError(error) && error.response?.status === 404) {
       res.status(404).json({ message: 'Release not found on Discogs' });
       return;
     }
-    if (error.response?.status === 429) {
+    if (axios.isAxiosError(error) && error.response?.status === 429) {
       res.status(429).json({ message: 'Too many requests! Please wait about 30 seconds before trying again.' });
       return;
     }
@@ -1065,7 +1065,7 @@ async function resolveNewManualCover(
   req: Request,
   body: ManualAlbumBody
 ): Promise<string> {
-  const file = (req as any).file as Express.Multer.File | undefined;
+  const file = req.file;
   if (file) return manualCoverPath(file);
 
   const value = trimmedString(body.coverImage);
@@ -1293,7 +1293,7 @@ export async function updateManualAlbum(req: Request, res: Response) {
       item.format = { name: format, descriptions: [], text: format };
     }
 
-    const file = (req as any).file as Express.Multer.File | undefined;
+    const file = req.file;
     if (file) {
       const newCover = manualCoverPath(file);
       await removeStoredCover(album.cover_image);
@@ -1484,7 +1484,7 @@ export async function updateDiscogsAlbum(req: Request, res: Response) {
       }
     }
 
-    const file = (req as any).file as Express.Multer.File | undefined;
+    const file = req.file;
     if (file) {
       const newCover = manualCoverPath(file);
       const previousOverrideCover = item.albumOverrides?.cover_image;

@@ -1,3 +1,4 @@
+import { Types } from 'mongoose';
 import CollectionItem from '../models/CollectionItem';
 import { IAlbum } from '../models/Album';
 import { loadCustomFieldsWithUuids } from './customFields.service';
@@ -46,7 +47,7 @@ function toCsvLine(values: unknown[]): string {
  * values even when the field has been renamed since the export. Unknown custom
  * fields are ignored by the importer.
  */
-export async function buildCollectionCsv(userId: any): Promise<string> {
+export async function buildCollectionCsv(userId: Types.ObjectId | string): Promise<string> {
     const [items, customFields] = await Promise.all([
         CollectionItem.find({ user: userId })
             .populate<{ album: IAlbum }>('album')

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useLatest } from '../../hooks/useLatest';
 import { useTranslation } from 'react-i18next';
 import {
     getCustomFields,
@@ -50,9 +51,11 @@ const CustomFieldsSettings: React.FC = () => {
         }
     };
 
+    // Load once on mount; fetchFields is new on every render (it uses `t` for its error toast).
+    const fetchFieldsRef = useLatest(fetchFields);
     useEffect(() => {
-        fetchFields();
-    }, []);
+        fetchFieldsRef.current();
+    }, [fetchFieldsRef]);
 
     const resetForm = () => {
         setForm(emptyForm);

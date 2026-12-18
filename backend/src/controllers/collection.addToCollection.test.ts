@@ -55,7 +55,7 @@ describe('addToCollection: new album metadata (A-2)', () => {
             thumb: 'https://img.discogs.com/real-thumb.jpg', cover_image: 'https://img.discogs.com/real-cover.jpg',
             genres: ['Jazz'], styles: ['Fusion'], tracklist: [], labels: [],
         });
-        vi.mocked(upsertAlbumFromDiscogs).mockResolvedValue({ _id: 'album-1' } as any);
+        vi.mocked(upsertAlbumFromDiscogs).mockResolvedValue({ _id: 'album-1' } as never);
 
         await addToCollection(mockReq({
             discogsId: 123, title: 'Fake Title', artist: 'Fake Artist', year: '1900',

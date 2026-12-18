@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router';
+import { useLatest } from '../hooks/useLatest';
 import { useTranslation } from 'react-i18next';
 import { Users, Music, Mic, Lock, AlertCircle, CalendarClock, History, Store, MapPinned, Sparkles } from 'lucide-react';
 import PublicAlbumModal from '../components/Modal/PublicAlbumModal';
@@ -27,6 +28,7 @@ import { getUpcomingReleases, splitReleasesByToday, getRecordShops, getConcerts 
 
 const DiscoverPage: React.FC = () => {
     const { t } = useTranslation();
+    const tRef = useLatest(t);
     const [users, setUsers] = useState<PublicUser[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -51,14 +53,14 @@ const DiscoverPage: React.FC = () => {
                 setUsers(await getPublicUsers());
             } catch (err) {
                 console.error('Failed to fetch public users:', err);
-                setError(t('discover.failedLoadCollections'));
+                setError(tRef.current('discover.failedLoadCollections'));
             } finally {
                 setIsLoading(false);
             }
         };
 
         fetchPublicUsers();
-    }, []);
+    }, [tRef]);
 
     useEffect(() => {
         const fetchCommunityAlbums = async () => {
