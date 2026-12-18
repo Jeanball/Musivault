@@ -53,10 +53,21 @@ describe('import matching: format and official pressings', () => {
             expect(found?.discogsId).toBe(2);
         });
 
-        it('still takes a promo when it is the only match', async () => {
+        it('finds nothing when only a promo matches: a promo is never guessed from a title', async () => {
             discogs({ releases: [hit(1, 'Pink Floyd - The Dark Side Of The Moon', ['Vinyl', '7"', 'Promo'])] });
 
-            expect((await searchByArtistAlbum('Pink Floyd', 'The Dark Side Of The Moon'))?.discogsId).toBe(1);
+            expect(await searchByArtistAlbum('Pink Floyd', 'The Dark Side Of The Moon')).toBeNull();
+            expect(await searchByArtistAlbum('Pink Floyd', 'The Dark Side Of The Moon', undefined, 'Vinyl')).toBeNull();
+        });
+
+        it('gives a row that names the promo the promo', async () => {
+            discogs({ releases: [
+                hit(2, 'Pink Floyd - The Dark Side Of The Moon', ['Vinyl', 'LP', 'Album']),
+                hit(1, 'Pink Floyd - The Dark Side Of The Moon', ['Vinyl', 'LP', 'Album', 'Promo']),
+            ] });
+
+            expect((await searchByArtistAlbum('Pink Floyd', 'The Dark Side Of The Moon', undefined, 'Vinyl, Promo'))?.discogsId).toBe(1);
+            expect((await searchByArtistAlbum('Pink Floyd', 'The Dark Side Of The Moon', undefined, 'Vinyl'))?.discogsId).toBe(2);
         });
 
         it.each([
@@ -162,7 +173,7 @@ describe('import matching: format and official pressings', () => {
             expect((await searchByArtistAlbum('Pink Floyd', 'The Dark Side Of The Moon', undefined, 'CD'))?.discogsId).toBe(50);
         });
 
-        it('prefers a regular master to an unofficial one of the right format', async () => {
+        it('leaves out an unofficial master even when it is the right format', async () => {
             discogs({
                 masters: [
                     hit(10, 'Nirvana - Nevermind Demos', ['Cassette', 'Album', 'Unofficial Release'], 'master'),
@@ -176,7 +187,7 @@ describe('import matching: format and official pressings', () => {
     });
 
     describe('catalogue number search', () => {
-        it('prefers a regular pressing to a promo, and a row of that format to another', async () => {
+        it('prefers a row of that format, and a regular pressing to a promo with the same number', async () => {
             discogs({ releases: [
                 hit(1, 'Obituary - Cause Of Death', ['Vinyl', 'LP', 'Promo']),
                 hit(2, 'Obituary - Cause Of Death', ['CD', 'Album']),
@@ -185,6 +196,12 @@ describe('import matching: format and official pressings', () => {
 
             expect((await searchByCatalogNumber('RR 1', 'Obituary', 'Cause Of Death'))?.discogsId).toBe(2);
             expect((await searchByCatalogNumber('RR 1', 'Obituary', 'Cause Of Death', 'Vinyl'))?.discogsId).toBe(3);
+        });
+
+        it('keeps a promo when it is the pressing the number names', async () => {
+            discogs({ releases: [hit(1, 'Obituary - Cause Of Death', ['Vinyl', 'LP', 'Promo'])] });
+
+            expect((await searchByCatalogNumber('PROMO 1', 'Obituary', 'Cause Of Death'))?.discogsId).toBe(1);
         });
     });
 });

@@ -29,6 +29,19 @@ export function isNotRetailPressing(tags: string[] | undefined): boolean {
     return !!tags?.some(tag => NOT_A_RETAIL_PRESSING.includes(tag.trim().toLowerCase()));
 }
 
+/**
+ * Whether a search hit is a promo, test pressing, unofficial release or the like that the row did not ask for.
+ * Such a pressing is deliberate, so it is named by a release ID or catalogue number, or by the row's Format
+ * (`Vinyl, Promo`), and is never guessed from a title and an artist.
+ */
+export function isUnaskedPressing(tags: string[] | undefined, wanted: string | undefined): boolean {
+    const asked = new Set(wantedFormatTags(wanted));
+    return !!tags?.some(tag => {
+        const name = tag.trim().toLowerCase();
+        return NOT_A_RETAIL_PRESSING.includes(name) && !asked.has(name);
+    });
+}
+
 /** Spellings a CSV may use for the tags Discogs uses. */
 const FORMAT_ALIASES: Record<string, string> = {
     vinyle: 'vinyl', records: 'vinyl', 'compact disc': 'cd', 'compact-disc': 'cd'

@@ -45,6 +45,7 @@ import {
     withRateLimitRetry,
     formatFits,
     isNotRetailPressing,
+    isUnaskedPressing,
     wantedFormatTags
 } from '../utils/discogs.utils';
 import { logger } from '../config/logger.config';
@@ -675,10 +676,8 @@ export async function getArtistReleases(
 
 // ===== Import Functions (for CSV Import Service) =====
 
-/** What a hit gains for being the format the row names, and loses for not being a regular retail pressing. */
+/** What a hit gains for being the format the row names. */
 const FORMAT_FIT_BONUS = 25;
-/** Larger than the bonus: an unofficial release of the right format must not beat a regular match of another one, which the release search then replaces. */
-const NOT_RETAIL_PENALTY = 30;
 /** A hit below this title, artist and year score is not the album asked for, whatever its format. */
 const MIN_MATCH_SCORE = 30;
 /** The artist is the one searched, or only contains its name ("The Australian Pink Floyd Show" for "Pink Floyd"). */
@@ -713,19 +712,24 @@ function matchScore(result: DiscogsSearchResultExtended, searchArtist: string, s
 }
 
 /**
- * Hits best first. A hit's `format` tags (`Vinyl`, `LP`, `Promo`…) decide between hits that match the row equally
- * well, so a row naming a format prefers a release of it, and a promo, test pressing or unofficial release loses
- * to a regular one but is still chosen when it is the only match. `match` is the title, artist and year score alone,
- * which is what a caller compares with `MIN_MATCH_SCORE`; `fits` is undefined when the row or the hit names no format.
+ * Hits best first. A hit's `format` tags (`Vinyl`, `LP`…) decide between hits that match the row equally well, so a
+ * row naming a format prefers a release of it. A promo, test pressing, unofficial release or the like is left out
+ * unless the row names it: such a pressing is deliberate and is picked by a release ID or catalogue number, not
+ * guessed from a title and an artist, so a row that only a promo matches finds nothing. `match` is the title, artist
+ * and year score alone, which is what a caller compares with `MIN_MATCH_SCORE`; `fits` is undefined when the row or
+ * the hit names no format. `keepPromos` is for a catalogue-number search, where the number itself names the pressing.
  */
 function rankHits(
     results: DiscogsSearchResultExtended[],
     searchArtist: string,
     searchTitle: string,
     searchYear?: string,
-    wantedFormat?: string
+    wantedFormat?: string,
+    { keepPromos = false } = {}
 ) {
-    const matches = results.map(result => ({ result, match: matchScore(result, searchArtist, searchTitle, searchYear) }));
+    const matches = results
+        .filter(result => keepPromos || !isUnaskedPressing(result.format, wantedFormat))
+        .map(result => ({ result, match: matchScore(result, searchArtist, searchTitle, searchYear) }));
     const top = Math.max(...matches.map(m => m.match));
     return matches
         .map(({ result, match }) => {
@@ -733,12 +737,11 @@ function rankHits(
             // Only hits that match the row about as well as the best one compete on format, so a different
             // album in the right format never beats the right album in another one.
             const contender = match >= top - FORMAT_CONTEST_MARGIN;
-            const score = contender
-                ? match + (fits ? FORMAT_FIT_BONUS : 0) - (isNotRetailPressing(result.format) ? NOT_RETAIL_PENALTY : 0)
-                : match;
+            const score = contender && fits ? match + FORMAT_FIT_BONUS : match;
             return { result, match, score, fits };
         })
-        .sort((a, b) => b.score - a.score);
+        // Equal scores: a regular pressing before a promo (only reachable with `keepPromos`), then Discogs' order
+        .sort((a, b) => b.score - a.score || Number(isNotRetailPressing(a.result.format)) - Number(isNotRetailPressing(b.result.format)));
 }
 
 /**
@@ -748,7 +751,8 @@ function rankHits(
  * main release is taken, as long as the master is of that format (a master's tags describe its main release).
  * When it is another format (a DVD, a CD for a vinyl row), the releases are searched once, filtered by the
  * format, and a release that fits wins; with none, the master's main release is kept, as without a format.
- * A row naming no format behaves as before. Promos and other non-retail pressings rank last among equal hits.
+ * A row naming no format behaves as before. A promo, test pressing or unofficial release is never guessed: it is
+ * left out unless the row's format names it (`Vinyl, Promo`).
  */
 export async function searchByArtistAlbum(
     artist: string,
@@ -813,8 +817,8 @@ async function searchMastersInternal(
 
         const best = rankHits(results, searchArtist, searchTitle, year, wantedFormat)[0];
 
-        if (best.match < MIN_MATCH_SCORE) {
-            logger.debug(`[Discogs] Best match score ${best.match} too low, skipping`);
+        if (!best || best.match < MIN_MATCH_SCORE) {
+            logger.debug(`[Discogs] ${best ? `Best match score ${best.match} too low` : 'No regular pressing found'}, skipping`);
             return null;
         }
 
@@ -889,8 +893,8 @@ async function searchReleasesInternal(
 
         const best = rankHits(results, searchArtist, searchTitle, year, wantedFormat)[0];
 
-        if (best.match < MIN_MATCH_SCORE) {
-            logger.debug(`[Discogs] Best match score ${best.match} too low, skipping`);
+        if (!best || best.match < MIN_MATCH_SCORE) {
+            logger.debug(`[Discogs] ${best ? `Best match score ${best.match} too low` : 'No regular pressing found'}, skipping`);
             return null;
         }
 
@@ -1049,8 +1053,8 @@ export async function fetchByReleaseId(
 
 /**
  * Search by catalog number (for CSV import). With an artist and title the hits are ranked as in
- * `searchByArtistAlbum`: among equal matches the row's `wantedFormat` wins, and a promo, test pressing
- * or unofficial release comes last.
+ * `searchByArtistAlbum`: among equal matches the row's `wantedFormat` wins. The number names the pressing, so a
+ * promo or unofficial release with that number is kept, after a regular pressing of it.
  */
 export async function searchByCatalogNumber(
     catalogNumber: string,
@@ -1091,7 +1095,8 @@ export async function searchByCatalogNumber(
         if (!results.length) return null;
 
         if (artist && title) {
-            const ranked = rankHits(results, artist, title, undefined, wantedFormat)[0];
+            const ranked = rankHits(results, artist, title, undefined, wantedFormat, { keepPromos: true })[0];
+            if (!ranked) return null;
             const best = ranked.result;
             const cleanedTitle = cleanAlbumTitle(best.title);
             logger.debug(`[Discogs] Selected: ${best.title} (ID: ${best.id}, Score: ${ranked.score}, format fits: ${ranked.fits})`);

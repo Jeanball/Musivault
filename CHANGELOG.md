@@ -44,7 +44,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Update `i18next` to 27 and `react-i18next` to 18 (the old `i18next` has a prototype-pollution advisory), and fix the `cross-spawn` advisory in both lockfiles
 
 ### Fixed
-- Match a CSV import row without a release ID to a release of its format: a row naming `Vinyl`, `CD`, `Cassette` or a size such as `7"` no longer lands on a DVD, a CD single or a 7" promo of the same title, and a promo, test pressing or unofficial release is chosen only when nothing regular matches (#93)
+- Match a CSV import row without a release ID to a release of its format: a row naming `Vinyl`, `CD`, `Cassette` or a size such as `7"` no longer lands on a DVD, a CD single or a 7" promo of the same title, and a promo, test pressing or unofficial release is never guessed from a title and an artist: it is matched by release ID or catalogue number, or when the row's Format names it (`Vinyl, Promo`), and a row only such a pressing matches is reported as not found (#93)
 - Prefer the searched artist to one that only contains the name when matching a CSV import row without a release ID: "The Australian Pink Floyd Show" is no longer chosen for "Pink Floyd" when it is the one with a CD (#93)
 - Save a CSV row that names a format Discogs lists, such as `Cassette`, under that format; it was saved as `Vinyl` whenever the row was neither Vinyl nor CD (#93)
 - Show official vinyl of any size (7", 10", 12"…) on an artist's page without "Show all releases": a 7" or a split was hidden unless Discogs happened to tag it "EP"; promos, test and unofficial pressings, CD singles and cassettes stay hidden

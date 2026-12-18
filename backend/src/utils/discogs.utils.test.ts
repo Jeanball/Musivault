@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
-    MAX_RATE_LIMIT_RETRIES, artistEquals, formatFits, isNotRetailPressing, parseDiscogsCondition, wantedFormatTags, withRateLimitRetry
+    MAX_RATE_LIMIT_RETRIES, artistEquals, formatFits, isNotRetailPressing, isUnaskedPressing, parseDiscogsCondition, wantedFormatTags, withRateLimitRetry
 } from './discogs.utils';
 
 describe('parseDiscogsCondition', () => {
@@ -133,5 +133,19 @@ describe('artistEquals', () => {
         ['Nirvana', 'Nirvana Tribute', false]
     ])('"%s" against "%s" is %s', (searched, found, expected) => {
         expect(artistEquals(searched, found)).toBe(expected);
+    });
+});
+
+describe('isUnaskedPressing', () => {
+    it.each([
+        [['Vinyl', 'LP', 'Promo'], undefined, true],
+        [['Vinyl', 'LP', 'Promo'], 'Vinyl', true],
+        [['Vinyl', 'LP', 'Promo'], 'Vinyl, Promo', false],
+        [['CD', 'Album', 'Unofficial Release'], 'CD', true],
+        [['CD', 'Album', 'Unofficial Release'], 'CD, Unofficial Release', false],
+        [['Vinyl', 'LP', 'Album', 'Reissue'], 'Vinyl', false],
+        [undefined, 'Vinyl', false]
+    ])('%j for a row saying %j is %s', (tags, wanted, expected) => {
+        expect(isUnaskedPressing(tags, wanted)).toBe(expected);
     });
 });
