@@ -542,28 +542,47 @@ async function searchMasters(artistName: string, format?: string): Promise<Disco
     return results;
 }
 
-/**
- * Formats describing a complete record. Anything else, singles and derived
- * pressings included, is hidden behind the "show everything" filter.
- */
+/** A vinyl (or flexi) size as Discogs tags it: 7", 10", 12", and the odd 5", 8" or 9". */
+const SIZE_TAG = /^\d+(½)?"$/;
+
+const sizeOf = (formats: string[]): string => formats.map(f => f.trim()).find(f => SIZE_TAG.test(f)) ?? '';
+
+/** Formats describing a complete record. */
 const ALBUM_FORMAT_KEYWORDS = ['album', 'ep', 'lp', 'mini-album', 'compilation', 'box set'];
 
+/** Tags, long or abbreviated, of pressings that were not sold as records of their own. */
+const NOT_A_RETAIL_PRESSING = [
+    'promo', 'promotional', 'sampler', 'smplr', 'test pressing', 'test press', 'tp', 'w/lbl', 'misprint',
+    'unofficial', 'unofficial release'
+];
+
+/**
+ * `album` is shown on the artist's page; `other` only behind "Show all releases". An album is a complete record
+ * (see `ALBUM_FORMAT_KEYWORDS`), or any official record with a size, so that 7\"s and splits don't depend on a
+ * contributor having tagged them "EP" (#88). CD singles, cassettes and demos stay `other`.
+ *
+ * A master's tags describe its main release only: a single whose main release is the CD stays `other`.
+ */
 function categorizeRelease(formats: string[]): ArtistReleaseCategory {
     // An unknown format stays visible: hiding a real album is worse than showing a single
     if (formats.length === 0) return 'album';
-    return formats.some(f => ALBUM_FORMAT_KEYWORDS.includes(f.toLowerCase())) ? 'album' : 'other';
+    const tags = formats.map(f => f.trim().toLowerCase());
+    if (tags.some(t => ALBUM_FORMAT_KEYWORDS.includes(t))) return 'album';
+    const isRetailVinyl = tags.some(t => SIZE_TAG.test(t)) && !tags.some(t => NOT_A_RETAIL_PRESSING.includes(t));
+    return isRetailVinyl ? 'album' : 'other';
 }
 
 /**
  * Discogs indexes several masters for the same record: the canonical one, badly
  * entered duplicates and 2-in-1 packs. They have different ids, so only the
  * title tells them apart. Search ranks the canonical master first, hence the
- * first hit wins.
+ * first hit wins. A record of another size is not a duplicate: a 7" often shares
+ * its title with the LP, and would otherwise be listed nowhere.
  */
-function dedupeByTitle<T extends { title: string; category: ArtistReleaseCategory }>(albums: T[]): T[] {
+function dedupeByTitle<T extends { title: string; category: ArtistReleaseCategory; formats: string[] }>(albums: T[]): T[] {
     const seen = new Set<string>();
     return albums.filter(album => {
-        const key = `${album.category}|${album.title.toLowerCase()}`;
+        const key = `${album.category}|${sizeOf(album.formats)}|${album.title.toLowerCase()}`;
         if (seen.has(key)) return false;
         seen.add(key);
         return true;

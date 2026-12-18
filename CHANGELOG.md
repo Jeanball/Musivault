@@ -42,6 +42,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Update `i18next` to 27 and `react-i18next` to 18 (the old `i18next` has a prototype-pollution advisory), and fix the `cross-spawn` advisory in both lockfiles
 
 ### Fixed
+- Show official vinyl of any size (7", 10", 12"…) on an artist's page without "Show all releases": a 7" or a split was hidden unless Discogs happened to tag it "EP"; promos, test and unofficial pressings, CD singles and cassettes stay hidden
+- Keep a 7" and an LP with the same title as separate entries on an artist's page, where one of them could be missing even with "Show all releases"
 - Fill in the `resolved` and `integrity` fields that 70 entries of `backend/package-lock.json` were missing, so tools that download packages from the lockfile alone (such as offline installs and the Nix package) can fetch every dependency; no versions change
 - Stop browsing an album's versions from running into the Discogs rate limit ("Discogs is throttling us"): release details are now kept in memory for an hour, so a release looked at again, for example when going back from its page to the versions list, costs no Discogs request
 - Say why Discogs can't be connected when the server has no `ENCRYPTION_KEY`: Settings now always lists Discogs and, without the key, tells members to ask an administrator and administrators to set `ENCRYPTION_KEY` (with a link to the docs); the Wantlist page says the same instead of sending you to Settings, and its links open Settings → Discogs directly
