@@ -26,7 +26,7 @@ import Album from '../models/Album';
 import CollectionItem from '../models/CollectionItem';
 import { discogsService } from './discogs.service';
 import { saveCoverFromBase64 } from '../utils/cover.utils';
-import { parseCsvBuffer, processImportRow } from './import.service';
+import { chooseFormatName, parseCsvBuffer, processImportRow } from './import.service';
 
 describe('CSV fields', () => {
     beforeEach(() => {
@@ -263,5 +263,42 @@ describe('CSV fields', () => {
         expect(result.success).toBe(true);
         expect(saveCoverFromBase64).not.toHaveBeenCalled();
         expect(existing.cover_image).toBe('/uploads/covers/existing.jpg');
+    });
+    it('tells the searches which format the row names, and nothing when the file has no format column', async () => {
+        vi.mocked(discogsService.searchByArtistAlbum).mockResolvedValue(null);
+        vi.mocked(discogsService.searchByCatalogNumber).mockResolvedValue(null);
+
+        await processImportRow({ artist: 'Nirvana', album: 'Nevermind', formatName: 'Cassette', catalogNumber: 'GEF 1', year: '1991' }, 'user-1', {});
+        await processImportRow({ artist: 'Nirvana', album: 'Nevermind', year: '1991' }, 'user-1', {});
+        await processImportRow({ artist: 'Nirvana', album: 'Nevermind' }, 'user-1', { formatName: 'CD' });
+
+        expect(discogsService.searchByCatalogNumber).toHaveBeenCalledWith('GEF 1', 'Nirvana', 'Nevermind', 'Cassette');
+        expect(discogsService.searchByArtistAlbum).toHaveBeenNthCalledWith(1, 'Nirvana', 'Nevermind', '1991', 'Cassette');
+        expect(discogsService.searchByArtistAlbum).toHaveBeenNthCalledWith(2, 'Nirvana', 'Nevermind', '1991', undefined);
+        expect(discogsService.searchByArtistAlbum).toHaveBeenNthCalledWith(3, 'Nirvana', 'Nevermind', undefined, 'CD');
+    });
+    describe('chooseFormatName', () => {
+        const found = (...names: string[]) => ({
+            discogsId: 1, title: 'T', artist: 'A', year: '', thumb: '', cover_image: '',
+            formats: names.map(name => ({ name, descriptions: [] }))
+        });
+        const row = (formatName?: string, format?: 'Vinyl' | 'CD') => ({ artist: 'A', album: 'T', formatName, format });
+
+        it.each([
+            ['a Cassette row on a cassette release', row('Cassette'), found('Cassette'), 'Cassette'],
+            ['a Cassette row on a release Discogs lists otherwise keeps the row\'s word', row('Cassette'), found('Vinyl'), 'Cassette'],
+            ['a 7" row is a Vinyl record', row('7"'), found('Vinyl'), 'Vinyl'],
+            ['an LP row is Vinyl', row('LP', 'Vinyl'), found('Vinyl'), 'Vinyl'],
+            ['a CD row', row('CD', 'CD'), found('CD'), 'CD'],
+            ['"Vinyl, 12"" names the release\'s Vinyl', row('Vinyl, 12"', 'Vinyl'), found('Vinyl'), 'Vinyl'],
+            ['no format column takes the release\'s', row(), found('CD'), 'CD'],
+            ['nothing known is Vinyl', row(), found(), 'Vinyl'],
+        ])('%s', (_name, csvRow, release, expected) => {
+            expect(chooseFormatName(csvRow, release)).toBe(expected);
+        });
+
+        it('lets the caller\'s format win', () => {
+            expect(chooseFormatName(row('Cassette'), found('Cassette'), 'CD')).toBe('CD');
+        });
     });
 });
