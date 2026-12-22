@@ -23,9 +23,11 @@ import StatsPage from './pages/StatsPage';
 import WantlistPage from './pages/WantlistPage';
 import SharedCollectionLayout from './components/Layout/SharedCollectionLayout';
 import { ThemeProvider } from './context/ThemeContext';
+import { PwaInstallProvider } from './context/PwaInstallContext';
 import PrivateLayout from './components/Layout/PrivateLayout';
 import PublicLayout from './components/Layout/PublicLayout';
 import WhatsNewModal from './components/Modal/WhatsNewModal';
+import PwaInstallModal from './components/Modal/PwaInstallModal';
 import { useWhatsNew } from './hooks/useWhatsNew';
 
 const App = () => {
@@ -45,6 +47,7 @@ const App = () => {
 
   return (
     <ThemeProvider>
+      <PwaInstallProvider>
       <CookiesProvider>
         <div >
           <Routes>
@@ -89,6 +92,9 @@ const App = () => {
           />
         )}
 
+        {/* Web App Install Guide Modal */}
+        <PwaInstallModal />
+
         {/* Global Toast Container - Top on mobile, bottom-right on desktop */}
         <ToastContainer
           position={isMobile ? "top-center" : "bottom-right"}
@@ -102,6 +108,7 @@ const App = () => {
           theme="colored"
         />
       </CookiesProvider>
+      </PwaInstallProvider>
     </ThemeProvider>
   )
 }

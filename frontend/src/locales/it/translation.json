@@ -1091,5 +1091,45 @@
         "sortBy": "Ordina per",
         "sortReleases": "Più release",
         "sortName": "Nome (A-Z)"
+    },
+    "pwa": {
+        "bannerAriaLabel": "Installa l'app web Musivault",
+        "bannerText": "Musivault può essere installata anche come app su computer, Android o iOS.",
+        "installAction": "Installa",
+        "installNow": "Installa Musivault",
+        "howToInstall": "Come installare",
+        "dismiss": "Nascondi suggerimento di installazione",
+        "modalTitle": "Installa Musivault",
+        "modalSubtitle": "Aggiungi Musivault al tuo dispositivo per accedervi rapidamente in una finestra dedicata.",
+        "settingsTitle": "Installa app web",
+        "settingsDescription": "Usa Musivault come app autonoma su computer, Android o iOS.",
+        "firefoxDesktopNote": "Su computer, l'installazione di app web è supportata da Chrome, Edge, Brave, Vivaldi e Safari su macOS.",
+        "platforms": {
+            "desktop": "Computer",
+            "android": "Android",
+            "ios": "iOS"
+        },
+        "steps": {
+            "desktop": {
+                "step1": "Fai clic sull'icona di installazione nella barra degli indirizzi oppure apri il menu del browser.",
+                "step2": "Seleziona «Installa Musivault» o «Installa app web».",
+                "step3": "Conferma per aprire Musivault nella propria finestra."
+            },
+            "desktopSafari": {
+                "step1": "Fai clic sul pulsante Condividi nella barra di Safari oppure apri il menu File.",
+                "step2": "Seleziona «Aggiungi al Dock».",
+                "step3": "Fai clic su «Aggiungi» per mantenere Musivault nel Dock."
+            },
+            "android": {
+                "step1": "Tocca il menu del browser nell'angolo in alto a destra.",
+                "step2": "Seleziona «Installa app» o «Aggiungi a schermata Home».",
+                "step3": "Conferma per aggiungere Musivault alla schermata Home."
+            },
+            "ios": {
+                "step1": "Apri Musivault in Safari e tocca il pulsante Condividi nella barra degli strumenti.",
+                "step2": "Scorri verso il basso e tocca «Aggiungi alla schermata Home».",
+                "step3": "Tocca «Aggiungi» per posizionare Musivault sulla schermata Home."
+            }
+        }
     }
 }

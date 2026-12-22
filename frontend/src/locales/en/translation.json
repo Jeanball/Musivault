@@ -1095,5 +1095,45 @@
         "sortBy": "Sort by",
         "sortReleases": "Most releases",
         "sortName": "Name (A-Z)"
+    },
+    "pwa": {
+        "bannerAriaLabel": "Install Musivault web app",
+        "bannerText": "Musivault can also be installed as an app on desktop, Android, or iOS.",
+        "installAction": "Install",
+        "installNow": "Install Musivault",
+        "howToInstall": "How to install",
+        "dismiss": "Dismiss install suggestion",
+        "modalTitle": "Install Musivault",
+        "modalSubtitle": "Add Musivault to your device for quick access in its own window.",
+        "settingsTitle": "Install Web App",
+        "settingsDescription": "Use Musivault as a standalone app on desktop, Android, or iOS.",
+        "firefoxDesktopNote": "On desktop, installing web apps is supported in Chrome, Edge, Brave, Vivaldi, and Safari on macOS.",
+        "platforms": {
+            "desktop": "Desktop",
+            "android": "Android",
+            "ios": "iOS"
+        },
+        "steps": {
+            "desktop": {
+                "step1": "Click the install icon in your browser's address bar, or open the browser menu.",
+                "step2": "Choose \"Install Musivault\" or \"Install Web App\".",
+                "step3": "Confirm to launch Musivault in its own app window."
+            },
+            "desktopSafari": {
+                "step1": "Click the Share button in Safari's toolbar, or open the File menu.",
+                "step2": "Select \"Add to Dock\".",
+                "step3": "Click \"Add\" to keep Musivault in your Dock."
+            },
+            "android": {
+                "step1": "Tap the browser menu in the top-right corner.",
+                "step2": "Select \"Install app\" or \"Add to Home screen\".",
+                "step3": "Confirm to add Musivault to your home screen."
+            },
+            "ios": {
+                "step1": "Open Musivault in Safari and tap the Share button in the toolbar.",
+                "step2": "Scroll down and tap \"Add to Home Screen\".",
+                "step3": "Tap \"Add\" to place Musivault on your home screen."
+            }
+        }
     }
 }

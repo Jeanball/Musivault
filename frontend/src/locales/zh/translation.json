@@ -1059,5 +1059,45 @@
         "sortBy": "排序方式",
         "sortReleases": "发行最多",
         "sortName": "名称 (A-Z)"
+    },
+    "pwa": {
+        "bannerAriaLabel": "安装 Musivault 网页应用",
+        "bannerText": "Musivault 也可作为应用安装在电脑、Android 或 iOS 设备上。",
+        "installAction": "安装",
+        "installNow": "安装 Musivault",
+        "howToInstall": "安装说明",
+        "dismiss": "关闭安装提示",
+        "modalTitle": "安装 Musivault",
+        "modalSubtitle": "将 Musivault 添加到你的设备，在独立窗口中快速打开。",
+        "settingsTitle": "安装网页应用",
+        "settingsDescription": "在电脑、Android 或 iOS 上以独立应用方式使用 Musivault。",
+        "firefoxDesktopNote": "在电脑上，Chrome、Edge、Brave、Vivaldi 以及 macOS 上的 Safari 支持安装网页应用。",
+        "platforms": {
+            "desktop": "电脑",
+            "android": "Android",
+            "ios": "iOS"
+        },
+        "steps": {
+            "desktop": {
+                "step1": "点击浏览器地址栏中的安装图标，或打开浏览器菜单。",
+                "step2": "选择“安装 Musivault”或“安装网页应用”。",
+                "step3": "确认后即可在独立窗口中使用 Musivault。"
+            },
+            "desktopSafari": {
+                "step1": "点击 Safari 工具栏中的分享按钮，或打开“文件”菜单。",
+                "step2": "选择“添加到程序坞”。",
+                "step3": "点击“添加”，将 Musivault 保留在程序坞中。"
+            },
+            "android": {
+                "step1": "点击右上角的浏览器菜单。",
+                "step2": "选择“安装应用”或“添加到主屏幕”。",
+                "step3": "确认后即可将 Musivault 添加到主屏幕。"
+            },
+            "ios": {
+                "step1": "在 Safari 中打开 Musivault，点击工具栏中的分享按钮。",
+                "step2": "向下滚动并点击“添加到主屏幕”。",
+                "step3": "点击“添加”，将 Musivault 放到主屏幕上。"
+            }
+        }
     }
 }

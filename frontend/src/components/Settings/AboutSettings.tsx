@@ -1,13 +1,16 @@
 import React, { useState, useEffect } from 'react';
+import { Download, MonitorDown, Smartphone } from 'lucide-react';
 
 import { useTranslation } from 'react-i18next';
 import { getVersion } from '../../api/system';
 import type { VersionInfo } from '../../types/system.types';
 import { commitLabel, isStableBuild } from '../../utils/buildInfo';
+import { usePwaInstall } from '../../context/usePwaInstall';
 
 const AboutSettings: React.FC = () => {
     const { t, i18n } = useTranslation();
     const [versionInfo, setVersionInfo] = useState<VersionInfo | null>(null);
+    const { isStandalone, platform, canPromptInstall, promptInstall, openGuide } = usePwaInstall();
 
     useEffect(() => {
         getVersion()
@@ -72,6 +75,43 @@ const AboutSettings: React.FC = () => {
                     </div>
                 </div>
 
+                {!isStandalone && (
+                    <div className="mt-4 pt-4 border-t border-base-300 flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex items-start gap-3 min-w-0">
+                            <span className="p-2 rounded-field bg-base-100 text-primary shrink-0">
+                                {platform === 'desktop' ? (
+                                    <MonitorDown size={18} aria-hidden="true" />
+                                ) : (
+                                    <Smartphone size={18} aria-hidden="true" />
+                                )}
+                            </span>
+                            <div className="min-w-0">
+                                <p className="font-medium text-sm">{t('pwa.settingsTitle')}</p>
+                                <p className="text-xs text-base-content/70">{t('pwa.settingsDescription')}</p>
+                            </div>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                            {canPromptInstall ? (
+                                <button
+                                    type="button"
+                                    onClick={() => void promptInstall()}
+                                    className="btn btn-sm btn-primary gap-1.5"
+                                >
+                                    <Download size={15} aria-hidden="true" />
+                                    {t('pwa.installAction')}
+                                </button>
+                            ) : (
+                                <button
+                                    type="button"
+                                    onClick={openGuide}
+                                    className="btn btn-sm btn-outline gap-1.5"
+                                >
+                                    {t('pwa.howToInstall')}
+                                </button>
+                            )}
+                        </div>
+                    </div>
+                )}
 
             </div>
         </div>

@@ -88,6 +88,21 @@ http {
             add_header Cache-Control "no-store";
         }
 
+        # Web App Manifest: served with the standard MIME type and revalidated
+        # so icon or metadata changes take effect promptly.
+        location = /manifest.json {
+            types { }
+            default_type application/manifest+json;
+            add_header Cache-Control "no-cache";
+            add_header X-Content-Type-Options "nosniff" always;
+        }
+
+        # Service worker must never be cached aggressively so updates propagate.
+        location = /sw.js {
+            add_header Cache-Control "no-cache, no-store, must-revalidate";
+            add_header X-Content-Type-Options "nosniff" always;
+        }
+
         # SPA routing - fallback to index.html for client-side routing
         location / {
             try_files $uri $uri/ /index.html;
