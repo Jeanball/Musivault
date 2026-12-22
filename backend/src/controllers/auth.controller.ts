@@ -4,7 +4,7 @@ import User from '../models/User';
 import { generateToken } from '../utils/token.utils';
 import jwt, { JwtPayload } from 'jsonwebtoken';
 import { logger } from '../config/logger.config';
-import { isSignupEnabled } from '../config/auth.config';
+import { isLocalAuthEnabled, isSignupEnabled } from '../config/auth.config';
 import { isOIDCEnabled } from '../config/oidc.config';
 import { audit, auditUser } from '../services/audit.service';
 
@@ -15,6 +15,7 @@ const TIMING_EQUALIZER_HASH = '$2b$10$shGZnk9rD6KfBlnWCVL0TurkVvrgSThtEAjiyq03vZ
 
 export function getAuthConfig(_req: Request, res: Response): void {
     res.json({
+        localAuthEnabled: isLocalAuthEnabled(),
         signupEnabled: isSignupEnabled(),
         oidcEnabled: isOIDCEnabled(),
         oidcProviderName: process.env.OIDC_PROVIDER_NAME || 'SSO'
@@ -23,6 +24,11 @@ export function getAuthConfig(_req: Request, res: Response): void {
 
 export async function signupUser(req: Request, res: Response) {
     try {
+        if (!isLocalAuthEnabled()) {
+            audit(req, { action: 'signup', outcome: 'failure', reason: 'local_auth_disabled' });
+            res.status(403).json({ message: "Local authentication is disabled on this server." });
+            return;
+        }
         if (!isSignupEnabled()) {
             audit(req, { action: 'signup', outcome: 'failure', reason: 'signup_disabled' });
             res.status(403).json({ message: "Signup is disabled on this server." });
@@ -65,6 +71,11 @@ export async function signupUser(req: Request, res: Response) {
 
 export async function loginUser(req: Request, res: Response) {
     try {
+        if (!isLocalAuthEnabled()) {
+            audit(req, { action: 'login', outcome: 'failure', reason: 'local_auth_disabled' });
+            res.status(403).json({ message: "Local authentication is disabled on this server." });
+            return;
+        }
         const { identifier, password } = req.body;
         if (!identifier || !password || typeof identifier !== 'string' || typeof password !== 'string') {
             res.status(400).json({ message: 'All fields are required' });
@@ -74,17 +85,25 @@ export async function loginUser(req: Request, res: Response) {
         const user = await User.findOne({
             $or: [{ email: identifier }, { username: identifier }],
         });
-        // Always run a bcrypt compare, even for an unknown identifier (black-box D), and
-        // never let bcrypt see a non-string password (black-box F already ruled out above).
-        const passwordMatches = user
+        // Accounts managed by an external IdP (OIDC) cannot sign in with a local password,
+        // even if a legacy hash survived from before OIDC linking cleared it.
+        const isLocalUser = user !== null && (user.authProvider ?? 'local') === 'local';
+        // Always run a bcrypt compare, even for an unknown identifier or an OIDC-only account
+        // (black-box D), and never let bcrypt see a non-string password (black-box F already ruled out above).
+        const passwordMatches = isLocalUser
             ? await user.comparePassword(password)
             : await bcrypt.compare(password, TIMING_EQUALIZER_HASH);
-        if (!user || !passwordMatches) {
+        if (!isLocalUser || !passwordMatches) {
             // The identifier is not logged: people sometimes type a password into that box.
+            const reason = !user
+                ? 'unknown_user'
+                : !isLocalUser
+                    ? 'oidc_only_account'
+                    : 'wrong_password';
             audit(req, {
                 action: 'login',
                 outcome: 'failure',
-                reason: user ? 'wrong_password' : 'unknown_user',
+                reason,
                 target: user ? auditUser(user) : undefined,
             });
             res.status(401).json({ message: "Invalid credentials" });

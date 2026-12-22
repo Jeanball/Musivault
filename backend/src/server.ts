@@ -11,6 +11,7 @@ import { VERSION, NODE_ENV, IMAGE_TAG, getBuildInfo } from "./config/version.con
 import { logger } from "./config/logger.config"
 import { allowsLocalNetworkOrigins, getCorsOrigins, isLocalNetworkOrigin, isSameOriginRequest } from "./config/cors.config"
 import { ensureUploadDirs } from "./config/uploads.config"
+import { logAuthConfigWarnings } from "./config/auth.config"
 
 // Routes
 import usersRoute from "./routes/users.route"
@@ -64,6 +65,7 @@ const acceptLocalNetwork = allowsLocalNetworkOrigins();
 // Resolved rather than raw: getCorsOrigins branches on NODE_ENV, and this is
 // the first thing worth checking when the frontend hits a CORS block.
 logger.info(`cors origins: ${corsOrigins === true ? 'any' : corsOrigins.length ? corsOrigins.join(', ') : 'none (same-origin only; set CORS_ORIGINS for a cross-origin deployment)'}${acceptLocalNetwork ? ' (and any localhost or LAN origin)' : ''}`);
+logAuthConfigWarnings();
 
 app.use(cors((req, callback) => {
     const origin = req.headers.origin;

@@ -8,6 +8,7 @@ import type { AuthConfig } from '../types/auth.types';
  * transient failure never locks the only way to create the first account.
  */
 const FALLBACK: AuthConfig = {
+    localAuthEnabled: true,
     signupEnabled: true,
     oidcEnabled: false,
     oidcProviderName: 'SSO'
@@ -20,7 +21,7 @@ export function useAuthConfig(): { config: AuthConfig; loading: boolean } {
     useEffect(() => {
         let active = true;
         getAuthConfig()
-            .then(next => { if (active) setConfig(next); })
+            .then(next => { if (active) setConfig({ ...FALLBACK, ...next }); })
             .catch(() => { if (active) setConfig(FALLBACK); })
             .finally(() => { if (active) setLoading(false); });
         return () => { active = false; };

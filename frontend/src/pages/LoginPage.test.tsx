@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import LoginPage from './LoginPage';
-import { login } from '../api/auth';
+import { getAuthConfig, login } from '../api/auth';
 import { ApiError } from '../api/errors';
 import { toastService } from '../utils/toast';
 
@@ -11,7 +11,7 @@ vi.mock('react-i18next', () => ({
 }));
 vi.mock('../api/auth', () => ({
     login: vi.fn(),
-    getAuthConfig: vi.fn().mockResolvedValue({ signupEnabled: true, oidcEnabled: false, oidcProviderName: 'SSO' }),
+    getAuthConfig: vi.fn().mockResolvedValue({ localAuthEnabled: true, signupEnabled: true, oidcEnabled: false, oidcProviderName: 'SSO' }),
     OIDC_LOGIN_URL: '/oidc'
 }));
 vi.mock('../utils/toast', () => ({ toastService: { success: vi.fn(), error: vi.fn() } }));
@@ -27,6 +27,7 @@ async function submit() {
 describe('LoginPage errors', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        vi.mocked(getAuthConfig).mockResolvedValue({ localAuthEnabled: true, signupEnabled: true, oidcEnabled: false, oidcProviderName: 'SSO' });
         vi.spyOn(console, 'log').mockImplementation(() => undefined);
     });
 
@@ -53,5 +54,25 @@ describe('LoginPage errors', () => {
         await submit();
 
         await waitFor(() => expect(toastService.error).toHaveBeenCalledWith('auth.serverUnavailable'));
+    });
+
+    it('hides the local form and signup link when local auth is disabled with OIDC enabled', async () => {
+        vi.mocked(getAuthConfig).mockResolvedValue({
+            localAuthEnabled: false,
+            signupEnabled: false,
+            oidcEnabled: true,
+            oidcProviderName: 'Authentik',
+        });
+
+        render(<MemoryRouter><LoginPage /></MemoryRouter>);
+
+        await waitFor(() => {
+            expect(document.querySelector('input[name="identifier"]')).toBeNull();
+        });
+        expect(document.querySelector('input[name="password"]')).toBeNull();
+        expect(document.querySelector('button[type="submit"]')).toBeNull();
+        expect(document.querySelector('a[href="/signup"]')).toBeNull();
+        expect(document.querySelector('.divider')).toBeNull();
+        expect(document.querySelector('button[type="button"]')?.textContent).toContain('auth.loginWith');
     });
 });

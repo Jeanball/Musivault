@@ -56,6 +56,8 @@ services:
       - ADMIN_PASSWORD=${ADMIN_PASSWORD:-}
       # Set to false to close public registration
       - SIGNUP_ENABLED=${SIGNUP_ENABLED:-true}
+      # Set to false (with OIDC configured) to disable local password login and signup
+      - LOCAL_AUTH_ENABLED=${LOCAL_AUTH_ENABLED:-true}
       # OIDC/SSO Configuration (optional)
       - OIDC_ISSUER=${OIDC_ISSUER:-}
       - OIDC_CLIENT_ID=${OIDC_CLIENT_ID:-}

@@ -90,4 +90,30 @@ describe('handleOIDCCallback: linking a local account (A-5)', () => {
         expect(existingOidcUser.password).toBeUndefined();
         expect(existingOidcUser.save).toHaveBeenCalledTimes(1);
     });
+
+    it('purges a leftover password hash from an account already marked as OIDC', async () => {
+        await seedPendingState();
+        const legacyLinkedUser: {
+            authProvider: 'oidc';
+            password: string | undefined;
+            displayName: string;
+            id: string;
+            save: ReturnType<typeof vi.fn>;
+        } = {
+            authProvider: 'oidc',
+            password: 'stale-bcrypt-hash-from-before-A-5',
+            displayName: 'Legacy',
+            id: 'legacy-user-id',
+            save: vi.fn(async () => undefined),
+        };
+        vi.mocked(User.findOne).mockResolvedValue(legacyLinkedUser as never);
+        vi.mocked(client.authorizationCodeGrant).mockResolvedValue({
+            claims: () => ({ sub: 'legacy-sub', email: 'legacy@example.com', name: 'Legacy' }),
+        } as never);
+
+        await handleOIDCCallback({ query: { state: 'state-1', code: 'abc' } } as unknown as Request, mockRes());
+
+        expect(legacyLinkedUser.password).toBeUndefined();
+        expect(legacyLinkedUser.save).toHaveBeenCalledTimes(1);
+    });
 });

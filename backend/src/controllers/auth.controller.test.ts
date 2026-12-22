@@ -1,15 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { loginUser, signupUser } from './auth.controller';
+import { getAuthConfig, loginUser, signupUser } from './auth.controller';
 import User from '../models/User';
 import { audit } from '../services/audit.service';
-import { isSignupEnabled } from '../config/auth.config';
+import { isLocalAuthEnabled, isSignupEnabled } from '../config/auth.config';
 import bcrypt from 'bcryptjs';
 
 vi.mock('bcryptjs', async importOriginal => ({
     default: { ...(await importOriginal<typeof import('bcryptjs')>()).default, compare: vi.fn().mockResolvedValue(false) },
 }));
 vi.mock('../config/logger.config', () => ({ logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() } }));
-vi.mock('../config/auth.config', () => ({ isSignupEnabled: vi.fn(() => true) }));
+vi.mock('../config/auth.config', () => ({ isLocalAuthEnabled: vi.fn(() => true), isSignupEnabled: vi.fn(() => true) }));
 vi.mock('../config/oidc.config', () => ({ isOIDCEnabled: vi.fn(() => false) }));
 vi.mock('../utils/token.utils', () => ({ generateToken: vi.fn(() => 'token') }));
 vi.mock('../services/audit.service', async importOriginal => ({ ...(await importOriginal<typeof import('../services/audit.service')>()), audit: vi.fn() }));
@@ -26,8 +26,8 @@ const response = () => {
     res.status.mockReturnValue(res);
     return res;
 };
-const sam = (comparePassword: boolean) => ({
-    _id: 'u1', id: 'u1', username: 'sam', email: 'sam@example.com', isAdmin: false,
+const sam = (comparePassword: boolean, authProvider: 'local' | 'oidc' = 'local') => ({
+    _id: 'u1', id: 'u1', username: 'sam', email: 'sam@example.com', isAdmin: false, authProvider,
     comparePassword: vi.fn().mockResolvedValue(comparePassword), save: vi.fn().mockResolvedValue(undefined),
 });
 const login = (body: Record<string, unknown>) => {
@@ -36,7 +36,10 @@ const login = (body: Record<string, unknown>) => {
 };
 
 describe('login auditing', () => {
-    beforeEach(() => vi.clearAllMocks());
+    beforeEach(() => {
+        vi.clearAllMocks();
+        vi.mocked(isLocalAuthEnabled).mockReturnValue(true);
+    });
 
     it('records a successful login with the account that signed in', async () => {
         vi.mocked(User.findOne).mockResolvedValue(sam(true) as never);
@@ -99,11 +102,61 @@ describe('login auditing', () => {
         expect(res.status).toHaveBeenCalledWith(401);
         expect(bcrypt.compare).toHaveBeenCalledWith('x', expect.stringMatching(/^\$2[aby]\$/));
     });
+
+    it('rejects local login for an OIDC account even if a legacy password hash remains, while preserving timing work', async () => {
+        const oidcUser = sam(true, 'oidc');
+        vi.mocked(User.findOne).mockResolvedValue(oidcUser as never);
+
+        const res = await login({ identifier: 'sam', password: 'secret1' });
+
+        expect(res.status).toHaveBeenCalledWith(401);
+        expect(oidcUser.comparePassword).not.toHaveBeenCalled();
+        expect(bcrypt.compare).toHaveBeenCalledWith('secret1', expect.stringMatching(/^\$2[aby]\$/));
+        expect(audit).toHaveBeenCalledWith(expect.anything(), {
+            action: 'login', outcome: 'failure', reason: 'oidc_only_account', target: { id: 'u1', username: 'sam' },
+        });
+    });
+
+    it('rejects local login with 403 when local authentication is disabled', async () => {
+        vi.mocked(isLocalAuthEnabled).mockReturnValue(false);
+
+        const res = await login({ identifier: 'sam', password: 'secret1' });
+
+        expect(res.status).toHaveBeenCalledWith(403);
+        expect(User.findOne).not.toHaveBeenCalled();
+        expect(audit).toHaveBeenCalledWith(expect.anything(), {
+            action: 'login', outcome: 'failure', reason: 'local_auth_disabled',
+        });
+    });
+});
+
+describe('getAuthConfig', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        vi.mocked(isLocalAuthEnabled).mockReturnValue(true);
+        vi.mocked(isSignupEnabled).mockReturnValue(true);
+    });
+
+    it('exposes localAuthEnabled alongside signup and OIDC flags', () => {
+        vi.mocked(isLocalAuthEnabled).mockReturnValue(false);
+        vi.mocked(isSignupEnabled).mockReturnValue(false);
+        const res = response();
+
+        getAuthConfig({} as never, res as never);
+
+        expect(res.json).toHaveBeenCalledWith({
+            localAuthEnabled: false,
+            signupEnabled: false,
+            oidcEnabled: false,
+            oidcProviderName: 'SSO',
+        });
+    });
 });
 
 describe('signup auditing', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        vi.mocked(isLocalAuthEnabled).mockReturnValue(true);
         vi.mocked(isSignupEnabled).mockReturnValue(true);
         vi.mocked(User.findOne).mockResolvedValue(null as never);
     });
@@ -125,6 +178,16 @@ describe('signup auditing', () => {
 
         expect(res.status).toHaveBeenCalledWith(403);
         expect(audit).toHaveBeenCalledWith(expect.anything(), { action: 'signup', outcome: 'failure', reason: 'signup_disabled' });
+    });
+
+    it('refuses signup with 403 when local authentication is disabled', async () => {
+        vi.mocked(isLocalAuthEnabled).mockReturnValue(false);
+
+        const res = await signup({ username: 'alex', email: 'alex@example.com', password: 'secret1' });
+
+        expect(res.status).toHaveBeenCalledWith(403);
+        expect(User.findOne).not.toHaveBeenCalled();
+        expect(audit).toHaveBeenCalledWith(expect.anything(), { action: 'signup', outcome: 'failure', reason: 'local_auth_disabled' });
     });
 
     it('records a signup with an email that is taken', async () => {

@@ -132,6 +132,7 @@ The most common settings are below. Every variable, with defaults, behaviour and
 | `ADMIN_USERNAME` | Initial admin username | - | No |
 | `ADMIN_PASSWORD` | Initial admin password | - | No |
 | `SIGNUP_ENABLED` | Set to `false` to close public registration. Existing users and SSO sign-in keep working | true | No |
+| `LOCAL_AUTH_ENABLED` | Set to `false` (when OIDC is configured) to disable local password login and signup, showing only SSO | true | No |
 | `OIDC_ISSUER` | OIDC Issuer URL | - | No |
 | `OIDC_CLIENT_ID` | OIDC Client ID | - | No |
 | `OIDC_CLIENT_SECRET` | OIDC Client Secret | - | No |

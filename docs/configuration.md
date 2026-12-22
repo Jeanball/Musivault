@@ -33,6 +33,7 @@ Contents: [Quick reference](#quick-reference) · [Required](#required) · [Secur
 | [`CORS_ORIGINS`](#cors_origins) | no | none | Frontend and API on different hosts |
 | [`FRONTEND_URL`](#frontend_url) | with SSO behind a proxy | `http://localhost:5173` | Where SSO sends the browser back |
 | [`SIGNUP_ENABLED`](#signup_enabled) | no | `true` | Public registration |
+| [`LOCAL_AUTH_ENABLED`](#local_auth_enabled) | no | `true` | Local password login and signup |
 | [`ADMIN_EMAIL`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`](#admin_email-admin_username-admin_password) | no | none | First administrator |
 | [`OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, `OIDC_REDIRECT_URI`, `OIDC_PROVIDER_NAME`](#single-sign-on-oidc) | no | none, `SSO` | Single sign-on |
 | [`PRICE_CACHE_TTL_HOURS`](#price_cache_ttl_hours) | no | `168` | How long a price stays fresh |
@@ -173,6 +174,13 @@ otherwise it is not needed. Default `http://localhost:5173`; an invalid value is
 `false` closes public registration: the signup page is hidden and `POST /api/auth/signup` is rejected. Anything else,
 or unset, leaves it open. Existing users and SSO sign-in are unaffected. Administrators can still add users from the
 Administration page.
+
+### `LOCAL_AUTH_ENABLED`
+
+`false` disables local password login and signup (`POST /api/auth/login` and `POST /api/auth/signup` return `403`, and
+the login page hides the local form to show only the SSO button). Only takes effect when [OIDC](#single-sign-on-oidc)
+is configured; if OIDC is not configured, local authentication stays enabled so the instance cannot become unreachable.
+Set it back to `true` if your identity provider is unavailable and you need to sign in with a local break-glass account.
 
 ### `ADMIN_EMAIL`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`
 

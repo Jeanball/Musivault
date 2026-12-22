@@ -20,7 +20,7 @@ const SignupPage: React.FC = () => {
     const { t } = useTranslation();
     const [inputValue, setInputValue] = useState<SignupFormState>({ email: "", password: "", username: "" });
     const { config, loading } = useAuthConfig();
-    const { oidcEnabled, oidcProviderName, signupEnabled } = config;
+    const { localAuthEnabled, oidcEnabled, oidcProviderName, signupEnabled } = config;
     const { email, password, username } = inputValue;
 
     const handleOnChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -67,7 +67,7 @@ const SignupPage: React.FC = () => {
 
     // The server refuses /auth/signup too; this only keeps the page from
     // offering a form that cannot work.
-    if (!loading && !signupEnabled) {
+    if (!loading && (!signupEnabled || !localAuthEnabled)) {
         return <Navigate to="/login" replace />;
     }
 

@@ -24,6 +24,7 @@ export interface SignupResponse {
 
 /** GET /api/auth/config: public, tells the login screens what the server allows. */
 export interface AuthConfig {
+    localAuthEnabled: boolean;
     signupEnabled: boolean;
     oidcEnabled: boolean;
     oidcProviderName: string;
