@@ -1055,5 +1055,45 @@
         "sortBy": "Ordenar por",
         "sortReleases": "Más lanzamientos",
         "sortName": "Nombre (A-Z)"
+    },
+    "pwa": {
+        "bannerAriaLabel": "Instalar la aplicación web Musivault",
+        "bannerText": "Musivault también se puede instalar como aplicación en ordenador, Android o iOS.",
+        "installAction": "Instalar",
+        "installNow": "Instalar Musivault",
+        "howToInstall": "Cómo instalar",
+        "dismiss": "Ocultar sugerencia de instalación",
+        "modalTitle": "Instalar Musivault",
+        "modalSubtitle": "Añade Musivault a tu dispositivo para acceder rápidamente en su propia ventana.",
+        "settingsTitle": "Instalar aplicación web",
+        "settingsDescription": "Usa Musivault como aplicación independiente en ordenador, Android o iOS.",
+        "firefoxDesktopNote": "En ordenador, la instalación de aplicaciones web es compatible con Chrome, Edge, Brave, Vivaldi y Safari en macOS.",
+        "platforms": {
+            "desktop": "Ordenador",
+            "android": "Android",
+            "ios": "iOS"
+        },
+        "steps": {
+            "desktop": {
+                "step1": "Haz clic en el icono de instalación en la barra de direcciones o abre el menú del navegador.",
+                "step2": "Selecciona «Instalar Musivault» o «Instalar aplicación web».",
+                "step3": "Confirma para abrir Musivault en su propia ventana."
+            },
+            "desktopSafari": {
+                "step1": "Haz clic en el botón Compartir en la barra de Safari o abre el menú Archivo.",
+                "step2": "Selecciona «Añadir al Dock».",
+                "step3": "Haz clic en «Añadir» para mantener Musivault en tu Dock."
+            },
+            "android": {
+                "step1": "Toca el menú del navegador en la esquina superior derecha.",
+                "step2": "Selecciona «Instalar aplicación» o «Añadir a la pantalla de inicio».",
+                "step3": "Confirma para añadir Musivault a tu pantalla de inicio."
+            },
+            "ios": {
+                "step1": "Abre Musivault en Safari y toca el botón Compartir en la barra de herramientas.",
+                "step2": "Desplázate hacia abajo y toca «Añadir a la pantalla de inicio».",
+                "step3": "Toca «Añadir» para colocar Musivault en tu pantalla de inicio."
+            }
+        }
     }
 }

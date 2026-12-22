@@ -3,6 +3,7 @@ import { Outlet, useNavigate, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import Navbar from '../Navigation/Navbar';
 import Footer from '../Navigation/Footer';
+import PwaInstallBanner from '../Common/PwaInstallBanner';
 import { useTheme } from '../../context/ThemeContext';
 import { toastService } from '../../utils/toast';
 import { CollectionProvider } from '../../context/CollectionContext';
@@ -101,6 +102,7 @@ const PrivateLayout: React.FC = () => {
         <div className="flex flex-col min-h-screen">
             <div className={`flex-1 min-w-0 w-full p-4 md:p-8 ${contentWidthClass(wideScreenMode)}`}>
                 <Navbar username={username} isAdmin={isAdmin} onLogout={handleLogout} />
+                <PwaInstallBanner />
                 <main>
                     <CollectionProvider>
                         <Outlet context={{ username, email, displayName, userId, isAdmin, refreshUser: verifyUser } satisfies PrivateOutletContext} />
