@@ -5,10 +5,12 @@ import { useCollectionData } from '../hooks/collection/useCollectionData';
 import { useCollectionStats } from '../hooks/collection/useCollectionStats';
 import { useCollectionSyncInfo } from '../hooks/collection/useCollectionSyncInfo';
 import { useValueHistory } from '../hooks/collection/useValueHistory';
+import { useValueMovers } from '../hooks/collection/useValueMovers';
 import { useRefreshOnVisible } from '../hooks/useRefreshOnVisible';
 import StatsKpiRow from '../components/Stats/StatsKpiRow';
 import DistributionSection from '../components/Stats/DistributionSection';
 import TopValueItems from '../components/Stats/TopValueItems';
+import ValueMovers from '../components/Stats/ValueMovers';
 import { useCurrency } from '../hooks/useCurrency';
 import { formatAxisDate, toChartPoints } from '../utils/valueHistoryChart';
 
@@ -18,6 +20,13 @@ const StatsPage: React.FC = () => {
     const stats = useCollectionStats(collection);
     const syncInfo = useCollectionSyncInfo(collection.length > 0);
     const { points, reload } = useValueHistory();
+    const {
+        period: moversPeriod,
+        setPeriod: setMoversPeriod,
+        data: moversData,
+        isLoading: isMoversLoading,
+        reload: reloadMovers,
+    } = useValueMovers();
     const { formatValue, formatCompactValue } = useCurrency();
 
     // A numeric timestamp lets the axis space the sparse points by time instead of by position.
@@ -30,8 +39,9 @@ const StatsPage: React.FC = () => {
     // collection loaded earlier by the provider.
     useRefreshOnVisible(useCallback(() => {
         void reload();
+        void reloadMovers();
         void refreshCollection();
-    }, [reload, refreshCollection]));
+    }, [reload, reloadMovers, refreshCollection]));
 
     const formatDateTime = (value: string) => {
         return new Date(value).toLocaleString(i18n.language, {
@@ -64,6 +74,13 @@ const StatsPage: React.FC = () => {
             <DistributionSection stats={stats} />
 
             <TopValueItems collection={collection} />
+
+            <ValueMovers
+                data={moversData}
+                period={moversPeriod}
+                isLoading={isMoversLoading}
+                onPeriodChange={setMoversPeriod}
+            />
 
             {/* Evolution Graph Section. Two points minimum: a single one draws
                 no line and reads as a broken chart rather than a young one. */}

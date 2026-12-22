@@ -29,6 +29,7 @@ import { discogsService } from './discogs.service';
 import { processImportRow, upsertAlbumFromDiscogs } from './import.service';
 import { applyWantlistPlan, compareWantlist, loadWants, planWantlistApply } from './wantlistSync.service';
 import { rebuildValueHistory, recordValueSnapshot } from './valueSnapshot.service';
+import { recordReleasePriceSnapshot } from './releasePriceSnapshot.service';
 
 /** Failures kept in the report; the counts always show the full numbers. */
 const MAX_FAILURES = 100;
@@ -98,6 +99,7 @@ export async function relinkItem(
     item.formatVerification = null;
     item.priceCache = buildPriceCache(await discogsService.getMarketplaceStats(release.releaseId, { retryOnRateLimit: true }));
     await item.save();
+    await recordReleasePriceSnapshot(release.releaseId, item.priceCache);
     return undefined;
 }
 

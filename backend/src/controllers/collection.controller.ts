@@ -16,6 +16,12 @@ import { discogsRequest, stripArtistSuffixes } from '../utils/discogs.utils';
 import type { DiscogsReleaseResponse } from '../types/discogs.types';
 import AdminTaskExecution from '../models/AdminTaskExecution';
 import { getValueForItem, getValueHistory, recordValueSnapshot } from '../services/valueSnapshot.service';
+import {
+  getItemPriceHistory,
+  getValueMovers,
+  parseValueChangePeriod,
+  recordReleasePriceSnapshot
+} from '../services/releasePriceSnapshot.service';
 import { validateCustomFieldValues } from './customFields.controller';
 import { COVERS_DIR } from '../config/uploads.config';
 import { logger } from '../config/logger.config';
@@ -141,6 +147,8 @@ export async function executePriceSync(
       for (const item of releaseItems) {
         item.priceCache = priceCache;
       }
+
+      await recordReleasePriceSnapshot(discogsId, priceCache);
 
       syncedReleases++;
       syncedItems += releaseItems.length;
@@ -543,6 +551,7 @@ export async function addToCollection(req: Request, res: Response) {
 
     // Create collection item
     const priceStats = discogsId ? await getMarketplaceStats(discogsId) : null;
+    const priceCache = buildPriceCache(priceStats);
 
     const newItem = new CollectionItem({
       user: req.user._id,
@@ -550,9 +559,13 @@ export async function addToCollection(req: Request, res: Response) {
       format: format,
       mediaCondition: mediaCondition || null,
       sleeveCondition: sleeveCondition || null,
-      priceCache: buildPriceCache(priceStats),
+      priceCache,
     });
     await newItem.save();
+
+    if (discogsId && priceCache) {
+      await recordReleasePriceSnapshot(discogsId, priceCache);
+    }
 
     res.status(201).json({ message: 'Album added to your collection!', item: newItem });
   } catch (error) {
@@ -791,7 +804,8 @@ export async function rematchAlbum(req: Request, res: Response) {
       };
     }
 
-    item.priceCache = buildPriceCache(await getMarketplaceStats(newDiscogsId));
+    const rematchedPriceCache = buildPriceCache(await getMarketplaceStats(newDiscogsId));
+    item.priceCache = rematchedPriceCache;
 
     // Rematching replaces the edition, so edits made to the old one no longer apply.
     const customCover = item.albumOverrides?.cover_image;
@@ -802,6 +816,10 @@ export async function rematchAlbum(req: Request, res: Response) {
     item.album = albumId;
 
     await item.save();
+
+    if (rematchedPriceCache) {
+      await recordReleasePriceSnapshot(newDiscogsId, rematchedPriceCache);
+    }
 
     // Only after the save, so a failed rematch keeps the cover. A cover an album entry uses is not this item's.
     if (customCover && customCover !== current.cover_image && customCover !== album.cover_image) {
@@ -1565,22 +1583,22 @@ async function fetchPriceForItem(itemId: string, discogsId: number): Promise<voi
   try {
     const stats = await getMarketplaceStats(discogsId);
     if (stats) {
+      const priceCache = {
+        mint: stats.mint,
+        nearMint: stats.nearMint,
+        veryGoodPlus: stats.veryGoodPlus,
+        veryGood: stats.veryGood,
+        goodPlus: stats.goodPlus,
+        good: stats.good,
+        fair: stats.fair,
+        poor: stats.poor,
+        currency: stats.currency,
+        updatedAt: new Date(),
+      };
       await CollectionItem.findByIdAndUpdate(itemId, {
-        $set: {
-          priceCache: {
-            mint: stats.mint,
-            nearMint: stats.nearMint,
-            veryGoodPlus: stats.veryGoodPlus,
-            veryGood: stats.veryGood,
-            goodPlus: stats.goodPlus,
-            good: stats.good,
-            fair: stats.fair,
-            poor: stats.poor,
-            currency: stats.currency,
-            updatedAt: new Date(),
-          }
-        }
+        $set: { priceCache }
       });
+      await recordReleasePriceSnapshot(discogsId, priceCache);
     }
   } catch (err) {
     logger.error({ err }, `[PriceSync] Error fetching price for item ${itemId}`);
@@ -1656,6 +1674,42 @@ export async function getCollectionValueHistory(req: Request, res: Response) {
   }
 }
 
+export async function getCollectionValueMovers(req: Request, res: Response) {
+  try {
+    if (!req.user) {
+      res.status(401).json({ message: 'Unauthorized' });
+      return;
+    }
+
+    const period = parseValueChangePeriod(req.query.period);
+    res.status(200).json(await getValueMovers(req.user._id, period));
+  } catch (error) {
+    logger.error({ err: error }, 'Error fetching collection value movers');
+    res.status(500).json({ message: 'Internal server error' });
+  }
+}
+
+export async function getCollectionItemPriceHistory(req: Request, res: Response) {
+  try {
+    if (!req.user) {
+      res.status(401).json({ message: 'Unauthorized' });
+      return;
+    }
+
+    const { itemId } = req.params;
+    const history = await getItemPriceHistory(req.user._id, itemId);
+    if (!history) {
+      res.status(404).json({ message: 'Item not found in your collection' });
+      return;
+    }
+
+    res.status(200).json(history);
+  } catch (error) {
+    logger.error({ err: error }, `Error fetching price history for item ${req.params?.itemId}`);
+    res.status(500).json({ message: 'Internal server error' });
+  }
+}
+
 export async function syncItemPrice(req: Request, res: Response) {
   try {
     if (!req.user) {
@@ -1693,7 +1747,8 @@ export async function syncItemPrice(req: Request, res: Response) {
         updatedAt: new Date(),
       };
       await item.save();
-      
+      await recordReleasePriceSnapshot(item.album.discogsId, item.priceCache);
+
       res.status(200).json({ 
         message: 'Price updated successfully', 
         priceCache: item.priceCache,

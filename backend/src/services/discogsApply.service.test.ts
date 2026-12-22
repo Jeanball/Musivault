@@ -6,6 +6,7 @@ vi.mock('./discogs.service', () => ({
     discogsService: { fetchByReleaseId: vi.fn(), getMarketplaceStats: vi.fn() }
 }));
 vi.mock('./import.service', () => ({ upsertAlbumFromDiscogs: vi.fn(), processImportRow: vi.fn() }));
+vi.mock('./releasePriceSnapshot.service', () => ({ recordReleasePriceSnapshot: vi.fn().mockResolvedValue(true) }));
 
 import CollectionItem from '../models/CollectionItem';
 import { discogsService } from './discogs.service';

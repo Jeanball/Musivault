@@ -19,6 +19,8 @@ import {
     updateManualAlbum,
     getCollectionSyncInfo,
     getCollectionValueHistory,
+    getCollectionValueMovers,
+    getCollectionItemPriceHistory,
     syncItemPrice,
     refreshItemFromDiscogs,
     updateDiscogsAlbum,
@@ -41,6 +43,7 @@ router.get('/import/logs/:logId/download', protectRoute, downloadImportLog);
 router.get('/styles', protectRoute, getStyles);
 router.get('/sync-info', protectRoute, getCollectionSyncInfo);
 router.get('/value-history', protectRoute, getCollectionValueHistory);
+router.get('/value-movers', protectRoute, getCollectionValueMovers);
 
 // Manual album entry (must be before /:itemId to avoid route conflicts)
 router.post('/manual', protectRoute, uploadCover, addManualAlbum);
@@ -54,6 +57,7 @@ router.post('/:itemId/album/restore', protectRoute, restoreDiscogsAlbum);
 router.post('/', protectRoute, addToCollection);
 router.get('/', protectRoute, getMyCollection);
 router.get('/:itemId', protectRoute, getCollectionItemById);
+router.get('/:itemId/price-history', protectRoute, getCollectionItemPriceHistory);
 router.put('/:itemId', protectRoute, updateCollectionItem);
 router.post('/:itemId/ignore-format-alert', protectRoute, ignoreFormatVerificationAlert);
 router.post('/:itemId/restore-format-alert', protectRoute, restoreFormatVerificationAlert);

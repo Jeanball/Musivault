@@ -32,6 +32,8 @@ import Tracklist from '../components/Common/Tracklist';
 import ReleaseLinks from '../components/Common/ReleaseLinks';
 import BackButton from '../components/Common/BackButton';
 import ManualAlbumEditModal from '../components/Modal/ManualAlbumEditModal';
+import AlbumPriceHistoryChart from '../components/Price/AlbumPriceHistoryChart';
+import { useItemPriceHistory } from '../hooks/collection/useItemPriceHistory';
 import { useCurrency } from '../hooks/useCurrency';
 
 interface AlbumDetailLocationState {
@@ -63,6 +65,17 @@ const AlbumDetailPage: React.FC = () => {
     const [isRestoringDiscogs, setIsRestoringDiscogs] = useState(false);
     const { formatValue } = useCurrency();
     const backTarget = (location.state as AlbumDetailLocationState | null)?.backTo || '/app/collection';
+    const isPriceHistoryEligible = Boolean(
+        item &&
+        !item.album.isManual &&
+        item.album.discogsId &&
+        !(item.manualValue != null && item.manualValue > 0)
+    );
+    const {
+        history: priceHistory,
+        isLoading: isPriceHistoryLoading,
+        reload: reloadPriceHistory,
+    } = useItemPriceHistory(item?._id, isPriceHistoryEligible);
 
     useEffect(() => {
         if (itemId) {
@@ -119,6 +132,7 @@ const AlbumDetailPage: React.FC = () => {
         try {
             const updated = await syncItemPrice(item._id);
             setItem({ ...item, priceCache: updated.priceCache });
+            void reloadPriceHistory();
             toastService.success(t('album.priceUpdated'));
         } catch (error) {
             console.error('Failed to sync price:', error);
@@ -278,6 +292,7 @@ const AlbumDetailPage: React.FC = () => {
         setItem(updated);
         setIsEditingManual(false);
         setIsEditingDiscogs(false);
+        void reloadPriceHistory();
         void refreshCollection({ silent: true });
     };
 
@@ -558,6 +573,13 @@ const AlbumDetailPage: React.FC = () => {
                     </div>
                 </div>
             </div>
+
+            {isPriceHistoryEligible && (
+                <AlbumPriceHistoryChart
+                    history={priceHistory}
+                    isLoading={isPriceHistoryLoading}
+                />
+            )}
 
             {isEditingManual && (
                 <ManualAlbumEditModal

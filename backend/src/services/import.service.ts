@@ -12,6 +12,7 @@ import { loadCustomFieldsWithUuids } from './customFields.service';
 import { stripArtistSuffixes, wantedFormatTags } from '../utils/discogs.utils';
 import { parseCustomFieldHeader } from '../utils/customFields.utils';
 import { buildPriceCache } from '../utils/price.utils';
+import { recordReleasePriceSnapshot } from './releasePriceSnapshot.service';
 import { saveCoverFromBase64, downloadCoverToLocal } from '../utils/cover.utils';
 import { FoundAlbumInfo } from '../types/discogs.types';
 import { logger } from '../config/logger.config';
@@ -570,11 +571,12 @@ export async function processImportRow(
 
     // Add to collection, with the format details and price an item added from search gets
     const formatDetails = found.formats?.find(f => f.name.toLowerCase() === format.toLowerCase());
+    const priceCache = buildPriceCache(await discogsService.getMarketplaceStats(found.discogsId, { retryOnRateLimit: options.retryOnRateLimit }));
     const newItem = new CollectionItem({
         user: userId,
         album: album._id,
         format: { name: format, descriptions: formatDetails?.descriptions || [], text: formatDetails?.text || '' },
-        priceCache: buildPriceCache(await discogsService.getMarketplaceStats(found.discogsId, { retryOnRateLimit: options.retryOnRateLimit })),
+        priceCache,
         mediaCondition: row.mediaCondition || null,
         sleeveCondition: row.sleeveCondition || null,
         manualValue: row.value ?? null,
@@ -583,6 +585,7 @@ export async function processImportRow(
         discogsInstanceId: options.discogsInstanceId
     });
     await newItem.save();
+    await recordReleasePriceSnapshot(found.discogsId, priceCache);
     logger.debug(`[Import] Added to collection: ${album.title} (${format})`);
 
     return { success: true, matchedData: found, matchMethod };

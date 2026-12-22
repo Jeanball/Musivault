@@ -16,6 +16,7 @@ import { migrateAlbumData } from './migrate-album-data';
 import { backfillValueSnapshots } from './backfill-value-snapshots';
 import { backfillCustomFieldUuids } from './backfill-custom-field-uuids';
 import { backfillManualAlbumOwners } from './backfill-manual-album-owners';
+import { backfillReleasePriceSnapshots } from './backfill-release-price-snapshots';
 import { logger } from '../config/logger.config';
 
 interface MigrationDefinition {
@@ -121,6 +122,15 @@ const MIGRATIONS: MigrationDefinition[] = [
     run: async () => {
       await backfillManualAlbumOwners();
       return 'Manual album owners assigned';
+    }
+  },
+  {
+    id: '2026-12-22_backfill-release-price-snapshots',
+    description: 'Seed per-release price history baselines from existing price caches',
+    type: 'background',
+    run: async () => {
+      const count = await backfillReleasePriceSnapshots();
+      return `${count} release price snapshot(s) written`;
     }
   },
 ];

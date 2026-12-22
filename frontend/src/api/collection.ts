@@ -17,6 +17,43 @@ export interface ValuePoint {
     itemCount: number;
 }
 
+export type ValueChangePeriod = '30d' | '90d' | '1y' | 'all';
+
+export interface ValueMoverItem {
+    itemId: string;
+    albumId: string;
+    discogsId: number;
+    title: string;
+    artist: string;
+    coverImage: string;
+    mediaCondition: string | null;
+    startDate: string;
+    endDate: string;
+    startValue: number;
+    currentValue: number;
+    changeAmount: number;
+    changePercent: number;
+}
+
+export interface ValueMoversResponse {
+    period: ValueChangePeriod;
+    trackedCount: number;
+    comparedCount: number;
+    items: ValueMoverItem[];
+}
+
+export interface ItemPricePoint {
+    date: string;
+    value: number;
+}
+
+export interface ItemPriceHistoryResponse {
+    eligible: boolean;
+    condition: string;
+    currency: string;
+    points: ItemPricePoint[];
+}
+
 export async function getCollection(
     sort?: 'latest',
     limit?: number
@@ -39,6 +76,20 @@ export async function getSyncInfo(): Promise<CollectionSyncInfo> {
 
 export async function getValueHistory(): Promise<ValuePoint[]> {
     const { data } = await client.get<ValuePoint[]>('/collection/value-history');
+    return data;
+}
+
+export async function getValueMovers(
+    period: ValueChangePeriod = 'all'
+): Promise<ValueMoversResponse> {
+    const { data } = await client.get<ValueMoversResponse>('/collection/value-movers', {
+        params: { period },
+    });
+    return data;
+}
+
+export async function getItemPriceHistory(itemId: string): Promise<ItemPriceHistoryResponse> {
+    const { data } = await client.get<ItemPriceHistoryResponse>(`/collection/${itemId}/price-history`);
     return data;
 }
 

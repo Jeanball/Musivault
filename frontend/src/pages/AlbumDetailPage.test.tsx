@@ -21,6 +21,7 @@ vi.mock('react-router', () => ({
 }));
 vi.mock('../api/collection', () => ({
     getCollectionItem: vi.fn(),
+    getItemPriceHistory: vi.fn().mockResolvedValue({ eligible: false, condition: 'VG+', currency: 'USD', points: [] }),
     syncItemPrice: vi.fn(),
     refreshItemFromDiscogs: vi.fn(),
     removeFromCollection: vi.fn(),
