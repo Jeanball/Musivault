@@ -9,7 +9,7 @@ import ImportLog, { IImportLog, IImportLogEntry } from '../models/ImportLog';
 import User from '../models/User';
 import { discogsService } from './discogs.service';
 import { loadCustomFieldsWithUuids } from './customFields.service';
-import { stripArtistSuffixes } from '../utils/discogs.utils';
+import { stripArtistSuffixes, wantedFormatTags } from '../utils/discogs.utils';
 import { parseCustomFieldHeader } from '../utils/customFields.utils';
 import { buildPriceCache } from '../utils/price.utils';
 import { saveCoverFromBase64, downloadCoverToLocal } from '../utils/cover.utils';
@@ -448,6 +448,30 @@ export async function upsertAlbumFromDiscogs(found: FoundAlbumInfo) {
     return album;
 }
 
+/** A vinyl size as the CSV may name it (`7"`, `12"`): a pressing detail, not a format name like Cassette. */
+const SIZE_NAME = /^\d+(½)?"$/;
+
+/**
+ * The format name to save an imported item under (`Vinyl`, `CD`, `Cassette`…). The caller's wins; then the
+ * release's own format that the row names (a `Cassette` row on a cassette release); then Vinyl or CD as the
+ * row says it; then the row's own word for it (`Cassette` on a release Discogs lists otherwise, a size excluded);
+ * then the release's first format, and `Vinyl`.
+ */
+export function chooseFormatName(row: CsvRow, found: FoundAlbumInfo, callerFormat?: string): string {
+    if (callerFormat) return callerFormat;
+
+    const named = wantedFormatTags(row.formatName);
+    const fromRelease = found.formats?.find(f => named.includes(f.name.toLowerCase()))?.name;
+    if (fromRelease) return fromRelease;
+
+    if (row.format) return row.format;
+
+    const rowsWord = row.formatName?.split(',')[0].trim();
+    if (rowsWord && !SIZE_NAME.test(rowsWord)) return rowsWord;
+
+    return found.formats?.[0]?.name || found.format || 'Vinyl';
+}
+
 /**
  * Process a single import row: search Discogs, create/find album, add to collection
  * Returns detailed result including matched data for logging
@@ -478,6 +502,9 @@ export async function processImportRow(
         return createManualAlbumFromRow(row, userId, options, customFields);
     }
 
+    // What the row says it is, to prefer a release of that format; undefined when the file has no format column.
+    const wantedFormat = options.formatName || row.formatName || row.format;
+
     let found: FoundAlbumInfo | null = null;
     let matchMethod: 'releaseId' | 'catalogNumber' | 'search' = 'search';
 
@@ -494,7 +521,7 @@ export async function processImportRow(
     // Priority 2: Catalog number search
     if (!found && row.catalogNumber) {
         logger.debug(`[Import] Trying catalog number search: ${row.catalogNumber}`);
-        found = await discogsService.searchByCatalogNumber(row.catalogNumber, row.artist, row.album);
+        found = await discogsService.searchByCatalogNumber(row.catalogNumber, row.artist, row.album, wantedFormat);
         if (found) {
             matchMethod = 'catalogNumber';
             logger.debug(`[Import] Matched via catalog number: ${found.artist} - ${found.title}`);
@@ -504,7 +531,7 @@ export async function processImportRow(
     // Priority 3: Standard artist/album search
     if (!found && row.artist && row.album) {
         logger.debug(`[Import] Trying artist/album search: ${row.artist} - ${row.album}`);
-        found = await discogsService.searchByArtistAlbum(row.artist, row.album, row.year);
+        found = await discogsService.searchByArtistAlbum(row.artist, row.album, row.year, wantedFormat);
         if (found) {
             matchMethod = 'search';
             logger.debug(`[Import] Matched via search: ${found.artist} - ${found.title}`);
@@ -521,8 +548,7 @@ export async function processImportRow(
         found = await discogsService.fetchByReleaseId(found.discogsId, { retryOnRateLimit: options.retryOnRateLimit }) ?? found;
     }
 
-    // Determine format: the caller's, then the CSV value, then Discogs', then Vinyl
-    const format = options.formatName || row.format || found.format || 'Vinyl';
+    const format = chooseFormatName(row, found, options.formatName);
 
     const album = await upsertAlbumFromDiscogs(found);
 
