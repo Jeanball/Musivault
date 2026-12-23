@@ -148,7 +148,9 @@
         "loginSuccess": "¡Conexión exitosa!",
         "loginError": "Credenciales inválidas",
         "signupError": "Registro fallido",
-        "serverUnavailable": "No se puede conectar con el servidor. Inténtalo de nuevo en un momento."
+        "serverUnavailable": "No se puede conectar con el servidor. Inténtalo de nuevo en un momento.",
+        "sessionNotKept": "Has iniciado sesión, pero tu navegador no guardó la sesión. Comprueba que las cookies están permitidas para este sitio e inténtalo de nuevo.",
+        "sessionNotKeptInsecure": "Has iniciado sesión, pero tu navegador no guardó la sesión. La cookie de inicio de sesión de Musivault solo se conserva con HTTPS (o en localhost) y esta página usa HTTP simple. Ábrela con HTTPS; si administras el servidor, colócalo detrás de HTTPS."
     },
     "home": {
         "greetingMorning": "Buenos días",

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { allowsLocalNetworkOrigins, getCorsOrigins, isLocalNetworkOrigin, isSameOriginRequest } from './cors.config';
 
@@ -92,5 +94,22 @@ describe('isSameOriginRequest', () => {
         expect(isSameOriginRequest('https://music.example.com.evil.com', 'music.example.com')).toBe(false);
         expect(isSameOriginRequest('https://music.example.com', undefined)).toBe(false);
         expect(isSameOriginRequest('not a url', 'music.example.com')).toBe(false);
+    });
+});
+
+describe('the shipped nginx and isSameOriginRequest', () => {
+    // isSameOriginRequest compares the Origin with the Host header, and a browser's Origin carries the port
+    // (http://host:3000). nginx's $host has no port, so a deployment on a port other than 80/443 (the default
+    // compose file maps 3000) would refuse every login with "Not allowed by CORS". $http_host keeps the port.
+    const nginx = readFileSync(path.resolve(__dirname, '../../../frontend/nginx.conf.template'), 'utf8');
+    const hostHeaders = nginx.split('\n').filter(line => /proxy_set_header\s+Host\b/.test(line));
+
+    it('proxies /api and /uploads with the Host header the client sent, port included', () => {
+        expect(hostHeaders).toHaveLength(2);
+        for (const line of hostHeaders) expect(line).toMatch(/\$http_host;/);
+    });
+
+    it('accepts the pair nginx then sends for a deployment on port 3000', () => {
+        expect(isSameOriginRequest('http://192.168.1.5:3000', '192.168.1.5:3000')).toBe(true);
     });
 });

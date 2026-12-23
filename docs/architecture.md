@@ -118,7 +118,7 @@ backend/src/
 |---|---|
 | `/api/auth` | Signup, login, logout, token verification, auth config, OIDC (`/api/auth/oidc/…`) |
 | `/api/users` | Profile and account changes |
-| `/api/collection` | The user's collection: list, add (Discogs or manual), edit, delete, import CSV, export, stats, value |
+| `/api/collection` | The user's collection: list, add (Discogs or manual), edit, delete, import CSV, export, stats, value, value history, value movers and one record's price history |
 | `/api/wantlist` | Wantlist: list, add, remove, price check (copying from Discogs is part of `/api/discogs-sync`) |
 | `/api/discogs` | Discogs search, release, master and artist lookups |
 | `/api/discogs-account` | Connect, test and disconnect a user's Discogs account |
@@ -152,6 +152,7 @@ All collections are in one MongoDB database. The important ones:
 | `WantItem` | One wanted release of a user, with origin (`discogs` or `musivault`) and the last market data | Unique per user and release |
 | `CustomFieldDefinition` | A user's custom columns | Values live on the collection item |
 | `ValueSnapshot` | The collection's value over time, for the chart | Written by the price refresh task and when the collection's value changes |
+| `ReleasePriceSnapshot` | The prices of a Discogs release for every condition on one day, for the price history and the value changes | Keyed by `discogsId`, not by item, so owners of the same pressing share one history; one per release per day, and only written when a price differs from the latest one, so an unchanged release adds nothing. Written when a price is fetched: adding, importing, rematching, restoring, the weekly refresh, a Discogs check apply and a single "sync price" |
 | `DiscogsSyncReport` | The last Discogs check of a user | |
 | `ExchangeRates` | Cached currency rates | Refreshed daily |
 | `UpcomingRelease`, `RecordShopCache`, `ConcertCache` | Caches for Discover | Time-to-live based |
@@ -246,7 +247,13 @@ frontend/src/
 - **Language:** react-i18next, every user-visible string comes from `locales/`, with plural keys (`_one`, `_other`).
 - **Logic stays out of components** where it can: sort, filter and format code is in `utils/` so it can be tested
   without rendering. Charts (Recharts) do not render in the test environment, so their data code is separate.
-- It is installable as a PWA through a web manifest (`public/manifest.json`); there is no service worker, so it does not work offline.
+- It is installable as a PWA: a web manifest (`public/manifest.json`) and a minimal service worker (`public/sw.js`,
+  registered by `utils/registerServiceWorker.ts`, which does nothing where service workers are refused, such as plain
+  HTTP on a LAN address). The worker is network-first and only handles page navigations: it never caches `/api/` or the
+  hashed bundles, and when the server cannot be reached it shows an offline page. So the app is installable but does not
+  work offline. nginx serves `manifest.json` and `sw.js` with `no-cache` so an update reaches installed copies.
+  The install banner, its instructions dialog and the Settings → About section live in `context/PwaInstallContext.tsx`
+  and `utils/pwa.ts`; the banner stays hidden once dismissed (`musivault.pwaInstallDismissed` in `localStorage`).
 
 ## Cross-cutting rules
 

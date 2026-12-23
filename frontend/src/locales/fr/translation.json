@@ -150,7 +150,9 @@
         "loginSuccess": "Connexion réussie !",
         "loginError": "Identifiants invalides",
         "signupError": "L'inscription a échoué",
-        "serverUnavailable": "Impossible de joindre le serveur. Réessayez dans un instant."
+        "serverUnavailable": "Impossible de joindre le serveur. Réessayez dans un instant.",
+        "sessionNotKept": "Connecté, mais votre navigateur n'a pas gardé la session. Vérifiez que les cookies sont autorisés pour ce site, puis réessayez.",
+        "sessionNotKeptInsecure": "Connecté, mais votre navigateur n'a pas gardé la session. Le cookie de connexion de Musivault n'est conservé qu'en HTTPS (ou sur localhost), et cette page est en HTTP simple. Ouvrez-la en HTTPS ; si vous gérez le serveur, placez-le derrière HTTPS."
     },
     "home": {
         "greetingMorning": "Bonjour",

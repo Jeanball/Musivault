@@ -148,7 +148,9 @@
         "loginSuccess": "Verbindung erfolgreich!",
         "loginError": "Ungültige Anmeldedaten",
         "signupError": "Registrierung fehlgeschlagen",
-        "serverUnavailable": "Der Server ist nicht erreichbar. Versuche es gleich noch einmal."
+        "serverUnavailable": "Der Server ist nicht erreichbar. Versuche es gleich noch einmal.",
+        "sessionNotKept": "Angemeldet, aber dein Browser hat die Sitzung nicht behalten. Prüfe, ob Cookies für diese Seite erlaubt sind, und versuche es erneut.",
+        "sessionNotKeptInsecure": "Angemeldet, aber dein Browser hat die Sitzung nicht behalten. Das Anmelde-Cookie von Musivault wird nur über HTTPS (oder auf localhost) gespeichert, und diese Seite läuft über einfaches HTTP. Öffne sie über HTTPS; wenn du den Server betreibst, stelle ihn hinter HTTPS."
     },
     "home": {
         "greetingMorning": "Guten Morgen",

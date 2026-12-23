@@ -144,7 +144,9 @@
         "loginSuccess": "连接成功！",
         "loginError": "凭证无效",
         "signupError": "注册失败",
-        "serverUnavailable": "无法连接到服务器，请稍后重试。"
+        "serverUnavailable": "无法连接到服务器，请稍后重试。",
+        "sessionNotKept": "已登录，但浏览器没有保留会话。请检查此网站是否允许 Cookie，然后重试。",
+        "sessionNotKeptInsecure": "已登录，但浏览器没有保留会话。Musivault 的登录 Cookie 只在 HTTPS（或 localhost）下保留，而此页面使用的是普通 HTTP。请通过 HTTPS 打开；如果你运行服务器，请将其置于 HTTPS 之后。"
     },
     "home": {
         "greetingMorning": "早上好",
