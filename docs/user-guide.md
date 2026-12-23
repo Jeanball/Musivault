@@ -24,7 +24,11 @@ phone, a bar at the bottom has Search, Discover, Collection, Stats and Account. 
 one entry there, with a switch at the top of both pages.
 
 **Install it** on a phone or computer from your browser's menu ("Add to Home Screen" or "Install"). It then opens
-like an app. It needs the server to be reachable; there is no offline mode.
+like an app. Musivault also offers it: a bar near the top of the page (on a computer or phone, until you dismiss it or
+install) and an **Install Web App** entry in Settings → About. Where the browser allows it, one button installs; otherwise
+a dialog gives the steps for your device and browser (for example Share → Add to Home Screen on an iPhone). Browsers
+only install from a secure address (HTTPS, or `localhost`), so over plain HTTP the bar still shows but there may be
+nothing to install. It needs the server to be reachable; offline you only see a page saying so.
 
 ## The collection
 
@@ -92,6 +96,13 @@ Prices come from Discogs. What you see depends on how the server is set up:
 Prices are refreshed in the background about once a week; the date of the last update is shown. You can also set a
 **manual value** for a record. The [Stats](#statistics) page adds the total value and how it evolved.
 
+**Price history.** Each time Musivault fetches a record's prices (when you add it, import it, refresh it, or in the
+weekly refresh) it keeps them, and only when they changed. A record's page then draws a **Price history** chart for its
+current condition, over 30 days, 90 days, a year or since added, with the change in amount and percent. A record just
+added shows only a baseline price: the chart needs the next price refresh. Records with a **manual value** and
+records you added by hand have no history, since they have no Discogs price. Records you own in the same pressing share
+one history, and changing your condition for a record shows that condition's earlier prices too.
+
 ## The wantlist
 
 The **Wantlist** is the list of records you are looking for. It sits next to the Collection (a menu item on a
@@ -123,6 +134,10 @@ computer, a switch at the top of the Collection page on a phone).
 
 **Stats** shows totals (records, artists, total value), what you added this week and month, records per artist,
 by decade, by format and by style, how the value evolved over time, and your most valuable records.
+**Value changes by record** ranks the records whose price moved most over 30 days, 90 days, a year or since added,
+as a percent or an amount, gains or losses first. It shows how many of the records it tracks it could compare, because
+a record needs prices from two different days; right after an update it says that baselines are recorded and changes
+appear after the next price refresh. Records with a manual value or added by hand are not tracked.
 
 ## Discover
 
