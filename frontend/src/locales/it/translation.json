@@ -150,7 +150,9 @@
         "loginSuccess": "Connessione riuscita!",
         "loginError": "Credenziali non valide",
         "signupError": "Registrazione non riuscita",
-        "serverUnavailable": "Impossibile raggiungere il server. Riprova tra un momento."
+        "serverUnavailable": "Impossibile raggiungere il server. Riprova tra un momento.",
+        "sessionNotKept": "Accesso effettuato, ma il browser non ha mantenuto la sessione. Controlla che i cookie siano consentiti per questo sito e riprova.",
+        "sessionNotKeptInsecure": "Accesso effettuato, ma il browser non ha mantenuto la sessione. Il cookie di accesso di Musivault viene conservato solo con HTTPS (o su localhost) e questa pagina usa HTTP semplice. Aprila con HTTPS; se gestisci il server, mettilo dietro HTTPS."
     },
     "home": {
         "greetingMorning": "Buongiorno",

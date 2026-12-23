@@ -255,7 +255,7 @@ Administrators see **Administration** in the account menu.
 | Symptom | Likely cause |
 |---|---|
 | "Cannot reach the server" at login | The server refuses the address you use (CORS), or the backend is down. See [configuration → `CORS_ORIGINS`](configuration.md#cors_origins) and check `docker compose logs backend` |
-| Logged out right after login | The site is on plain HTTP: the login cookie is HTTPS-only on a normal installation. Use HTTPS (or `localhost`) |
+| "Signed in, but your browser did not keep the session", or logged out right after login | The site is on plain HTTP: the login cookie is HTTPS-only on a normal installation, so the browser drops it. Use HTTPS (or `localhost`). If the page is already on HTTPS, check that cookies are allowed for the site |
 | No prices | The server has no Discogs seller token and no price fallback |
 | Settings → Discogs says sync isn't turned on | The server has no encryption key. See [configuration → `ENCRYPTION_KEY`](configuration.md#encryption_key) |
 | No concerts | The server has no Ticketmaster key |

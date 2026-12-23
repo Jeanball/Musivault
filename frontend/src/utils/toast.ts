@@ -55,7 +55,7 @@ const toastId = (message: string) => `toast-${message}`;
 
 export const toastService = {
   success: (message: string) => toast.success(message, { ...getSuccessOptions(), toastId: toastId(message) }),
-  error: (message: string) => toast.error(message, { ...getErrorOptions(), toastId: toastId(message) }),
+  error: (message: string, options?: ToastOptions) => toast.error(message, { ...getErrorOptions(), toastId: toastId(message), ...options }),
   info: (message: string) => toast.info(message, { ...getInfoOptions(), toastId: toastId(message) }),
   warning: (message: string) => toast.warning(message, {
     ...baseToastOptions,

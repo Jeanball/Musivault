@@ -150,7 +150,9 @@
         "loginSuccess": "Connection successful!",
         "loginError": "Invalid credentials",
         "signupError": "Registration failed",
-        "serverUnavailable": "Cannot reach the server. Try again in a moment."
+        "serverUnavailable": "Cannot reach the server. Try again in a moment.",
+        "sessionNotKept": "Signed in, but your browser did not keep the session. Check that cookies are allowed for this site, then try again.",
+        "sessionNotKeptInsecure": "Signed in, but your browser did not keep the session. Musivault's sign-in cookie is only kept over HTTPS (or on localhost), and this page is on plain HTTP. Open it over HTTPS; if you run the server, put it behind HTTPS."
     },
     "home": {
         "greetingMorning": "Good morning",

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import LoginPage from './LoginPage';
-import { getAuthConfig, login } from '../api/auth';
+import { getAuthConfig, login, verify } from '../api/auth';
 import { ApiError } from '../api/errors';
 import { toastService } from '../utils/toast';
 
@@ -11,6 +11,7 @@ vi.mock('react-i18next', () => ({
 }));
 vi.mock('../api/auth', () => ({
     login: vi.fn(),
+    verify: vi.fn(),
     getAuthConfig: vi.fn().mockResolvedValue({ localAuthEnabled: true, signupEnabled: true, oidcEnabled: false, oidcProviderName: 'SSO' }),
     OIDC_LOGIN_URL: '/oidc'
 }));
@@ -28,7 +29,19 @@ describe('LoginPage errors', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         vi.mocked(getAuthConfig).mockResolvedValue({ localAuthEnabled: true, signupEnabled: true, oidcEnabled: false, oidcProviderName: 'SSO' });
+        vi.mocked(verify).mockResolvedValue({ status: true } as Awaited<ReturnType<typeof verify>>);
         vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    });
+
+    it('says the session was not kept, and why, when the login worked but the browser dropped the cookie', async () => {
+        vi.mocked(login).mockResolvedValue({} as Awaited<ReturnType<typeof login>>);
+        vi.mocked(verify).mockResolvedValue({ status: false } as Awaited<ReturnType<typeof verify>>);
+
+        await submit();
+
+        // jsdom is on http://localhost, so the cookies-blocked wording applies; the HTTP wording is in sessionCookie.test.ts
+        await waitFor(() => expect(toastService.error).toHaveBeenCalledWith('auth.sessionNotKept', { autoClose: 15000 }));
+        expect(toastService.error).not.toHaveBeenCalledWith('auth.loginError');
     });
 
     it('shows the backend\'s message for a wrong password', async () => {

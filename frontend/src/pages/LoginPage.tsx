@@ -5,9 +5,10 @@ import { useLatest } from '../hooks/useLatest';
 import { useTranslation } from 'react-i18next';
 import Footer from "../components/Navigation/Footer";
 import { toastService } from "../utils/toast";
-import { login, OIDC_LOGIN_URL } from "../api/auth";
+import { login, verify, OIDC_LOGIN_URL } from "../api/auth";
 import { useAuthConfig } from "../hooks/useAuthConfig";
 import { isApiError, isServerUnavailable } from "../api/errors";
+import { sessionNotKeptReason } from "../utils/sessionCookie";
 
 // Interface for the form state
 interface LoginFormState {
@@ -47,7 +48,17 @@ const LoginPage: React.FC = () => {
         e.preventDefault();
         try {
             await login(inputValue);
-            navigate("/app", { state: { showLoginSuccess: true } });
+            // The password was right, but a browser that refused the cookie (plain HTTP, or cookies blocked)
+            // would send the user straight back here with no explanation.
+            const session = await verify();
+            if (!session.status) {
+                toastService.error(
+                    t(sessionNotKeptReason() === 'insecure' ? 'auth.sessionNotKeptInsecure' : 'auth.sessionNotKept'),
+                    { autoClose: 15000 },
+                );
+            } else {
+                navigate("/app", { state: { showLoginSuccess: true } });
+            }
 
         } catch (error) {
             console.log(error);
