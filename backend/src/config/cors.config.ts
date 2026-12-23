@@ -67,7 +67,8 @@ export function isLocalNetworkOrigin(origin: string): boolean {
 
 /**
  * True when `origin` (the `Origin` header) names the host the request was sent to (the `Host`
- * header, which the shipped nginx passes through). Browsers send `Origin` on same-origin POSTs
+ * header, which the shipped nginx passes through as the client sent it, port included: `$host` would drop
+ * the port and refuse every login on a port other than 80 or 443). Browsers send `Origin` on same-origin POSTs
  * too, so a request without `CORS_ORIGINS` set would otherwise be refused at login. A page on
  * another site can't send a matching pair: it can't forge `Origin`, and `Host` is the target's.
  * The scheme is not compared: behind a TLS-terminating proxy in front of nginx the backend sees
