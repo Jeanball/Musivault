@@ -560,7 +560,12 @@
         "confirmAddYes": "Aggiungi",
         "previousPage": "Precedente",
         "nextPage": "Successivo",
-        "pageOf": "Pagina {{current}} di {{total}}"
+        "pageOf": "Pagina {{current}} di {{total}}",
+        "barcodeMatchSummary": "{{count}} di {{total}} versioni corrispondenti al codice a barre {{barcode}}",
+        "barcodeMatchHint": "Scegli la stampa che corrisponde alla tua copia o mostra tutte le versioni di questo album.",
+        "showAllVersions": "Mostra tutte le {{total}} versioni",
+        "showingAllVersions": "Visualizzazione di tutte le {{total}} versioni di questo album",
+        "showBarcodeMatchesOnly": "Solo corrispondenze codice a barre ({{count}})"
     },
     "search": {
         "placeholder": "Artista, album, ID Discogs o numero di catalogo…",
@@ -570,7 +575,6 @@
         "scanBarcode": "Scansiona codice a barre",
         "searchingBarcode": "Ricerca del codice a barre: {{barcode}}",
         "noBarcodeResults": "Nessun album trovato con questo codice a barre.",
-        "failedAddToCollection": "Impossibile aggiungere l'album alla collezione.",
         "failedSearch": "Impossibile cercare il codice a barre.",
         "tooManyRequests": "Troppe richieste! Attendi circa 30 secondi prima di cercare di nuovo.",
         "showMore": "Mostra altri {{count}} ({{remaining}} rimanenti)",
@@ -609,7 +613,6 @@
         "trackTitle": "Titolo del brano",
         "trackArtist": "Artista (facoltativo)",
         "trackDuration": "Durata",
-        "addedToCollection": "«{{title}}» aggiunto alla tua collezione!",
         "intentDiscogsId": "ID Discogs rilevato",
         "intentCatno": "Numero di catalogo rilevato",
         "intentBarcode": "Codice a barre rilevato",
@@ -962,10 +965,19 @@
     "barcodeScanner": {
         "title": "Scansiona codice a barre",
         "switchCamera": "Cambia fotocamera",
-        "noCameras": "Nessuna fotocamera trovata su questo dispositivo.",
-        "cameraError": "Impossibile accedere alle fotocamere. Assicurati di aver concesso l'autorizzazione.",
         "scannerError": "Impossibile avviare lo scanner. Controlla i permessi della fotocamera.",
-        "instructions": "Punta la fotocamera sul codice a barre dell'album."
+        "toggleTorch": "Attiva/disattiva torcia",
+        "toggleZoom": "Cambia zoom",
+        "hintAlign": "Allinea il codice a barre nel riquadro (15-20 cm)",
+        "hintTooDark": "Troppo scuro - attiva la torcia o cerca più luce",
+        "hintGlare": "Riflessi rilevati - inclina leggermente la copertina",
+        "hintBlurry": "Sfocato - allontanati leggermente o prova lo zoom 2x",
+        "hintMoveCloser": "Codice troppo piccolo - avvicinati o usa lo zoom",
+        "hintCenter": "Centra il codice a barre nel riquadro",
+        "hintHoldStill": "Codice individuato - tieni fermo...",
+        "hintDetected": "Codice a barre rilevato",
+        "noCameras": "Nessuna fotocamera trovata su questo dispositivo.",
+        "cameraError": "Impossibile accedere alle fotocamere. Verifica i permessi."
     },
     "rematch": {
         "title": "Riconfronta album",
@@ -987,10 +999,6 @@
         "fixed": "Corretto",
         "removed": "Rimosso"
     },
-    "selectRelease": {
-        "title": "Trovate più corrispondenze",
-        "description": "Abbiamo trovato più album con questo codice a barre. Seleziona quello corretto:"
-    },
     "addAlbum": {
         "chooseFormat": "Scegli il tuo formato",
         "addToCollection": "Aggiungi alla collezione"
@@ -1009,7 +1017,8 @@
     },
     "release": {
         "noData": "Nessun dato per questa release.",
-        "errorLoading": "Errore durante il caricamento dei dettagli della release."
+        "errorLoading": "Errore durante il caricamento dei dettagli della release.",
+        "viewAllVersions": "Vedi tutte le versioni"
     },
     "toast": {
         "success": "Successo",

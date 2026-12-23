@@ -1,8 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
-import { searchAll, searchByBarcode, lookup, getRelease } from '../../api/discogs';
-import { addToCollection } from '../../api/collection';
-import { useWantRemovalOffer } from '../../hooks/useWantRemovalOffer';
+import { searchAll, searchByBarcode, lookup } from '../../api/discogs';
 import { getSpotifyAlbum } from '../../api/spotify';
 import { isApiError, isCanceledError, isRateLimitError } from '../../api/errors';
 import { useTranslation } from 'react-i18next';
@@ -11,7 +9,6 @@ import { stripDiscogsSuffix } from '../../utils/formatters';
 import SearchResultCard from './SearchResultCard';
 import SearchResultSkeleton from './SearchResultSkeleton';
 import BarcodeScannerModal from '../Modal/BarcodeScannerModal';
-import SelectReleaseModal from '../Modal/SelectReleaseModal';
 import ManualAlbumForm from './ManualAlbumForm';
 import type { DiscogsResult, ArtistResult } from '../../types/discogs.types';
 import type { SpotifyAlbumImport } from '../../types/spotify.types';
@@ -76,7 +73,6 @@ const SearchBar: React.FC = () => {
     const inputRef = useRef<HTMLInputElement>(null);
     const { recents, remember, clear: clearRecents } = useRecentSearches();
     const { refreshCollection } = useCollectionData();
-    const { offerWantRemoval, removeWantModal } = useWantRemovalOffer();
     const owned = useOwnership();
 
     // Mobile detection: drives the shorter placeholder, and suppresses autofocus
@@ -87,9 +83,7 @@ const SearchBar: React.FC = () => {
 
     // Barcode scanner state
     const [isScannerOpen, setIsScannerOpen] = useState(false);
-    const [barcodeResults, setBarcodeResults] = useState<DiscogsResult[]>([]);
-    const [isSelectModalOpen, setIsSelectModalOpen] = useState(false);
-    const [isAddingFromBarcode, setIsAddingFromBarcode] = useState(false);
+    const [isSearchingBarcode, setIsSearchingBarcode] = useState(false);
 
     const debouncedSearchQuery = useDebounce(searchQuery, 400);
     const intent = detectIntent(searchQuery);
@@ -235,6 +229,43 @@ const SearchBar: React.FC = () => {
     };
 
     /**
+     * Routes barcode hits to the right screen instead of forcing a blind add:
+     * one release opens its ReleasePage, multiple pressings of the same master
+     * open MasterPage pre-filtered to those pressings, and unrelated hits stay
+     * in the main search list where every pressing badge is visible.
+     */
+    const routeBarcodeResults = (barcode: string, results: DiscogsResult[]) => {
+        if (results.length === 1) {
+            navigate(`/app/release/${results[0].id}`);
+            return;
+        }
+
+        const masterIds = new Set(
+            results
+                .map(r => r.master_id)
+                .filter((id): id is number => typeof id === 'number' && id > 0)
+        );
+        const [sharedMasterId] = masterIds;
+
+        if (masterIds.size === 1 && results.every(r => r.master_id === sharedMasterId)) {
+            const params = new URLSearchParams({
+                barcode,
+                releases: results.map(r => r.id).join(','),
+            });
+            navigate(`/app/master/${sharedMasterId}?${params.toString()}`);
+            return;
+        }
+
+        setAlbumResults(results);
+        setArtistResults([]);
+        setHasSearched(true);
+        setVisibleAlbumCount(ALBUM_PAGE_SIZE);
+        setMatchedReference(barcode);
+        setSearchError(null);
+        remember(barcode);
+    };
+
+    /**
      * The query itself says whether it is a reference: acting on it is offered,
      * never imposed, so a text search that happens to look like a catalog number
      * still returns its normal results.
@@ -253,6 +284,11 @@ const SearchBar: React.FC = () => {
             const results = intent.kind === 'barcode'
                 ? await searchByBarcode(intent.value)
                 : await lookup(intent.value, intent.kind === 'catno' ? 'catno' : 'discogsId');
+
+            if (intent.kind === 'barcode' && results.length > 0) {
+                routeBarcodeResults(intent.value, results);
+                return;
+            }
 
             if (intent.kind === 'discogsId' && results.length === 1) {
                 handleSelectAlbum(results[0]);
@@ -274,10 +310,10 @@ const SearchBar: React.FC = () => {
         }
     };
 
-    // Barcode scanning handlers
+    // Barcode scanning handler
     const handleScanSuccess = async (barcode: string) => {
         setIsScannerOpen(false);
-        setIsAddingFromBarcode(true);
+        setIsSearchingBarcode(true);
         toastService.info(t('search.searchingBarcode', { barcode }));
 
         try {
@@ -285,13 +321,8 @@ const SearchBar: React.FC = () => {
 
             if (results.length === 0) {
                 toastService.error(t('search.noBarcodeResults'));
-            } else if (results.length === 1) {
-                // Auto-add the single result
-                await addReleaseToCollection(results[0].id);
             } else {
-                // Multiple results - show selection modal
-                setBarcodeResults(results);
-                setIsSelectModalOpen(true);
+                routeBarcodeResults(barcode, results);
             }
         } catch (err) {
             console.error('Barcode search error:', err);
@@ -303,51 +334,8 @@ const SearchBar: React.FC = () => {
                 toastService.error(t('search.failedSearch'));
             }
         } finally {
-            setIsAddingFromBarcode(false);
+            setIsSearchingBarcode(false);
         }
-    };
-
-    const addReleaseToCollection = async (releaseId: number) => {
-        setIsAddingFromBarcode(true);
-        try {
-            // Fetch release details first
-            const releaseDetails = await getRelease(releaseId);
-
-            // Use the first available format, or create a default
-            const format = releaseDetails.availableFormats?.[0] || {
-                name: 'Unknown',
-                descriptions: [],
-                text: ''
-            };
-
-            // Add to collection
-            const { item } = await addToCollection({ ...releaseDetails, format });
-
-            toastService.success(t('search.addedToCollection', { title: releaseDetails.title }));
-            // Keep the collection page in sync when the user goes back to it.
-            void refreshCollection({ silent: true });
-            // The pick-a-release list must be gone before the wantlist question is asked.
-            setIsSelectModalOpen(false);
-            setIsAddingFromBarcode(false);
-            await offerWantRemoval(releaseId, releaseDetails.title);
-            // Open the edit form for this new Discogs album, like the release
-            // and master pages do, so custom fields can be filled in at once.
-            navigate(`/app/album/${item._id}?edit=discogs`);
-        } catch (err: unknown) {
-            console.error('Error adding to collection:', err);
-            if (isApiError(err) && err.serverMessage) {
-                toastService.error(err.serverMessage);
-            } else {
-                toastService.error(t('search.failedAddToCollection'));
-            }
-        } finally {
-            setIsAddingFromBarcode(false);
-            setIsSelectModalOpen(false);
-        }
-    };
-
-    const handleSelectFromBarcode = (release: DiscogsResult) => {
-        addReleaseToCollection(release.id);
     };
 
     const handleResetSearch = () => {
@@ -474,9 +462,9 @@ const SearchBar: React.FC = () => {
                                     onClick={() => setIsScannerOpen(true)}
                                     title={t('search.scanBarcode')}
                                     aria-label={t('search.scanBarcode')}
-                                    disabled={isAddingFromBarcode}
+                                    disabled={isSearchingBarcode}
                                 >
-                                    {isAddingFromBarcode ? (
+                                    {isSearchingBarcode ? (
                                         <span className="loading loading-spinner loading-sm"></span>
                                     ) : (
                                         <ScanFrameIcon className="w-5 h-5" />
@@ -718,16 +706,6 @@ const SearchBar: React.FC = () => {
                 onClose={() => setIsScannerOpen(false)}
                 onScanSuccess={handleScanSuccess}
             />
-
-            {/* Select Release Modal (for multiple barcode matches) */}
-            <SelectReleaseModal
-                isOpen={isSelectModalOpen}
-                results={barcodeResults}
-                onClose={() => setIsSelectModalOpen(false)}
-                onSelect={handleSelectFromBarcode}
-                isLoading={isAddingFromBarcode}
-            />
-            {removeWantModal}
         </div>
     );
 };

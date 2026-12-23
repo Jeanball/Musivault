@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router';
+import { Link, useParams, useNavigate } from 'react-router';
+import { Layers } from 'lucide-react';
 import { getRelease } from '../api/discogs';
 import { addToCollection as apiAddToCollection } from '../api/collection';
 import { isApiError, isRateLimitError } from '../api/errors';
@@ -189,7 +190,7 @@ const ReleasePage: React.FC = () => {
                 </div>
 
                 {/* Album Info */}
-                <div className="flex-1">
+                <div className="flex-1 min-w-0">
                     <h1 className="text-3xl font-bold">{albumDetails.title}</h1>
                     <p className="text-xl text-base-content/70 mt-2">{stripDiscogsSuffix(albumDetails.artist)}</p>
 
@@ -197,10 +198,10 @@ const ReleasePage: React.FC = () => {
                         {labels.length > 0 && (
                             <FieldRow label={t('album.label')}>
                                 {labels.map((label, index) => (
-                                    <span key={index} className="inline-flex items-baseline gap-2">
+                                    <span key={index} className="inline-flex flex-wrap items-baseline gap-x-2 gap-y-0.5 min-w-0 max-w-full">
                                         <LabelLink label={label} />
                                         {label.catno && label.catno !== 'none' && (
-                                            <span className="text-base-content/50">· {label.catno}</span>
+                                            <span className="text-base-content/50 wrap-anywhere">· {label.catno}</span>
                                         )}
                                     </span>
                                 ))}
@@ -221,7 +222,18 @@ const ReleasePage: React.FC = () => {
                                 isGuess
                             />
                         )}
-                        <WantlistButton releaseId={albumDetails.discogsId} />
+                        <div className="flex flex-wrap items-center gap-2">
+                            <WantlistButton releaseId={albumDetails.discogsId} />
+                            {albumDetails.master_id && (
+                                <Link
+                                    to={`/app/master/${albumDetails.master_id}`}
+                                    className="btn btn-outline btn-sm gap-2"
+                                >
+                                    <Layers size={16} aria-hidden="true" />
+                                    {t('release.viewAllVersions', 'View all versions')}
+                                </Link>
+                            )}
+                        </div>
                     </div>
 
                     {/* Format selection - direct click to add */}

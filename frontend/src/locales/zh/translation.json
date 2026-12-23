@@ -537,7 +537,12 @@
         "confirmAddYes": "添加",
         "previousPage": "上一页",
         "nextPage": "下一页",
-        "pageOf": "第 {{current}} 页，共 {{total}} 页"
+        "pageOf": "第 {{current}} 页，共 {{total}} 页",
+        "barcodeMatchSummary": "显示与条形码 {{barcode}} 匹配的 {{count}} / {{total}} 个版本",
+        "barcodeMatchHint": "选择与您的唱片相符的压制版本，或查看此专辑的所有版本。",
+        "showAllVersions": "显示全部 {{total}} 个版本",
+        "showingAllVersions": "正在显示此专辑的全部 {{total}} 个版本",
+        "showBarcodeMatchesOnly": "仅条形码匹配项 ({{count}})"
     },
     "search": {
         "placeholder": "艺术家、专辑、Discogs ID 或目录编号…",
@@ -546,7 +551,6 @@
         "scanBarcode": "扫描条形码",
         "searchingBarcode": "正在搜索条码：{{barcode}}",
         "noBarcodeResults": "未找到此条码的专辑。",
-        "failedAddToCollection": "无法将专辑添加到收藏。",
         "failedSearch": "条码搜索失败。",
         "tooManyRequests": "请求过多！请等待约30秒可以再次搜索。",
         "showMore": "显示更多 {{count}} 个（剩余 {{remaining}}）",
@@ -586,7 +590,6 @@
         "trackArtist": "艺术家（可选）",
         "trackDuration": "时长",
         "placeholderShort": "艺术家、专辑、ID…",
-        "addedToCollection": "「{{title}}」已加入您的收藏！",
         "intentDiscogsId": "检测到 Discogs ID",
         "intentCatno": "检测到目录编号",
         "intentBarcode": "检测到条形码",
@@ -928,10 +931,19 @@
     "barcodeScanner": {
         "title": "扫描条形码",
         "switchCamera": "切换摄像头",
-        "noCameras": "在此设备上未找到摄像头。",
-        "cameraError": "无法访问摄像头。请确保您已授予权限。",
         "scannerError": "启动扫描仪失败。请检查摄像头权限。",
-        "instructions": "将摄像头对准专辑的条形码。"
+        "toggleTorch": "开关手电筒",
+        "toggleZoom": "切换缩放",
+        "hintAlign": "请将条形码对准框内（约 15-20 厘米）",
+        "hintTooDark": "光线过暗 - 请打开手电筒或移至明亮处",
+        "hintGlare": "检测到反光 - 请稍微倾斜唱片封套",
+        "hintBlurry": "画面模糊 - 请稍微拉远或尝试 2 倍缩放",
+        "hintMoveCloser": "条形码过小 - 请靠近或放大",
+        "hintCenter": "请将条形码置于框中央",
+        "hintHoldStill": "已识别到条形码 - 请保持稳定...",
+        "hintDetected": "已读取条形码",
+        "noCameras": "此设备上未找到摄像头。",
+        "cameraError": "无法访问摄像头。请确保已授予权限。"
     },
     "rematch": {
         "title": "重新匹配专辑",
@@ -953,10 +965,6 @@
         "fixed": "修复",
         "removed": "移除"
     },
-    "selectRelease": {
-        "title": "发现多个匹配",
-        "description": "我们为此代码找到了多张专辑。请选择正确的一张："
-    },
     "addAlbum": {
         "chooseFormat": "选择您的格式",
         "addToCollection": "添加到收藏"
@@ -975,7 +983,8 @@
     },
     "release": {
         "noData": "此发行无数据。",
-        "errorLoading": "加载发行详情出错。"
+        "errorLoading": "加载发行详情出错。",
+        "viewAllVersions": "查看所有版本"
     },
     "toast": {
         "success": "成功",
@@ -1017,13 +1026,9 @@
         "itemSectionTitle": "自定义字段",
         "fieldName": "字段名称",
         "fieldType": "字段类型",
-
         "tableWidth": "列宽",
-
         "tableWidthValue": "{{width}} rem",
-
         "tableWidthDescription": "此列在收藏表格中的宽度，范围为 {{min}} 到 {{max}} rem。较长的值将被截断。",
-
         "tableWidthInvalid": "列宽必须在 {{min}} 到 {{max}} rem 之间",
         "examplePlaceholder": "示例 / 占位符",
         "typeText": "短文本",

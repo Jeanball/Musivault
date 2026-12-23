@@ -433,7 +433,7 @@ const AlbumDetailPage: React.FC = () => {
                             <FieldRow label={t('album.label')}>
                                 <LabelLink label={labels[0]} />
                                 {labels[0].catno && labels[0].catno !== 'none' && (
-                                    <span className="text-base-content/50">· {labels[0].catno}</span>
+                                    <span className="text-base-content/50 wrap-anywhere">· {labels[0].catno}</span>
                                 )}
                             </FieldRow>
                         )}

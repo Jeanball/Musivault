@@ -542,7 +542,12 @@
         "confirmAddYes": "Añadir",
         "previousPage": "Anterior",
         "nextPage": "Siguiente",
-        "pageOf": "Página {{current}} de {{total}}"
+        "pageOf": "Página {{current}} de {{total}}",
+        "barcodeMatchSummary": "Mostrando {{count}} de {{total}} versiones que coinciden con el código {{barcode}}",
+        "barcodeMatchHint": "Elige la edición que coincide con tu copia o muestra todas las versiones de este álbum.",
+        "showAllVersions": "Ver las {{total}} versiones",
+        "showingAllVersions": "Mostrando todas las {{total}} versiones de este álbum",
+        "showBarcodeMatchesOnly": "Solo coincidencias del código ({{count}})"
     },
     "search": {
         "placeholder": "Artista, álbum, ID de Discogs o número de catálogo…",
@@ -551,7 +556,6 @@
         "scanBarcode": "Escanear código de barras",
         "searchingBarcode": "Buscando código: {{barcode}}",
         "noBarcodeResults": "No se encontraron álbumes con este código.",
-        "failedAddToCollection": "Fallo al añadir álbum a la colección.",
         "failedSearch": "Fallo búsqueda código barras.",
         "tooManyRequests": "¡Demasiadas peticiones! Espera unos 30 segundos antes de buscar de nuevo.",
         "showMore": "Mostrar {{count}} más ({{remaining}} restantes)",
@@ -591,7 +595,6 @@
         "trackArtist": "Artista (opcional)",
         "trackDuration": "Duración",
         "placeholderShort": "Artista, álbum, ID…",
-        "addedToCollection": "«{{title}}» añadido a tu colección.",
         "intentDiscogsId": "ID de Discogs detectado",
         "intentCatno": "Número de catálogo detectado",
         "intentBarcode": "Código de barras detectado",
@@ -938,10 +941,19 @@
     "barcodeScanner": {
         "title": "Escanear Código de Barras",
         "switchCamera": "Cambiar Cámara",
-        "noCameras": "No se encontraron cámaras en este dispositivo.",
-        "cameraError": "No se pudo acceder a las cámaras. Asegúrate de haber dado permiso.",
         "scannerError": "Fallo al iniciar escáner. Verifica permisos de cámara.",
-        "instructions": "Apunta tu cámara al código de barras del álbum."
+        "toggleTorch": "Activar/desactivar linterna",
+        "toggleZoom": "Cambiar zoom",
+        "hintAlign": "Alinea el código de barras en el marco (15-20 cm)",
+        "hintTooDark": "Muy oscuro - enciende la linterna o busca mejor luz",
+        "hintGlare": "Reflejos detectados - inclina ligeramente la funda",
+        "hintBlurry": "Desenfocado - aléjate un poco o prueba el zoom 2x",
+        "hintMoveCloser": "Código muy pequeño - acércate o haz zoom",
+        "hintCenter": "Centra el código de barras en el marco",
+        "hintHoldStill": "Código detectado - mantén firme...",
+        "hintDetected": "Código de barras leído",
+        "noCameras": "No se encontraron cámaras en este dispositivo.",
+        "cameraError": "No se pudo acceder a las cámaras. Verifica los permisos."
     },
     "rematch": {
         "title": "Reemparejar Álbum",
@@ -963,10 +975,6 @@
         "fixed": "Arreglado",
         "removed": "Eliminado"
     },
-    "selectRelease": {
-        "title": "Múltiples Coincidencias",
-        "description": "Encontramos múltiples álbumes con este código. Selecciona el correcto:"
-    },
     "addAlbum": {
         "chooseFormat": "Elige tu formato",
         "addToCollection": "Añadir a Colección"
@@ -985,7 +993,8 @@
     },
     "release": {
         "noData": "Sin datos para este lanzamiento.",
-        "errorLoading": "Error cargando detalles del lanzamiento."
+        "errorLoading": "Error cargando detalles del lanzamiento.",
+        "viewAllVersions": "Ver todas las versiones"
     },
     "toast": {
         "success": "Éxito",
@@ -1028,13 +1037,9 @@
         "itemSectionTitle": "Campos personalizados",
         "fieldName": "Nombre del campo",
         "fieldType": "Tipo de campo",
-
         "tableWidth": "Ancho de columna",
-
         "tableWidthValue": "{{width}} rem",
-
         "tableWidthDescription": "Ancho de esta columna en la tabla de la colección, de {{min}} a {{max}} rem. Los valores más largos se recortan.",
-
         "tableWidthInvalid": "El ancho debe estar entre {{min}} y {{max}} rem",
         "examplePlaceholder": "Ejemplo / Placeholder",
         "typeText": "Texto corto",

@@ -560,7 +560,12 @@
         "confirmAddYes": "Ajouter",
         "previousPage": "Précédent",
         "nextPage": "Suivant",
-        "pageOf": "Page {{current}} sur {{total}}"
+        "pageOf": "Page {{current}} sur {{total}}",
+        "barcodeMatchSummary": "{{count}} version(s) sur {{total}} correspondent au code-barres {{barcode}}",
+        "barcodeMatchHint": "Choisissez le pressage correspondant à votre exemplaire, ou affichez toutes les versions de cet album.",
+        "showAllVersions": "Afficher les {{total}} versions",
+        "showingAllVersions": "Affichage de toutes les {{total}} versions de cet album",
+        "showBarcodeMatchesOnly": "Correspondances code-barres ({{count}})"
     },
     "search": {
         "placeholder": "Artiste, album, ID Discogs ou n° de catalogue…",
@@ -570,7 +575,6 @@
         "scanBarcode": "Scanner un code-barres",
         "searchingBarcode": "Recherche du code-barres : {{barcode}}",
         "noBarcodeResults": "Aucun album trouvé avec ce code-barres.",
-        "failedAddToCollection": "Échec de l'ajout de l'album à la collection.",
         "failedSearch": "Échec de la recherche par code-barres.",
         "tooManyRequests": "Trop de requêtes ! Veuillez attendre environ 30 secondes avant de chercher à nouveau.",
         "showMore": "Afficher {{count}} de plus ({{remaining}} restants)",
@@ -609,7 +613,6 @@
         "trackTitle": "Titre de la piste",
         "trackArtist": "Artiste (facultatif)",
         "trackDuration": "Durée",
-        "addedToCollection": "« {{title}} » ajouté à votre collection !",
         "intentDiscogsId": "ID Discogs détecté",
         "intentCatno": "N° de catalogue détecté",
         "intentBarcode": "Code-barres détecté",
@@ -961,10 +964,19 @@
     "barcodeScanner": {
         "title": "Scanner un code-barres",
         "switchCamera": "Changer de caméra",
-        "noCameras": "Aucune caméra trouvée sur cet appareil.",
-        "cameraError": "Impossible d'accéder aux caméras. Veuillez vous assurer d'avoir accordé les permissions.",
         "scannerError": "Échec du démarrage du scanner. Veuillez vérifier les permissions de la caméra.",
-        "instructions": "Pointez votre caméra vers le code-barres de l'album."
+        "toggleTorch": "Activer/désactiver la lampe",
+        "toggleZoom": "Changer le zoom",
+        "hintAlign": "Alignez le code-barres dans le cadre (15-20 cm)",
+        "hintTooDark": "Trop sombre - activez la lampe ou rapprochez-vous d’une lumière",
+        "hintGlare": "Reflets détectés - inclinez légèrement la pochette",
+        "hintBlurry": "Image floue - reculez légèrement ou essayez le zoom 2x",
+        "hintMoveCloser": "Code-barres trop petit - rapprochez-vous ou zoomez",
+        "hintCenter": "Centrez le code-barres dans le cadre",
+        "hintHoldStill": "Code-barres repéré - ne bougez plus...",
+        "hintDetected": "Code-barres détecté",
+        "noCameras": "Aucune caméra trouvée sur cet appareil.",
+        "cameraError": "Impossible d’accéder aux caméras. Veuillez vérifier les permissions."
     },
     "rematch": {
         "title": "Recorrespondre l'album",
@@ -986,10 +998,6 @@
         "fixed": "Corrigé",
         "removed": "Supprimé"
     },
-    "selectRelease": {
-        "title": "Plusieurs correspondances trouvées",
-        "description": "Nous avons trouvé plusieurs albums avec ce code-barres. Veuillez sélectionner le bon :"
-    },
     "addAlbum": {
         "chooseFormat": "Choisissez votre format",
         "addToCollection": "Ajouter à la collection"
@@ -1008,7 +1016,8 @@
     },
     "release": {
         "noData": "Aucune donnée pour cette sortie.",
-        "errorLoading": "Erreur lors du chargement des détails de la sortie."
+        "errorLoading": "Erreur lors du chargement des détails de la sortie.",
+        "viewAllVersions": "Voir toutes les versions"
     },
     "toast": {
         "success": "Succès",
@@ -1050,13 +1059,9 @@
         "itemSectionTitle": "Champs personnalisés",
         "fieldName": "Nom du champ",
         "fieldType": "Type de champ",
-
         "tableWidth": "Largeur de colonne",
-
         "tableWidthValue": "{{width}} rem",
-
         "tableWidthDescription": "Largeur de cette colonne dans le tableau de la collection, de {{min}} à {{max}} rem. Les valeurs plus longues sont tronquées.",
-
         "tableWidthInvalid": "La largeur doit être comprise entre {{min}} et {{max}} rem",
         "examplePlaceholder": "Exemple / Placeholder",
         "typeText": "Texte court",

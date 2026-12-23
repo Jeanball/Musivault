@@ -539,7 +539,12 @@
         "confirmAddYes": "Hinzufügen",
         "previousPage": "Zurück",
         "nextPage": "Weiter",
-        "pageOf": "Seite {{current}} von {{total}}"
+        "pageOf": "Seite {{current}} von {{total}}",
+        "barcodeMatchSummary": "{{count}} von {{total}} Versionen passend zum Barcode {{barcode}}",
+        "barcodeMatchHint": "Wählen Sie die Pressung aus, die Ihrem Exemplar entspricht, oder zeigen Sie alle Versionen dieses Albums an.",
+        "showAllVersions": "Alle {{total}} Versionen anzeigen",
+        "showingAllVersions": "Alle {{total}} Versionen dieses Albums werden angezeigt",
+        "showBarcodeMatchesOnly": "Nur Barcode-Treffer ({{count}})"
     },
     "search": {
         "placeholder": "Künstler, Album, Discogs-ID oder Katalognummer…",
@@ -548,7 +553,6 @@
         "scanBarcode": "Barcode scannen",
         "searchingBarcode": "Suche nach Barcode: {{barcode}}",
         "noBarcodeResults": "Keine Alben mit diesem Barcode gefunden.",
-        "failedAddToCollection": "Album konnte nicht zur Sammlung hinzugefügt werden.",
         "failedSearch": "Barcode-Suche fehlgeschlagen.",
         "tooManyRequests": "Zu viele Anfragen! Bitte warten Sie etwa 30 Sekunden, bevor Sie erneut suchen.",
         "showMore": "Zeige {{count}} mehr ({{remaining}} verbleibend)",
@@ -588,7 +592,6 @@
         "trackArtist": "Künstler (optional)",
         "trackDuration": "Dauer",
         "placeholderShort": "Künstler, Album, ID…",
-        "addedToCollection": "„{{title}}“ zur Sammlung hinzugefügt!",
         "intentDiscogsId": "Discogs-ID erkannt",
         "intentCatno": "Katalognummer erkannt",
         "intentBarcode": "Barcode erkannt",
@@ -935,10 +938,19 @@
     "barcodeScanner": {
         "title": "Barcode scannen",
         "switchCamera": "Kamera wechseln",
-        "noCameras": "Keine Kameras auf diesem Gerät gefunden.",
-        "cameraError": "Konnte nicht auf Kameras zugreifen. Bitte stellen Sie sicher, dass Sie die Erlaubnis erteilt haben.",
         "scannerError": "Scanner konnte nicht gestartet werden. Bitte überprüfen Sie die Kameraberechtigungen.",
-        "instructions": "Richten Sie Ihre Kamera auf den Barcode des Albums."
+        "toggleTorch": "Taschenlampe umschalten",
+        "toggleZoom": "Zoom ändern",
+        "hintAlign": "Barcode im Rahmen ausrichten (15-20 cm)",
+        "hintTooDark": "Zu dunkel - Taschenlampe einschalten oder mehr Licht nutzen",
+        "hintGlare": "Spiegelung erkannt - Hülle leicht neigen",
+        "hintBlurry": "Unscharf - etwas weiter weg halten oder 2x-Zoom testen",
+        "hintMoveCloser": "Barcode zu klein - näher herangehen oder zoomen",
+        "hintCenter": "Barcode im Rahmen zentrieren",
+        "hintHoldStill": "Barcode erkannt - ruhig halten...",
+        "hintDetected": "Barcode erfasst",
+        "noCameras": "Keine Kameras auf diesem Gerät gefunden.",
+        "cameraError": "Zugriff auf Kameras fehlgeschlagen. Bitte überprüfen Sie die Berechtigungen."
     },
     "rematch": {
         "title": "Album neu zuordnen",
@@ -960,10 +972,6 @@
         "fixed": "Behoben",
         "removed": "Entfernt"
     },
-    "selectRelease": {
-        "title": "Mehrere Übereinstimmungen gefunden",
-        "description": "Wir haben mehrere Alben mit diesem Barcode gefunden. Bitte wählen Sie das richtige aus:"
-    },
     "addAlbum": {
         "chooseFormat": "Wählen Sie Ihr Format",
         "addToCollection": "Zur Sammlung hinzufügen"
@@ -982,7 +990,8 @@
     },
     "release": {
         "noData": "Keine Daten für diese Veröffentlichung.",
-        "errorLoading": "Fehler beim Laden der Veröffentlichungsdetails."
+        "errorLoading": "Fehler beim Laden der Veröffentlichungsdetails.",
+        "viewAllVersions": "Alle Versionen anzeigen"
     },
     "toast": {
         "success": "Erfolg",
@@ -1024,13 +1033,9 @@
         "itemSectionTitle": "Benutzerdefinierte Felder",
         "fieldName": "Feldname",
         "fieldType": "Feldtyp",
-
         "tableWidth": "Spaltenbreite",
-
         "tableWidthValue": "{{width}} rem",
-
         "tableWidthDescription": "Breite dieser Spalte in der Sammlungstabelle, von {{min}} bis {{max}} rem. Längere Werte werden abgeschnitten.",
-
         "tableWidthInvalid": "Die Spaltenbreite muss zwischen {{min}} und {{max}} rem liegen",
         "examplePlaceholder": "Beispiel / Platzhalter",
         "typeText": "Kurzer Text",

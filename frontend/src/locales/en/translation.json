@@ -560,7 +560,12 @@
         "confirmAddYes": "Add",
         "previousPage": "Previous",
         "nextPage": "Next",
-        "pageOf": "Page {{current}} of {{total}}"
+        "pageOf": "Page {{current}} of {{total}}",
+        "barcodeMatchSummary": "Showing {{count}} of {{total}} versions matching barcode {{barcode}}",
+        "barcodeMatchHint": "Pick the pressing that matches your copy, or view all versions of this album.",
+        "showAllVersions": "Show all {{total}} versions",
+        "showingAllVersions": "Showing all {{total}} versions of this album",
+        "showBarcodeMatchesOnly": "Barcode matches only ({{count}})"
     },
     "search": {
         "placeholder": "Artist, album, Discogs ID or catalog number…",
@@ -570,7 +575,6 @@
         "scanBarcode": "Scan Barcode",
         "searchingBarcode": "Searching for barcode: {{barcode}}",
         "noBarcodeResults": "No albums found with this barcode.",
-        "failedAddToCollection": "Failed to add album to collection.",
         "failedSearch": "Failed to search barcode.",
         "tooManyRequests": "Too many requests! Please wait about 30 seconds before searching again.",
         "showMore": "Show {{count}} more ({{remaining}} remaining)",
@@ -609,7 +613,6 @@
         "trackTitle": "Track title",
         "trackArtist": "Artist (optional)",
         "trackDuration": "Duration",
-        "addedToCollection": "\"{{title}}\" added to your collection!",
         "intentDiscogsId": "Discogs ID detected",
         "intentCatno": "Catalog number detected",
         "intentBarcode": "Barcode detected",
@@ -962,10 +965,19 @@
     "barcodeScanner": {
         "title": "Scan Barcode",
         "switchCamera": "Switch Camera",
-        "noCameras": "No cameras found on this device.",
-        "cameraError": "Could not access cameras. Please ensure you have granted permission.",
         "scannerError": "Failed to start scanner. Please check camera permissions.",
-        "instructions": "Point your camera at the album's barcode."
+        "toggleTorch": "Toggle flashlight",
+        "toggleZoom": "Change zoom",
+        "hintAlign": "Align the barcode inside the frame (15-20 cm)",
+        "hintTooDark": "Too dark - turn on the flashlight or move to better light",
+        "hintGlare": "Glare detected - tilt the sleeve slightly",
+        "hintBlurry": "Out of focus - move back slightly or try 2x zoom",
+        "hintMoveCloser": "Barcode too small - move closer or zoom in",
+        "hintCenter": "Center the barcode inside the frame",
+        "hintHoldStill": "Barcode spotted - hold still...",
+        "hintDetected": "Barcode detected",
+        "noCameras": "No cameras found on this device.",
+        "cameraError": "Could not access cameras. Please ensure you have granted permission."
     },
     "rematch": {
         "title": "Rematch Album",
@@ -987,10 +999,6 @@
         "fixed": "Fixed",
         "removed": "Removed"
     },
-    "selectRelease": {
-        "title": "Multiple Matches Found",
-        "description": "We found multiple albums with this barcode. Please select the correct one:"
-    },
     "addAlbum": {
         "chooseFormat": "Choose your format",
         "addToCollection": "Add to Collection"
@@ -1009,7 +1017,8 @@
     },
     "release": {
         "noData": "No data for this release.",
-        "errorLoading": "Error loading release details."
+        "errorLoading": "Error loading release details.",
+        "viewAllVersions": "View all versions"
     },
     "toast": {
         "success": "Success",
@@ -1051,13 +1060,9 @@
         "itemSectionTitle": "Custom Fields",
         "fieldName": "Field Name",
         "fieldType": "Field Type",
-
         "tableWidth": "Table width",
-
         "tableWidthValue": "{{width}} rem",
-
         "tableWidthDescription": "Width of this column in the collection table, from {{min}} to {{max}} rem. Longer values are cut off.",
-
         "tableWidthInvalid": "Table width must be between {{min}} and {{max}} rem",
         "examplePlaceholder": "Example / Placeholder",
         "typeText": "Short text",

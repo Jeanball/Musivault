@@ -265,3 +265,46 @@ describe('MasterPage, another master of the same title', () => {
         expect([...links].map(a => a.getAttribute('href'))).toEqual(['/app/album/9']);
     });
 });
+
+describe('MasterPage, barcode pre-filter', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        vi.mocked(useCollectionData).mockReturnValue({ collection: [], isLoading: false } as never);
+        vi.mocked(getMasterVersions).mockResolvedValue({
+            masterTitle: 'World Painted Blood', masterArtist: 'Slayer', coverImage: '', formatCounts: { Vinyl: 3 }, countryCounts: { US: 3 },
+            versions: [version(101), version(102), version(103)]
+        });
+        vi.mocked(getRelease).mockImplementation(async id => release(Number(id)));
+        vi.mocked(getWantlist).mockRejectedValue(new Error('offline'));
+    });
+
+    it('shows only the versions matching the scanned barcode and lets the user expand to all versions', async () => {
+        renderPage('/app/master/1?barcode=075678652295&releases=101,103');
+
+        expect(await screen.findByTestId('barcode-filter-banner')).toBeInTheDocument();
+        const filteredLinks = await screen.findAllByTitle('versions.viewRelease');
+        expect(filteredLinks.map(link => link.getAttribute('href'))).toEqual(['/app/release/101', '/app/release/103']);
+
+        fireEvent.click(screen.getByRole('button', { name: 'versions.showAllVersions' }));
+
+        await waitFor(() => {
+            const allLinks = screen.getAllByTitle('versions.viewRelease');
+            expect(allLinks.map(link => link.getAttribute('href'))).toEqual(['/app/release/101', '/app/release/102', '/app/release/103']);
+        });
+
+        fireEvent.click(screen.getByRole('button', { name: 'versions.showBarcodeMatchesOnly' }));
+
+        await waitFor(() => {
+            const backToFiltered = screen.getAllByTitle('versions.viewRelease');
+            expect(backToFiltered.map(link => link.getAttribute('href'))).toEqual(['/app/release/101', '/app/release/103']);
+        });
+    });
+
+    it('falls back to all versions if none of the barcode release ids exist in the master', async () => {
+        renderPage('/app/master/1?barcode=075678652295&releases=999');
+
+        const links = await screen.findAllByTitle('versions.viewRelease');
+        expect(links.map(link => link.getAttribute('href'))).toEqual(['/app/release/101', '/app/release/102', '/app/release/103']);
+        expect(screen.queryByTestId('barcode-filter-banner')).not.toBeInTheDocument();
+    });
+});

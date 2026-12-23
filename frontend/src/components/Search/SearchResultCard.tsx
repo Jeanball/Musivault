@@ -92,12 +92,12 @@ const SearchResultCard: React.FC<SearchResultCardProps> = ({
             </span>
           )}
           {reference && (
-            <span className="badge badge-xs sm:badge-sm badge-ghost max-w-56 truncate hidden sm:inline-flex" title={reference}>
+            <span className="badge badge-xs sm:badge-sm badge-ghost max-w-44 sm:max-w-56 truncate" title={reference}>
               {reference}
             </span>
           )}
           {result.country && (
-            <span className="badge badge-xs sm:badge-sm badge-ghost hidden sm:inline-flex">{result.country}</span>
+            <span className="badge badge-xs sm:badge-sm badge-ghost">{result.country}</span>
           )}
         </div>
       </div>

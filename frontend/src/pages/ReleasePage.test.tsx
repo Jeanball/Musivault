@@ -172,6 +172,21 @@ describe('ReleasePage details', () => {
         expect(details).not.toHaveTextContent('album.label');
         expect(screen.queryByText('album.tracklist', { exact: false })).not.toBeInTheDocument();
     });
+
+    it('offers a link to all versions when the release belongs to a master', async () => {
+        vi.mocked(getRelease).mockResolvedValue({ ...album, master_id: 42 });
+        render(<ReleasePage />);
+
+        expect(await screen.findByRole('link', { name: 'release.viewAllVersions' })).toHaveAttribute('href', '/app/master/42');
+    });
+
+    it('omits the all-versions link for standalone releases without a master', async () => {
+        vi.mocked(getRelease).mockResolvedValue({ ...album, master_id: undefined });
+        render(<ReleasePage />);
+
+        await screen.findByTestId('release-details');
+        expect(screen.queryByRole('link', { name: 'release.viewAllVersions' })).not.toBeInTheDocument();
+    });
 });
 
 describe('ReleasePage, already in the collection', () => {

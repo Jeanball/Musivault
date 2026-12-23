@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useMemo, useCallback, useRef } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ScanBarcode } from 'lucide-react';
 import { Link, useParams, useNavigate, useSearchParams } from 'react-router';
 import { getRelease, getMasterVersions } from '../api/discogs';
 import { rematchAlbum } from '../api/collection';
@@ -71,11 +71,23 @@ const MasterPage: React.FC = () => {
     const [retryCount, setRetryCount] = useState<number>(0);
     const rematchItemId = searchParams.get('rematchItemId');
     const requestedFormat = searchParams.get('format');
+    const scannedBarcode = searchParams.get('barcode');
     const isRematchMode = !!rematchItemId;
     const initialFilter = requestedFormat === 'CD' || requestedFormat === 'Vinyl' || requestedFormat === 'Cassette'
         ? requestedFormat
         : 'all';
 
+    const barcodeReleaseIds = useMemo(() => {
+        const raw = searchParams.get('releases');
+        if (!raw) return null;
+        const ids = raw
+            .split(',')
+            .map(s => Number(s.trim()))
+            .filter(n => Number.isInteger(n) && n > 0);
+        return ids.length > 0 ? new Set(ids) : null;
+    }, [searchParams]);
+
+    const [showAllVersions, setShowAllVersions] = useState(false);
     const [filter, setFilter] = useState<FormatFilter>(initialFilter);
     const [countryFilter, setCountryFilter] = useState<string>('all');
     const [yearFilter, setYearFilter] = useState<string>('all');
@@ -99,6 +111,10 @@ const MasterPage: React.FC = () => {
     }, [initialFilter]);
 
     useEffect(() => {
+        setShowAllVersions(false);
+    }, [masterId, searchParams]);
+
+    useEffect(() => {
         const fetchData = async () => {
             if (!masterId) return;
             setIsLoading(true);
@@ -120,19 +136,51 @@ const MasterPage: React.FC = () => {
         (pageData?.versions ?? []).map(version => [version.majorFormat, ...version.format.split(',').map(tag => tag.trim())])
     ), [pageData]);
 
-    /** Years present in the master, most recent first, with their version count. */
+    const barcodeMatchedVersions = useMemo(() => {
+        if (!pageData || !barcodeReleaseIds || isRematchMode) return [];
+        return pageData.versions.filter(version => barcodeReleaseIds.has(version.id));
+    }, [pageData, barcodeReleaseIds, isRematchMode]);
+
+    const isBarcodeFiltered = !showAllVersions && barcodeMatchedVersions.length > 0;
+    const baseVersions = useMemo(
+        () => (isBarcodeFiltered ? barcodeMatchedVersions : (pageData?.versions ?? [])),
+        [isBarcodeFiltered, barcodeMatchedVersions, pageData]
+    );
+
+    const activeFormatCounts = useMemo(() => {
+        if (!isBarcodeFiltered) return pageData?.formatCounts ?? {};
+        const counts: { [key: string]: number } = { CD: 0, Vinyl: 0, Cassette: 0 };
+        baseVersions.forEach(version => {
+            const fmt = version.majorFormat.toLowerCase();
+            if (fmt.includes('cd')) counts.CD++;
+            if (fmt.includes('vinyl')) counts.Vinyl++;
+            if (fmt.includes('cassette')) counts.Cassette++;
+        });
+        return counts;
+    }, [isBarcodeFiltered, pageData, baseVersions]);
+
+    const activeCountryCounts = useMemo(() => {
+        if (!isBarcodeFiltered) return pageData?.countryCounts ?? {};
+        const counts: { [key: string]: number } = {};
+        baseVersions.forEach(version => {
+            const country = version.country || 'Unknown';
+            counts[country] = (counts[country] || 0) + 1;
+        });
+        return counts;
+    }, [isBarcodeFiltered, pageData, baseVersions]);
+
+    /** Years present in the visible version set, most recent first, with their version count. */
     const yearCounts = useMemo(() => {
         const counts = new Map<string, number>();
-        (pageData?.versions || []).forEach(version => {
+        baseVersions.forEach(version => {
             const year = getReleaseYear(version.released);
             if (year) counts.set(year, (counts.get(year) || 0) + 1);
         });
         return Array.from(counts.entries()).sort(([a], [b]) => b.localeCompare(a));
-    }, [pageData]);
+    }, [baseVersions]);
 
     const filteredVersions = useMemo(() => {
-        if (!pageData) return [];
-        return pageData.versions.filter(version => {
+        return baseVersions.filter(version => {
             const matchesFormat = filter === 'all' ||
                 version.majorFormat.toLowerCase().includes(filter.toLowerCase());
             const matchesCountry = countryFilter === 'all' ||
@@ -141,7 +189,15 @@ const MasterPage: React.FC = () => {
                 getReleaseYear(version.released) === yearFilter;
             return matchesFormat && matchesCountry && matchesYear;
         });
-    }, [pageData, filter, countryFilter, yearFilter]);
+    }, [baseVersions, filter, countryFilter, yearFilter]);
+
+    const toggleBarcodeFilter = (showAll: boolean) => {
+        setShowAllVersions(showAll);
+        setFilter('all');
+        setCountryFilter('all');
+        setYearFilter('all');
+        setCurrentPage(1);
+    };
 
     // Back to the first page when filters change
     useEffect(() => {
@@ -303,52 +359,91 @@ const MasterPage: React.FC = () => {
                         );
                     })()}
 
-                    {/* Helper Tooltip / Alert */}
-                    <div className="alert bg-base-200/50 border border-base-300 shadow-panel py-3 mb-6">
-                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" className="stroke-info shrink-0 w-6 h-6"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                        <div>
-                            <h3 className="font-bold">
-                                {isRematchMode
-                                    ? t('rematch.title')
-                                    : t('versions.filterTipTitle')}
-                            </h3>
-                            <div className="text-sm opacity-80">
-                                {isRematchMode
-                                    ? t('rematch.instructions')
-                                    : t('versions.filterTipDesc')}
+                    {/* Barcode filter banner, or default helper tip */}
+                    {barcodeMatchedVersions.length > 0 && !isRematchMode ? (
+                        <div className="alert bg-base-200/70 border border-primary/30 shadow-panel py-3 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3" data-testid="barcode-filter-banner">
+                            <div className="flex items-start gap-3">
+                                <ScanBarcode className="w-5 h-5 text-primary shrink-0 mt-0.5" aria-hidden="true" />
+                                <div className="text-sm">
+                                    {isBarcodeFiltered ? (
+                                        <>
+                                            <p className="font-semibold">
+                                                {t('versions.barcodeMatchSummary', {
+                                                    count: barcodeMatchedVersions.length,
+                                                    total: pageData.versions.length,
+                                                    barcode: scannedBarcode || ''
+                                                })}
+                                            </p>
+                                            <p className="text-base-content/70">
+                                                {t('versions.barcodeMatchHint')}
+                                            </p>
+                                        </>
+                                    ) : (
+                                        <p className="font-semibold">
+                                            {t('versions.showingAllVersions', { total: pageData.versions.length })}
+                                        </p>
+                                    )}
+                                </div>
+                            </div>
+                            {pageData.versions.length > barcodeMatchedVersions.length && (
+                                <button
+                                    type="button"
+                                    className="btn btn-outline btn-xs sm:btn-sm shrink-0 self-start sm:self-center"
+                                    onClick={() => toggleBarcodeFilter(isBarcodeFiltered)}
+                                >
+                                    {isBarcodeFiltered
+                                        ? t('versions.showAllVersions', { total: pageData.versions.length })
+                                        : t('versions.showBarcodeMatchesOnly', { count: barcodeMatchedVersions.length })}
+                                </button>
+                            )}
+                        </div>
+                    ) : (
+                        <div className="alert bg-base-200/50 border border-base-300 shadow-panel py-3 mb-6">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" className="stroke-info shrink-0 w-6 h-6"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                            <div>
+                                <h3 className="font-bold">
+                                    {isRematchMode
+                                        ? t('rematch.title')
+                                        : t('versions.filterTipTitle')}
+                                </h3>
+                                <div className="text-sm opacity-80">
+                                    {isRematchMode
+                                        ? t('rematch.instructions')
+                                        : t('versions.filterTipDesc')}
+                                </div>
                             </div>
                         </div>
-                    </div>
+                    )}
 
                     <div className="flex flex-col sm:flex-row gap-4 justify-between items-start sm:items-center mb-6">
                         <div className="flex flex-wrap items-center gap-2">
                             <p className="text-sm font-medium mr-1">{t('versions.filterBy')}</p>
                             <button onClick={() => setFilter('all')} className={`btn btn-xs ${filter === 'all' ? 'btn-active btn-neutral' : ''}`}>{t('versions.all')}</button>
-                            {pageData.formatCounts.CD > 0 && (
+                            {activeFormatCounts.CD > 0 && (
                                 <button onClick={() => setFilter('CD')} className={`btn btn-xs ${filter === 'CD' ? 'btn-active btn-neutral' : ''}`}>
-                                    CD <div className="badge badge-primary ml-2">{pageData.formatCounts.CD}</div>
+                                    CD <div className="badge badge-primary ml-2">{activeFormatCounts.CD}</div>
                                 </button>
                             )}
-                            {pageData.formatCounts.Vinyl > 0 && (
+                            {activeFormatCounts.Vinyl > 0 && (
                                 <button onClick={() => setFilter('Vinyl')} className={`btn btn-xs ${filter === 'Vinyl' ? 'btn-active btn-neutral' : ''}`}>
-                                    Vinyl <div className="badge badge-primary ml-2">{pageData.formatCounts.Vinyl}</div>
+                                    Vinyl <div className="badge badge-primary ml-2">{activeFormatCounts.Vinyl}</div>
                                 </button>
                             )}
-                            {pageData.formatCounts.Cassette > 0 && (
+                            {activeFormatCounts.Cassette > 0 && (
                                 <button onClick={() => setFilter('Cassette')} className={`btn btn-xs ${filter === 'Cassette' ? 'btn-active btn-neutral' : ''}`}>
-                                    Cassette <div className="badge badge-primary ml-2">{pageData.formatCounts.Cassette}</div>
+                                    Cassette <div className="badge badge-primary ml-2">{activeFormatCounts.Cassette}</div>
                                 </button>
                             )}
 
                             {/* Country filter dropdown */}
-                            {Object.keys(pageData.countryCounts || {}).length > 1 && (
+                            {Object.keys(activeCountryCounts).length > 1 && (
                                 <select
                                     className="select select-sm w-full sm:w-auto mt-2 sm:mt-0 sm:ml-2"
                                     value={countryFilter}
                                     onChange={(e) => setCountryFilter(e.target.value)}
                                 >
                                     <option value="all">{t('versions.allCountries')}</option>
-                                    {Object.entries(pageData.countryCounts || {})
+                                    {Object.entries(activeCountryCounts)
                                         .sort(([, a], [, b]) => b - a)
                                         .map(([country, count]) => (
                                             <option key={country} value={country}>
