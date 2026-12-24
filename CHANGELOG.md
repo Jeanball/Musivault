@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Add Japanese as an interface language, selectable in Settings
 - Show what you already own while searching and browsing: a search result and a pressing on an album's versions list say "In your collection" when it is one of your copies, an album's versions list and a release page link to your copies, and a release page disables the formats you already own; "You own this album" and "another pressing" are matched by artist and title (and must fit the record's format, so a 7" is not counted on the LP of the same title, nor a promo or sampler credited to the retail album), so they are a guess; an artist's page shows a single or other non-album release you own without "Show all releases"
 - Show the label with its catalogue number, the country, the release date, the genres and styles and the tracklist on a release's page, with Discogs and Spotify buttons like the album page has, so similar pressings can be told apart before one is added
 - Open a release's page from a version on an album's versions list instead of adding it to the collection there: the page shows its details and is where the pressing is added to the collection or the wantlist (rematching a collection item still picks the version on the list); every pressing gets its own row with its catalogue number, where pressings with the same year, label and format used to be merged into one
