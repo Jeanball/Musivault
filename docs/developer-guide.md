@@ -90,9 +90,9 @@ The frontend build is `tsc -b && vite build`, the backend's is `tsc`, so type er
 
 ### Translations
 
-Seven languages: `en`, `fr`, `de`, `es`, `it`, `pt`, `zh`, in `frontend/src/locales/<lang>/translation.json`.
+Eight languages: `en`, `fr`, `de`, `es`, `it`, `pt`, `zh`, `ja`, in `frontend/src/locales/<lang>/translation.json`.
 
-- **Every new user-visible string goes into all seven files**, in the same place, not only English.
+- **Every new user-visible string goes into all eight files**, in the same place, not only English.
 - Use `t('section.key')` (react-i18next). Plurals use `_one` and `_other` suffixes (Chinese has only `_other`) and a
   `count` argument.
 - Keys are grouped by feature (`wantlist.*`, `settings.*`). Reuse `common.*` before adding a near-duplicate.

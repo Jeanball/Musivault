@@ -9,6 +9,7 @@ import es from './locales/es/translation.json';
 import it from './locales/it/translation.json';
 import pt from './locales/pt/translation.json';
 import zh from './locales/zh/translation.json';
+import ja from './locales/ja/translation.json';
 
 i18n
     // detect user language
@@ -45,6 +46,9 @@ i18n
             },
             zh: {
                 translation: zh
+            },
+            ja: {
+                translation: ja
             }
         }
     });

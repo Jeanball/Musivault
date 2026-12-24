@@ -13,6 +13,7 @@ const languages = [
     { code: 'it', label: 'Italiano' },
     { code: 'pt', label: 'Português' },
     { code: 'zh', label: '中文 (Simplified)' },
+    { code: 'ja', label: '日本語' },
 ];
 
 const AppearanceSettings: React.FC = () => {
