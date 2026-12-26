@@ -483,7 +483,15 @@
         "manualValue": "手动价值",
         "discogsPrice": "Discogs 价格：",
         "showAllTracks": "显示另外 {{n}} 首曲目",
-        "showFewerTracks": "收起"
+        "showFewerTracks": "收起",
+        "linkToDiscogs": "关联到 Discogs",
+        "linkToDiscogsHint": "选择匹配的 Discogs 专辑或发行版本以关联此手动条目并选择您的版本。",
+        "linkSearchMode": "搜索模式",
+        "linkSearchByText": "艺术家 / 标题",
+        "linkSearchByCatno": "目录编号",
+        "linkSearchById": "Discogs ID",
+        "discogsMaster": "主版本",
+        "discogsRelease": "发行版"
     },
     "label": {
         "title": "厂牌",
@@ -861,6 +869,10 @@
                 "checkDiscogsCollections": {
                     "name": "检查 Discogs 收藏",
                     "description": "将每位已连接用户的 Discogs 收藏与 Musivault 对比，并在设置中更新其报告。只读：在用户应用之前不会添加或更改任何内容。"
+                },
+                "checkManualAlbums": {
+                    "name": "在 Discogs 上检查手动专辑",
+                    "description": "使用服务器 API 密钥为所有用户在 Discogs 上搜索手动添加的专辑，并在找到匹配项时发送通知。在用户手动匹配前不会修改任何记录。"
                 }
             }
         },
@@ -1106,5 +1118,27 @@
                 "step3": "点击“添加”，将 Musivault 放到主屏幕上。"
             }
         }
+    },
+    "notifications": {
+        "title": "通知",
+        "description": "当手动添加的专辑在 Discogs 上找到时的提醒。点击通知即可打开专辑页面并匹配您的版本。",
+        "badge_other": "{{count}} 条未读通知",
+        "emptyTitle": "暂无通知",
+        "emptyDescription": "您已查看所有通知。当手动添加的专辑在 Discogs 上找到时，会显示在这里。",
+        "loadFailed": "无法加载通知。",
+        "manualMatchLabel": "已在 Discogs 找到",
+        "foundOnDiscogs": "匹配：{{artist}} — {{title}}",
+        "openToMatch": "打开专辑",
+        "dismiss": "忽略",
+        "dismissAll": "全部忽略",
+        "stopChecking": "不再检查",
+        "stopCheckingHint": "不再在 Discogs 上检查此手动专辑",
+        "dismissedSuccess": "已忽略通知。",
+        "disabledChecksSuccess": "已忽略通知，并停用此专辑的后续检查。",
+        "dismissAllSuccess": "已忽略所有通知。",
+        "dismissFailed": "无法忽略通知。",
+        "albumBannerTitle": "此手动专辑已在 Discogs 上找到",
+        "matchNow": "匹配到 Discogs",
+        "searchAnother": "搜索其他版本"
     }
 }

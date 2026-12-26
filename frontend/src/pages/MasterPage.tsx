@@ -12,6 +12,8 @@ import WantlistToggle from '../components/Wantlist/WantlistToggle';
 import OwnedBadge from '../components/Common/OwnedBadge';
 import OwnedCopiesNotice from '../components/Common/OwnedCopiesNotice';
 import { useOwnership } from '../hooks/useOwnership';
+import { useCollectionData } from '../hooks/collection/useCollectionData';
+import { useNotifications } from '../context/useNotifications';
 import { masterFormatTags, matchAlbum } from '../utils/ownership';
 import BackButton from '../components/Common/BackButton';
 import PageLoadError from '../components/Common/PageLoadError';
@@ -63,6 +65,8 @@ const MasterPage: React.FC = () => {
     const { t } = useTranslation();
     const wants = useWantStatuses();
     const owned = useOwnership();
+    const { refreshCollection } = useCollectionData();
+    const { refresh: refreshNotifications } = useNotifications();
     const [wantBusyId, setWantBusyId] = useState<number | null>(null);
     const [pageData, setPageData] = useState<VersionsPageData | null>(null);
     const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -296,6 +300,8 @@ const MasterPage: React.FC = () => {
         try {
             await rematchAlbum(rematchItemId, { newDiscogsId, format });
             toastService.success(t('rematch.success'));
+            void refreshCollection?.({ silent: true });
+            void refreshNotifications();
             navigate(`/app/album/${rematchItemId}`, {
                 replace: true,
                 state: { backTo: '/app/collection' }

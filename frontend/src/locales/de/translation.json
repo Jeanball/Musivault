@@ -485,7 +485,15 @@
         "manualValue": "Manueller Wert",
         "discogsPrice": "Discogs-Preis:",
         "showAllTracks": "{{n}} weitere Titel anzeigen",
-        "showFewerTracks": "Weniger anzeigen"
+        "showFewerTracks": "Weniger anzeigen",
+        "linkToDiscogs": "Mit Discogs verknüpfen",
+        "linkToDiscogsHint": "Wähle ein passendes Discogs-Album oder eine Veröffentlichung aus, um diesen manuellen Eintrag zu verknüpfen und deine Pressung zu wählen.",
+        "linkSearchMode": "Suchmodus",
+        "linkSearchByText": "Künstler / Titel",
+        "linkSearchByCatno": "Katalognummer",
+        "linkSearchById": "Discogs-ID",
+        "discogsMaster": "Master",
+        "discogsRelease": "Veröffentlichung"
     },
     "label": {
         "title": "Label",
@@ -866,6 +874,10 @@
                 "checkDiscogsCollections": {
                     "name": "Discogs-Sammlungen prüfen",
                     "description": "Vergleicht die Discogs-Sammlung jedes verbundenen Nutzers mit Musivault und aktualisiert dessen Bericht in den Einstellungen. Nur lesend: Nichts wird hinzugefügt oder geändert, bis der Nutzer es übernimmt."
+                },
+                "checkManualAlbums": {
+                    "name": "Manuelle Alben auf Discogs prüfen",
+                    "description": "Sucht für alle Benutzer mithilfe der Server-API-Schlüssel auf Discogs nach manuell hinzugefügten Alben und sendet eine Benachrichtigung bei einem Treffer. Nichts wird geändert, bis der Benutzer es zuordnet."
                 }
             }
         },
@@ -1115,5 +1127,28 @@
                 "step3": "Tippe auf „Hinzufügen“, um Musivault auf deinem Home-Bildschirm abzulegen."
             }
         }
+    },
+    "notifications": {
+        "title": "Benachrichtigungen",
+        "description": "Hinweise, wenn ein manuell hinzugefügtes Album auf Discogs gefunden wird. Klicke auf eine Benachrichtigung, um das Album zu öffnen und deine Pressung zuzuordnen.",
+        "badge_one": "{{count}} ungelesene Benachrichtigung",
+        "badge_other": "{{count}} ungelesene Benachrichtigungen",
+        "emptyTitle": "Keine Benachrichtigungen",
+        "emptyDescription": "Alles erledigt. Sobald ein manuell hinzugefügtes Album auf Discogs gefunden wird, erscheint es hier.",
+        "loadFailed": "Benachrichtigungen konnten nicht geladen werden.",
+        "manualMatchLabel": "Auf Discogs gefunden",
+        "foundOnDiscogs": "Treffer: {{artist}} — {{title}}",
+        "openToMatch": "Album öffnen",
+        "dismiss": "Ignorieren",
+        "dismissAll": "Alle ignorieren",
+        "stopChecking": "Nicht mehr prüfen",
+        "stopCheckingHint": "Dieses manuelle Album nicht mehr auf Discogs prüfen",
+        "dismissedSuccess": "Benachrichtigung ignoriert.",
+        "disabledChecksSuccess": "Benachrichtigung ignoriert und zukünftige Prüfungen für dieses Album deaktiviert.",
+        "dismissAllSuccess": "Alle Benachrichtigungen ignoriert.",
+        "dismissFailed": "Benachrichtigung konnte nicht ignoriert werden.",
+        "albumBannerTitle": "Dieses manuelle Album wurde auf Discogs gefunden",
+        "matchNow": "Mit Discogs abgleichen",
+        "searchAnother": "Andere Veröffentlichung suchen"
     }
 }

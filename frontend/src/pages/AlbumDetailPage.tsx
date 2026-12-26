@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { CircleAlert, HardDrive, ImagePlus, Pencil, RefreshCw, RotateCcw } from 'lucide-react';
+import { CircleAlert, Disc3, ExternalLink, HardDrive, ImagePlus, Pencil, RefreshCw, RotateCcw } from 'lucide-react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import { getPreferences } from '../api/preferences';
 import { getCustomFields } from '../api/customFields';
+import { dismissNotification, getNotifications } from '../api/notifications';
 import { isApiError } from '../api/errors';
 import { getRelease } from '../api/discogs';
 import {
@@ -18,9 +19,11 @@ import { useTranslation } from 'react-i18next';
 import { toastService } from '../utils/toast';
 import { stripDiscogsSuffix } from '../utils/formatters';
 import type { CollectionItem } from '../types/collection.types';
+import type { UserNotification } from '../types/notification.types';
 import { getItemValue, getPriceForCondition } from '../utils/itemValue';
 import { MEDIA_CONDITIONS, SLEEVE_CONDITIONS } from '../utils/conditions';
 import { useCollectionData } from '../hooks/collection/useCollectionData';
+import { useNotifications } from '../context/useNotifications';
 import { getImageUrl } from '../utils/imageUrl';
 import { getFormatVerificationMessage, hasActiveFormatVerificationIssue, hasIgnoredFormatVerificationIssue } from '../utils/formatVerification';
 import FormatVerificationBadge from '../components/Common/FormatVerificationBadge';
@@ -32,6 +35,7 @@ import Tracklist from '../components/Common/Tracklist';
 import ReleaseLinks from '../components/Common/ReleaseLinks';
 import BackButton from '../components/Common/BackButton';
 import ManualAlbumEditModal from '../components/Modal/ManualAlbumEditModal';
+import LinkDiscogsModal from '../components/Modal/LinkDiscogsModal';
 import AlbumPriceHistoryChart from '../components/Price/AlbumPriceHistoryChart';
 import { useItemPriceHistory } from '../hooks/collection/useItemPriceHistory';
 import { useCurrency } from '../hooks/useCurrency';
@@ -46,7 +50,11 @@ const AlbumDetailPage: React.FC = () => {
     const location = useLocation();
     const { t } = useTranslation();
     const { refreshCollection } = useCollectionData();
+    const { refresh: refreshNotifications } = useNotifications();
     const [item, setItem] = useState<CollectionItem | null>(null);
+    const [matchNotification, setMatchNotification] = useState<UserNotification | null>(null);
+    const [isDismissingMatch, setIsDismissingMatch] = useState(false);
+    const [isLinkingDiscogs, setIsLinkingDiscogs] = useState(false);
     const [loading, setLoading] = useState(true);
     const [conditionGradingEnabled, setConditionGradingEnabled] = useState(false);
     const [isSyncingPrice, setIsSyncingPrice] = useState(false);
@@ -111,6 +119,13 @@ const AlbumDetailPage: React.FC = () => {
             ]);
             setItem(itemRes);
             setConditionGradingEnabled(prefs.enableConditionGrading || false);
+            if (itemRes.album.isManual) {
+                getNotifications(id)
+                    .then((list) => setMatchNotification(list.find((n) => n.type === 'manual_album_match') ?? null))
+                    .catch(() => setMatchNotification(null));
+            } else {
+                setMatchNotification(null);
+            }
             if (shouldOpenEditOnLoad.current && customFields.length > 0) {
                 setIsEditingDiscogs(true);
             }
@@ -180,6 +195,7 @@ const AlbumDetailPage: React.FC = () => {
             // its state survives navigation. Without a refresh the item stays
             // visible in the collection table after going back to /app.
             await refreshCollection({ silent: true });
+            void refreshNotifications();
             toastService.success(t('album.removed'));
             navigate('/app');
         } catch (error) {
@@ -216,6 +232,36 @@ const AlbumDetailPage: React.FC = () => {
             toastService.error(t('versions.errorLoadingVersions'));
         } finally {
             setIsOpeningRematch(false);
+        }
+    };
+
+    const handleOpenSuggestedMatch = () => {
+        if (!item || !matchNotification) return;
+        const { candidate } = matchNotification.payload;
+        const formatParam = encodeURIComponent(item.format.name);
+        const masterId = candidate.masterId ?? (candidate.discogsType === 'master' ? candidate.discogsId : undefined);
+        if (masterId) {
+            navigate(`/app/master/${masterId}?rematchItemId=${item._id}&format=${formatParam}`);
+            return;
+        }
+        navigate(`/app/release/${candidate.discogsId}?rematchItemId=${item._id}&format=${formatParam}`);
+    };
+
+    const handleDismissSuggestedMatch = async (disableItemChecks = false) => {
+        if (!matchNotification) return;
+        setIsDismissingMatch(true);
+        try {
+            await dismissNotification(matchNotification._id, { disableItemChecks });
+            setMatchNotification(null);
+            await refreshNotifications();
+            toastService.success(
+                t(disableItemChecks ? 'notifications.disabledChecksSuccess' : 'notifications.dismissedSuccess')
+            );
+        } catch (error) {
+            console.error('Failed to dismiss match notification:', error);
+            toastService.error(t('notifications.dismissFailed'));
+        } finally {
+            setIsDismissingMatch(false);
         }
     };
 
@@ -410,6 +456,64 @@ const AlbumDetailPage: React.FC = () => {
                         </div>
                     )}
 
+                    {album.isManual && matchNotification && (() => {
+                        const { candidate } = matchNotification.payload;
+                        const discogsUrl = candidate.discogsType === 'master'
+                            ? `https://www.discogs.com/master/${candidate.discogsId}`
+                            : `https://www.discogs.com/release/${candidate.discogsId}`;
+                        const meta = [
+                            candidate.year,
+                            candidate.formats?.slice(0, 2).join(', '),
+                            candidate.catno,
+                        ].filter(Boolean).join(' · ');
+
+                        return (
+                            <div className="alert alert-info mb-4 items-start" data-testid="manual-match-banner">
+                                <Disc3 size={20} className="mt-0.5 shrink-0" />
+                                <div className="flex-1 min-w-0">
+                                    <p className="font-semibold">{t('notifications.albumBannerTitle')}</p>
+                                    <p className="text-sm opacity-90 mt-0.5">
+                                        {candidate.artist} — {candidate.title}
+                                        {meta && <span> · {meta}</span>}
+                                    </p>
+                                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                                        <button
+                                            type="button"
+                                            onClick={handleOpenSuggestedMatch}
+                                            className="btn btn-sm btn-primary"
+                                        >
+                                            {t('notifications.matchNow')}
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => setIsLinkingDiscogs(true)}
+                                            className="btn btn-sm btn-outline bg-base-100"
+                                        >
+                                            {t('notifications.searchAnother')}
+                                        </button>
+                                        <a
+                                            href={discogsUrl}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="btn btn-sm btn-ghost gap-1"
+                                        >
+                                            <ExternalLink size={14} />
+                                            {t('discogsCheck.openOnDiscogs')}
+                                        </a>
+                                        <button
+                                            type="button"
+                                            onClick={() => void handleDismissSuggestedMatch(false)}
+                                            className="btn btn-sm btn-ghost"
+                                            disabled={isDismissingMatch}
+                                        >
+                                            {t('notifications.dismiss')}
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        );
+                    })()}
+
                     {hasActiveFormatIssue && item.formatVerification && (
                         <div className={`alert mb-4 items-start ${item.formatVerification.status === 'mismatch' ? 'alert-error' : 'alert-warning'}`}>
                             <CircleAlert size={18} className="mt-0.5 shrink-0" />
@@ -517,6 +621,16 @@ const AlbumDetailPage: React.FC = () => {
                                 {t('common.edit')}
                             </button>
                         )}
+                        {album.isManual && (
+                            <button
+                                onClick={() => setIsLinkingDiscogs(true)}
+                                className="btn btn-warning btn-outline gap-1"
+                                title={t('album.linkToDiscogs')}
+                            >
+                                <Disc3 size={18} />
+                                {t('album.linkToDiscogs')}
+                            </button>
+                        )}
                         {!album.isManual && (
                             <button
                                 onClick={() => setIsEditingDiscogs(true)}
@@ -597,6 +711,13 @@ const AlbumDetailPage: React.FC = () => {
                     showConditions={conditionGradingEnabled}
                     onClose={() => setIsEditingDiscogs(false)}
                     onSaved={handleAlbumSaved}
+                />
+            )}
+
+            {isLinkingDiscogs && (
+                <LinkDiscogsModal
+                    item={item}
+                    onClose={() => setIsLinkingDiscogs(false)}
                 />
             )}
         </div>

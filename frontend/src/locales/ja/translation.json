@@ -506,7 +506,15 @@
         "manualValue": "手動値",
         "discogsPrice": "Discogs 価格:",
         "showAllTracks": "{{n}} 曲さらに表示",
-        "showFewerTracks": "表示を減らす"
+        "showFewerTracks": "表示を減らす",
+        "linkToDiscogs": "Discogsと連携",
+        "linkToDiscogsHint": "一致するDiscogsのアルバムまたはリリースを選択し、この手動登録アルバムを紐づけてプレスを選んでください。",
+        "linkSearchMode": "検索モード",
+        "linkSearchByText": "アーティスト / タイトル",
+        "linkSearchByCatno": "カタログ番号",
+        "linkSearchById": "Discogs ID",
+        "discogsMaster": "マスター",
+        "discogsRelease": "リリース"
     },
     "label": {
         "title": "レーベル",
@@ -893,6 +901,10 @@
                 "checkDiscogsCollections": {
                     "name": "Discogsコレクション確認",
                     "description": "接続ユーザーのDiscogsコレクションとMusivaultを比較しレポート更新。読み取り専用。"
+                },
+                "checkManualAlbums": {
+                    "name": "手動アルバムのDiscogs照合",
+                    "description": "サーバーのAPIキーを使用して、すべてのユーザーの手動追加アルバムをDiscogsで検索し、一致が見つかった場合に通知します。ユーザーが照合するまで変更は行われません。"
                 }
             }
         },
@@ -1142,5 +1154,28 @@
                 "step3": "\"追加\" をタップしてホーム画面に置きます。"
             }
         }
+    },
+    "notifications": {
+        "title": "通知",
+        "description": "手動で追加したアルバムがDiscogsで見つかった際の通知です。クリックするとアルバム画面が開き、プレスを照合できます。",
+        "badge_one": "未読の通知 {{count}}件",
+        "badge_other": "未読の通知 {{count}}件",
+        "emptyTitle": "通知はありません",
+        "emptyDescription": "すべて確認済みです。手動で追加したアルバムがDiscogsで見つかると、ここに表示されます。",
+        "loadFailed": "通知を読み込めませんでした。",
+        "manualMatchLabel": "Discogsで発見",
+        "foundOnDiscogs": "一致: {{artist}} — {{title}}",
+        "openToMatch": "アルバムを開く",
+        "dismiss": "無視",
+        "dismissAll": "すべて無視",
+        "stopChecking": "今後チェックしない",
+        "stopCheckingHint": "この手動アルバムのDiscogsチェックを停止します",
+        "dismissedSuccess": "通知を無視しました。",
+        "disabledChecksSuccess": "通知を無視し、このアルバムの今後のチェックを無効にしました。",
+        "dismissAllSuccess": "すべての通知を無視しました。",
+        "dismissFailed": "通知を無視できませんでした。",
+        "albumBannerTitle": "この手動アルバムがDiscogsで見つかりました",
+        "matchNow": "Discogsと照合",
+        "searchAnother": "別のリリースを検索"
     }
 }

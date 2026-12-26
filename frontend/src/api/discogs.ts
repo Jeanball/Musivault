@@ -5,6 +5,18 @@ import type { ConditionPrices } from '../types/collection.types';
 
 export type LookupType = 'discogsId' | 'catno';
 
+/** Search Discogs albums (masters and orphan releases) without fetching artist hits. */
+export async function searchDiscogsAlbums(
+    query: string,
+    signal?: AbortSignal
+): Promise<DiscogsResult[]> {
+    const { data } = await client.get<DiscogsResult[]>('/discogs/search', {
+        params: { q: query },
+        signal
+    });
+    return Array.isArray(data) ? data : [];
+}
+
 /** The search bar always needs both lists, so they are fetched together. */
 export async function searchAll(
     query: string,

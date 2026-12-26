@@ -2,25 +2,28 @@ import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import ReleasePage from './ReleasePage';
-import { addToCollection } from '../api/collection';
+import { addToCollection, rematchAlbum } from '../api/collection';
 import { getRelease } from '../api/discogs';
 import { useCollectionData } from '../hooks/collection/useCollectionData';
 import { getPreferences } from '../api/preferences';
-import { useNavigate, useParams } from 'react-router';
+import { useNavigate, useParams, useSearchParams } from 'react-router';
 import type { AlbumDetails } from '../types/album.types';
 import type { CollectionItem } from '../types/collection.types';
 
 const navigate = vi.fn();
+const refreshNotifications = vi.fn().mockResolvedValue(undefined);
 
 import { getWantStatus, removeFromWantlist } from '../api/wantlist';
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'en' } }) }));
 vi.mock('react-router', () => ({
     useParams: vi.fn(),
     useNavigate: vi.fn(),
+    useSearchParams: vi.fn(),
     Link: ({ to, children }: { to: string; children: React.ReactNode }) => <a href={to}>{children}</a>,
 }));
 vi.mock('../api/discogs', () => ({ getRelease: vi.fn() }));
-vi.mock('../api/collection', () => ({ addToCollection: vi.fn() }));
+vi.mock('../api/collection', () => ({ addToCollection: vi.fn(), rematchAlbum: vi.fn() }));
+vi.mock('../context/useNotifications', () => ({ useNotifications: () => ({ count: 0, refresh: refreshNotifications }) }));
 vi.mock('../api/preferences', () => ({ getPreferences: vi.fn() }));
 vi.mock('../api/wantlist', () => ({ getWantStatus: vi.fn(), removeFromWantlist: vi.fn() }));
 vi.mock('../components/Wantlist/WantlistButton', () => ({ default: () => null }));
@@ -49,6 +52,7 @@ describe('ReleasePage add', () => {
         vi.clearAllMocks();
         vi.mocked(useParams).mockReturnValue({ releaseId: '123' });
         vi.mocked(useNavigate).mockReturnValue(navigate);
+        vi.mocked(useSearchParams).mockReturnValue([new URLSearchParams(), vi.fn()]);
         vi.mocked(getRelease).mockResolvedValue(album);
         vi.mocked(getPreferences).mockResolvedValue({} as never);
         vi.mocked(addToCollection).mockResolvedValue({ item: { _id: 'item-9' } } as never);
@@ -114,6 +118,7 @@ describe('ReleasePage details', () => {
         vi.clearAllMocks();
         vi.mocked(useParams).mockReturnValue({ releaseId: '123' });
         vi.mocked(useNavigate).mockReturnValue(navigate);
+        vi.mocked(useSearchParams).mockReturnValue([new URLSearchParams(), vi.fn()]);
         vi.mocked(getPreferences).mockResolvedValue({} as never);
         vi.mocked(useCollectionData).mockReturnValue({ refreshCollection: vi.fn(), collection: [], isLoading: false } as never);
     });
@@ -201,6 +206,7 @@ describe('ReleasePage, already in the collection', () => {
         vi.clearAllMocks();
         vi.mocked(useParams).mockReturnValue({ releaseId: '123' });
         vi.mocked(useNavigate).mockReturnValue(navigate);
+        vi.mocked(useSearchParams).mockReturnValue([new URLSearchParams(), vi.fn()]);
         vi.mocked(getRelease).mockResolvedValue(album);
         vi.mocked(getPreferences).mockResolvedValue({} as never);
     });
@@ -254,5 +260,41 @@ describe('ReleasePage, already in the collection', () => {
         await screen.findByRole('button', { name: /Vinyl/ });
         expect(screen.queryByTestId('owned-notice')).not.toBeInTheDocument();
         expect(screen.getByRole('button', { name: /Vinyl/ })).toBeEnabled();
+    });
+});
+
+describe('ReleasePage rematch mode', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        vi.mocked(useParams).mockReturnValue({ releaseId: '123' });
+        vi.mocked(useNavigate).mockReturnValue(navigate);
+        vi.mocked(useSearchParams).mockReturnValue([new URLSearchParams('rematchItemId=manual-7&format=Vinyl'), vi.fn()]);
+        vi.mocked(getRelease).mockResolvedValue({ ...album, master_id: 456 });
+        vi.mocked(getPreferences).mockResolvedValue({} as never);
+        vi.mocked(rematchAlbum).mockResolvedValue(undefined);
+        vi.mocked(useCollectionData).mockReturnValue({ refreshCollection: vi.fn(), collection: [], isLoading: false } as never);
+    });
+
+    it('shows the rematch banner, links to master versions in rematch mode, and rematches directly on format click', async () => {
+        render(<ReleasePage />);
+
+        expect(await screen.findByTestId('rematch-banner')).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'release.viewAllVersions' }))
+            .toHaveAttribute('href', '/app/master/456?rematchItemId=manual-7&format=Vinyl');
+
+        fireEvent.click(screen.getByRole('button', { name: /Vinyl/ }));
+
+        await waitFor(() => {
+            expect(rematchAlbum).toHaveBeenCalledWith('manual-7', {
+                newDiscogsId: 123,
+                format: album.availableFormats![0],
+            });
+            expect(refreshNotifications).toHaveBeenCalled();
+            expect(navigate).toHaveBeenCalledWith('/app/album/manual-7', {
+                replace: true,
+                state: { backTo: '/app/collection' },
+            });
+        });
+        expect(addToCollection).not.toHaveBeenCalled();
     });
 });

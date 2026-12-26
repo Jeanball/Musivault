@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useParams, useNavigate } from 'react-router';
+import { Link, useParams, useNavigate, useSearchParams } from 'react-router';
 import { Layers } from 'lucide-react';
 import { getRelease } from '../api/discogs';
-import { addToCollection as apiAddToCollection } from '../api/collection';
+import { addToCollection as apiAddToCollection, rematchAlbum } from '../api/collection';
 import { isApiError, isRateLimitError } from '../api/errors';
 import { getPreferences } from '../api/preferences';
 import { useCollectionData } from '../hooks/collection/useCollectionData';
+import { useNotifications } from '../context/useNotifications';
 import { useReleasePrice } from '../hooks/useReleasePrice';
 import { useTranslation } from 'react-i18next';
 import { toastService } from '../utils/toast';
@@ -30,8 +31,13 @@ import { getFormatButtonStyle } from '../utils/formatColors';
 const ReleasePage: React.FC = () => {
     const { releaseId } = useParams<{ releaseId: string }>();
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
     const { t, i18n } = useTranslation();
     const { refreshCollection } = useCollectionData();
+    const { refresh: refreshNotifications } = useNotifications();
+    const rematchItemId = searchParams.get('rematchItemId');
+    const requestedFormat = searchParams.get('format');
+    const isRematchMode = Boolean(rematchItemId);
     const owned = useOwnership();
     const { offerWantRemoval, removeWantModal } = useWantRemovalOffer();
     const [albumDetails, setAlbumDetails] = useState<AlbumDetails | null>(null);
@@ -79,7 +85,32 @@ const ReleasePage: React.FC = () => {
         showConfirmModal ? albumDetails?.discogsId ?? null : null
     );
 
+    const handleRematch = async (format: FormatDetails) => {
+        if (!albumDetails || !rematchItemId) return;
+        setIsSubmitting(true);
+        try {
+            await rematchAlbum(rematchItemId, { newDiscogsId: albumDetails.discogsId, format });
+            toastService.success(t('rematch.success'));
+            void refreshCollection({ silent: true });
+            void refreshNotifications();
+            navigate(`/app/album/${rematchItemId}`, {
+                replace: true,
+                state: { backTo: '/app/collection' }
+            });
+        } catch (err) {
+            console.error('Rematch failed:', err);
+            const message = isApiError(err) ? err.serverMessage : undefined;
+            toastService.error(message || t('rematch.failed'));
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
+
     const handleFormatClick = (format: FormatDetails) => {
+        if (isRematchMode) {
+            void handleRematch(format);
+            return;
+        }
         setConfirmFormat(format);
         setShowConfirmModal(true);
     };
@@ -213,20 +244,35 @@ const ReleasePage: React.FC = () => {
                         {styles.length > 0 && <FieldRow label={t('album.styles')}>{styles.join(' · ')}</FieldRow>}
                     </div>
 
+                    {isRematchMode && (
+                        <div className="alert bg-base-200/50 border border-base-300 shadow-panel py-3 mt-4" data-testid="rematch-banner">
+                            <div>
+                                <h3 className="font-bold">{t('rematch.title')}</h3>
+                                <div className="text-sm opacity-80">{t('rematch.instructions')}</div>
+                            </div>
+                        </div>
+                    )}
+
                     <div className="mt-4">
-                        <OwnedCopiesNotice message={t('wantlist.inCollection', 'In your collection')} copies={ownedCopies.exact} />
-                        {ownedCopies.exact.length === 0 && (
-                            <OwnedCopiesNotice
-                                message={t('wantlist.otherPressing', { count: ownedCopies.others.length, defaultValue: 'You own another pressing' })}
-                                copies={ownedCopies.others}
-                                isGuess
-                            />
+                        {!isRematchMode && (
+                            <>
+                                <OwnedCopiesNotice message={t('wantlist.inCollection', 'In your collection')} copies={ownedCopies.exact} />
+                                {ownedCopies.exact.length === 0 && (
+                                    <OwnedCopiesNotice
+                                        message={t('wantlist.otherPressing', { count: ownedCopies.others.length, defaultValue: 'You own another pressing' })}
+                                        copies={ownedCopies.others}
+                                        isGuess
+                                    />
+                                )}
+                            </>
                         )}
                         <div className="flex flex-wrap items-center gap-2">
-                            <WantlistButton releaseId={albumDetails.discogsId} />
+                            {!isRematchMode && <WantlistButton releaseId={albumDetails.discogsId} />}
                             {albumDetails.master_id && (
                                 <Link
-                                    to={`/app/master/${albumDetails.master_id}`}
+                                    to={isRematchMode
+                                        ? `/app/master/${albumDetails.master_id}?rematchItemId=${rematchItemId}${requestedFormat ? `&format=${encodeURIComponent(requestedFormat)}` : ''}`
+                                        : `/app/master/${albumDetails.master_id}`}
                                     className="btn btn-outline btn-sm gap-2"
                                 >
                                     <Layers size={16} aria-hidden="true" />
@@ -236,13 +282,13 @@ const ReleasePage: React.FC = () => {
                         </div>
                     </div>
 
-                    {/* Format selection - direct click to add */}
+                    {/* Format selection - direct click to add or rematch */}
                     {formats.length > 0 && (
                         <div className="mt-6">
                             <h3 className="text-sm font-semibold text-base-content/70 mb-3">{t('versions.selectFormat')}</h3>
                             <div className="flex flex-col gap-2">
                                 {formats.map((format, index) => {
-                                    const isOwned = ownsFormat(ownedCopies.exact, format);
+                                    const isOwned = !isRematchMode && ownsFormat(ownedCopies.exact, format);
                                     return (
                                         <button
                                             key={index}

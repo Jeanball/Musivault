@@ -506,7 +506,15 @@
         "manualValue": "Manual value",
         "discogsPrice": "Discogs price:",
         "showAllTracks": "Show {{n}} more tracks",
-        "showFewerTracks": "Show fewer"
+        "showFewerTracks": "Show fewer",
+        "linkToDiscogs": "Link to Discogs",
+        "linkToDiscogsHint": "Select a matching Discogs album or release to link this manual entry and pick your pressing.",
+        "linkSearchMode": "Search mode",
+        "linkSearchByText": "Artist / Title",
+        "linkSearchByCatno": "Catalogue number",
+        "linkSearchById": "Discogs ID",
+        "discogsMaster": "Master",
+        "discogsRelease": "Release"
     },
     "label": {
         "title": "Label",
@@ -893,6 +901,10 @@
                 "checkDiscogsCollections": {
                     "name": "Check Discogs Collections",
                     "description": "Compare the Discogs collection of every connected user with Musivault and refresh their report in Settings. Read-only: nothing is added or changed until the user applies it."
+                },
+                "checkManualAlbums": {
+                    "name": "Check Manual Albums on Discogs",
+                    "description": "Search Discogs for manually added albums across all users using the server API keys and send a notification when a match is found. Nothing is modified until the user matches it."
                 }
             }
         },
@@ -1142,5 +1154,28 @@
                 "step3": "Tap \"Add\" to place Musivault on your home screen."
             }
         }
+    },
+    "notifications": {
+        "title": "Notifications",
+        "description": "Alerts when a manually added album is found on Discogs. Click a notification to open the album and match your pressing.",
+        "badge_one": "{{count}} unread notification",
+        "badge_other": "{{count}} unread notifications",
+        "emptyTitle": "No notifications",
+        "emptyDescription": "You are all caught up. When a manually added album is found on Discogs, it will appear here.",
+        "loadFailed": "Could not load your notifications.",
+        "manualMatchLabel": "Found on Discogs",
+        "foundOnDiscogs": "Match: {{artist}} — {{title}}",
+        "openToMatch": "Open album",
+        "dismiss": "Dismiss",
+        "dismissAll": "Dismiss all",
+        "stopChecking": "Stop checking",
+        "stopCheckingHint": "Do not check this manual album on Discogs again",
+        "dismissedSuccess": "Notification dismissed.",
+        "disabledChecksSuccess": "Notification dismissed and future checks disabled for this album.",
+        "dismissAllSuccess": "All notifications dismissed.",
+        "dismissFailed": "Could not dismiss the notification.",
+        "albumBannerTitle": "This manual album was found on Discogs",
+        "matchNow": "Match with Discogs",
+        "searchAnother": "Search another release"
     }
 }

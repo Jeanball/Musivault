@@ -3,12 +3,14 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import AlbumDetailPage from './AlbumDetailPage';
 import { getCollectionItem, removeFromCollection } from '../api/collection';
 import { getCustomFields } from '../api/customFields';
+import { dismissNotification, getNotifications } from '../api/notifications';
 import { getPreferences } from '../api/preferences';
 import { useCollectionData } from '../hooks/collection/useCollectionData';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import type { CollectionItem } from '../types/collection.types';
 
 const refreshCollection = vi.fn();
+const refreshNotifications = vi.fn().mockResolvedValue(undefined);
 const navigate = vi.fn();
 
 vi.mock('react-i18next', () => ({
@@ -31,9 +33,11 @@ vi.mock('../api/collection', () => ({
 }));
 vi.mock('../api/preferences', () => ({ getPreferences: vi.fn() }));
 vi.mock('../api/customFields', () => ({ getCustomFields: vi.fn() }));
+vi.mock('../api/notifications', () => ({ getNotifications: vi.fn(), dismissNotification: vi.fn() }));
 vi.mock('../api/discogs', () => ({ getRelease: vi.fn() }));
 vi.mock('../utils/toast', () => ({ toastService: { success: vi.fn(), error: vi.fn() } }));
 vi.mock('../hooks/collection/useCollectionData', () => ({ useCollectionData: vi.fn() }));
+vi.mock('../context/useNotifications', () => ({ useNotifications: () => ({ count: 0, refresh: refreshNotifications }) }));
 vi.mock('../hooks/useCurrency', () => ({
     useCurrency: () => ({
         formatValue: (value: number) => String(value),
@@ -47,6 +51,9 @@ vi.mock('../hooks/useCurrency', () => ({
 vi.mock('../components/Common/CustomFieldsEditor', () => ({ default: () => null }));
 vi.mock('../components/Modal/ManualAlbumEditModal', () => ({
     default: ({ mode }: { mode?: string }) => <div data-testid="edit-modal">{mode || 'manual'}</div>,
+}));
+vi.mock('../components/Modal/LinkDiscogsModal', () => ({
+    default: () => <div data-testid="link-discogs-modal" />,
 }));
 
 const item: CollectionItem = {
@@ -83,6 +90,7 @@ describe('AlbumDetailPage', () => {
         vi.mocked(getCollectionItem).mockResolvedValue(item);
         vi.mocked(getPreferences).mockResolvedValue({} as never);
         vi.mocked(getCustomFields).mockResolvedValue([]);
+        vi.mocked(getNotifications).mockResolvedValue([]);
         vi.mocked(removeFromCollection).mockResolvedValue(undefined);
         vi.mocked(useCollectionData).mockReturnValue({ refreshCollection } as never);
         vi.spyOn(window, 'confirm').mockReturnValue(true);
@@ -222,5 +230,102 @@ describe('AlbumDetailPage value label', () => {
 
         expect(await screen.findByText('stats.value')).toBeInTheDocument();
         expect(screen.queryByText('album.manualValue')).not.toBeInTheDocument();
+    });
+});
+
+describe('AlbumDetailPage manual album Discogs linking & notifications', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        vi.mocked(useLocation).mockReturnValue({
+            pathname: '/app/album/item-1',
+            search: '',
+            state: null,
+            key: 'default',
+            hash: '',
+        });
+        vi.mocked(useParams).mockReturnValue({ itemId: 'item-1' });
+        vi.mocked(useNavigate).mockReturnValue(navigate);
+        vi.mocked(getCollectionItem).mockResolvedValue(item);
+        vi.mocked(getPreferences).mockResolvedValue({} as never);
+        vi.mocked(getCustomFields).mockResolvedValue([]);
+        vi.mocked(getNotifications).mockResolvedValue([]);
+        vi.mocked(useCollectionData).mockReturnValue({ refreshCollection } as never);
+    });
+
+    it('shows the Link to Discogs button on a manual album and opens the search modal', async () => {
+        render(<AlbumDetailPage />);
+
+        fireEvent.click(await screen.findByRole('button', { name: 'album.linkToDiscogs' }));
+
+        expect(await screen.findByTestId('link-discogs-modal')).toBeInTheDocument();
+    });
+
+    it('shows the match notification banner and navigates to the master rematch flow', async () => {
+        vi.mocked(getNotifications).mockResolvedValue([{
+            _id: 'n-1',
+            type: 'manual_album_match',
+            itemId: 'item-1',
+            status: 'unread',
+            payload: {
+                albumTitle: 'Kind of Blue',
+                albumArtist: 'Miles Davis',
+                albumFormat: 'Vinyl',
+                candidate: {
+                    discogsType: 'master',
+                    discogsId: 888,
+                    masterId: 888,
+                    title: 'Kind of Blue',
+                    artist: 'Miles Davis',
+                    year: '1959',
+                    matchReason: 'artist_title',
+                },
+            },
+            createdAt: '2026-12-20T00:00:00.000Z',
+            updatedAt: '2026-12-20T00:00:00.000Z',
+        }]);
+
+        render(<AlbumDetailPage />);
+
+        expect(await screen.findByTestId('manual-match-banner')).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'notifications.matchNow' }));
+
+        expect(navigate).toHaveBeenCalledWith('/app/master/888?rematchItemId=item-1&format=Vinyl');
+    });
+
+    it('navigates to the release rematch flow for an orphan release match and supports dismissing', async () => {
+        vi.mocked(getNotifications).mockResolvedValue([{
+            _id: 'n-2',
+            type: 'manual_album_match',
+            itemId: 'item-1',
+            status: 'unread',
+            payload: {
+                albumTitle: 'Kind of Blue',
+                albumArtist: 'Miles Davis',
+                albumFormat: 'Vinyl',
+                candidate: {
+                    discogsType: 'release',
+                    discogsId: 999,
+                    title: 'Kind of Blue',
+                    artist: 'Miles Davis',
+                    matchReason: 'catno',
+                },
+            },
+            createdAt: '2026-12-20T00:00:00.000Z',
+            updatedAt: '2026-12-20T00:00:00.000Z',
+        }]);
+        vi.mocked(dismissNotification).mockResolvedValue(undefined);
+
+        render(<AlbumDetailPage />);
+
+        expect(await screen.findByTestId('manual-match-banner')).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'notifications.matchNow' }));
+        expect(navigate).toHaveBeenCalledWith('/app/release/999?rematchItemId=item-1&format=Vinyl');
+
+        fireEvent.click(screen.getByRole('button', { name: 'notifications.dismiss' }));
+        await waitFor(() => {
+            expect(dismissNotification).toHaveBeenCalledWith('n-2', { disableItemChecks: false });
+            expect(refreshNotifications).toHaveBeenCalled();
+        });
+        expect(screen.queryByTestId('manual-match-banner')).not.toBeInTheDocument();
     });
 });

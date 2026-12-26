@@ -488,7 +488,15 @@
         "manualValue": "Valor manual",
         "discogsPrice": "Preço no Discogs:",
         "showAllTracks": "Mostrar mais {{n}} faixas",
-        "showFewerTracks": "Mostrar menos"
+        "showFewerTracks": "Mostrar menos",
+        "linkToDiscogs": "Vincular ao Discogs",
+        "linkToDiscogsHint": "Selecione um álbum ou edição do Discogs para vincular esta entrada manual e escolher sua prensagem.",
+        "linkSearchMode": "Modo de busca",
+        "linkSearchByText": "Artista / Título",
+        "linkSearchByCatno": "Número de catálogo",
+        "linkSearchById": "ID do Discogs",
+        "discogsMaster": "Master",
+        "discogsRelease": "Edição"
     },
     "label": {
         "title": "Editora",
@@ -870,6 +878,10 @@
                 "checkDiscogsCollections": {
                     "name": "Verificar coleções do Discogs",
                     "description": "Compara a coleção do Discogs de cada utilizador ligado com o Musivault e atualiza o seu relatório nas definições. Só de leitura: nada é adicionado ou alterado até o utilizador aplicar."
+                },
+                "checkManualAlbums": {
+                    "name": "Verificar álbuns manuais no Discogs",
+                    "description": "Pesquisa no Discogs os álbuns adicionados manualmente de todos os usuários usando as chaves de API do servidor e envia uma notificação quando uma correspondência é encontrada. Nada é alterado até o usuário fazer a correspondência."
                 }
             }
         },
@@ -1119,5 +1131,28 @@
                 "step3": "Toque em «Adicionar» para colocar o Musivault no ecrã inicial."
             }
         }
+    },
+    "notifications": {
+        "title": "Notificações",
+        "description": "Alertas quando um álbum adicionado manualmente é encontrado no Discogs. Clique em uma notificação para abrir o álbum e associar sua edição.",
+        "badge_one": "{{count}} notificação não lida",
+        "badge_other": "{{count}} notificações não lidas",
+        "emptyTitle": "Sem notificações",
+        "emptyDescription": "Tudo em dia. Quando um álbum adicionado manualmente for encontrado no Discogs, ele aparecerá aqui.",
+        "loadFailed": "Não foi possível carregar suas notificações.",
+        "manualMatchLabel": "Encontrado no Discogs",
+        "foundOnDiscogs": "Correspondência: {{artist}} — {{title}}",
+        "openToMatch": "Abrir álbum",
+        "dismiss": "Ignorar",
+        "dismissAll": "Ignorar todas",
+        "stopChecking": "Parar de verificar",
+        "stopCheckingHint": "Não verificar este álbum manual no Discogs novamente",
+        "dismissedSuccess": "Notificação ignorada.",
+        "disabledChecksSuccess": "Notificação ignorada e verificações futuras desativadas para este álbum.",
+        "dismissAllSuccess": "Todas as notificações foram ignoradas.",
+        "dismissFailed": "Não foi possível ignorar a notificação.",
+        "albumBannerTitle": "Este álbum manual foi encontrado no Discogs",
+        "matchNow": "Associar ao Discogs",
+        "searchAnother": "Pesquisar outra edição"
     }
 }
