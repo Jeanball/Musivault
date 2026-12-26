@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ArrowLeft, Bell, User, Settings, Upload, Info, Disc3 } from 'lucide-react';
+import { ArrowLeft, User, Settings, Upload, Info, Disc3 } from 'lucide-react';
 import { useNavigate, useOutletContext, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import ProfileSettings from '../components/Settings/ProfileSettings';
@@ -9,16 +9,13 @@ import ImportSettings from '../components/Settings/ImportSettings';
 import ExportSettings from '../components/Settings/ExportSettings';
 import DiscogsSettings from '../components/Settings/DiscogsSettings';
 import DiscogsUnavailableNotice from '../components/Settings/DiscogsUnavailableNotice';
-import NotificationsSettings from '../components/Settings/NotificationsSettings';
-import { useDiscogsPending } from '../context/DiscogsPendingContext';
-import { useNotifications } from '../context/useNotifications';
 import { getDiscogsAccount } from '../api/discogsAccount';
 import type { DiscogsAccountStatus } from '../types/discogsAccount.types';
 import type { PrivateOutletContext } from '../types/auth.types';
 
-type SettingsSection = 'profile' | 'preferences' | 'notifications' | 'discogs' | 'import' | 'about';
+type SettingsSection = 'profile' | 'preferences' | 'discogs' | 'import' | 'about';
 
-const SECTIONS: SettingsSection[] = ['profile', 'preferences', 'notifications', 'discogs', 'import', 'about'];
+const SECTIONS: SettingsSection[] = ['profile', 'preferences', 'discogs', 'import', 'about'];
 
 /** The section named by `?section=` (links such as the wantlist's open Discogs directly); Profile otherwise. */
 const sectionFrom = (value: string | null): SettingsSection | null =>
@@ -33,8 +30,6 @@ interface MenuItem {
 const SettingsPage: React.FC = () => {
     const navigate = useNavigate();
     const { t } = useTranslation();
-    const { count: pending } = useDiscogsPending();
-    const { count: unreadNotifications } = useNotifications();
     const isAdmin = useOutletContext<PrivateOutletContext | undefined>()?.isAdmin ?? false;
     const [searchParams] = useSearchParams();
     const linkedSection = sectionFrom(searchParams.get('section'));
@@ -61,7 +56,6 @@ const SettingsPage: React.FC = () => {
     const menuItems: MenuItem[] = [
         { id: 'profile', labelKey: 'settings.profile', icon: <User size={18} /> },
         { id: 'preferences', labelKey: 'settings.preferences', icon: <Settings size={18} /> },
-        { id: 'notifications', labelKey: 'notifications.title', icon: <Bell size={18} /> },
         // Listed even when the server can't store tokens (no ENCRYPTION_KEY): the section then says why.
         { id: 'discogs', labelKey: 'discogsAccount.title', icon: <Disc3 size={18} /> },
         { id: 'import', labelKey: 'settings.import', icon: <Upload size={18} /> },
@@ -74,8 +68,6 @@ const SettingsPage: React.FC = () => {
                 return <ProfileSettings />;
             case 'preferences':
                 return <PreferencesSettings />;
-            case 'notifications':
-                return <NotificationsSettings onOpenDiscogs={openDiscogs} />;
             case 'discogs':
                 // The section is always listed, so say what is going on while its status loads, or if it can't.
                 if (!discogsStatus) {
@@ -121,24 +113,6 @@ const SettingsPage: React.FC = () => {
         setShowMobileMenu(false);
     };
 
-    const openDiscogs = () => {
-        setActiveSection('discogs');
-        setShowMobileMenu(false);
-    };
-
-    // All pending items (Discogs sync changes + manual album matches) are centralized under Notifications.
-    const totalNotifications = unreadNotifications + pending;
-    const pendingBadge = (id: SettingsSection) => id === 'notifications' && totalNotifications > 0
-        ? (
-            <span
-                className="badge badge-primary badge-sm rounded-full ml-auto tabular-nums"
-                aria-label={t('notifications.badge', { count: totalNotifications })}
-            >
-                {totalNotifications}
-            </span>
-        )
-        : null;
-
     const activeItemLabel = menuItems.find(i => i.id === activeSection)?.labelKey || 'settings.title';
 
     return (
@@ -174,7 +148,6 @@ const SettingsPage: React.FC = () => {
                                 >
                                     {item.icon}
                                     {t(item.labelKey)}
-                                    {pendingBadge(item.id)}
                                 </button>
                             </li>
                         ))}
@@ -203,14 +176,6 @@ const SettingsPage: React.FC = () => {
                                 onClick={() => handleMobileMenuClick(item.id)}
                                 className="relative card bg-base-200 shadow-card active:scale-95 transition-all w-full h-full min-h-40 flex flex-col items-center justify-center gap-3 p-4 hover:bg-base-300"
                             >
-                                {item.id === 'notifications' && totalNotifications > 0 && (
-                                    <span
-                                        className="absolute top-3 right-3 min-w-5 h-5 px-1.5 rounded-full bg-primary text-primary-content text-xs font-bold leading-none inline-flex items-center justify-center tabular-nums"
-                                        aria-label={t('notifications.badge', { count: totalNotifications })}
-                                    >
-                                        {totalNotifications > 99 ? '99+' : String(totalNotifications)}
-                                    </span>
-                                )}
                                 <span className="bg-base-100 p-4 rounded-full text-primary shadow-panel">
                                     {React.cloneElement(item.icon, { size: 32 })}
                                 </span>

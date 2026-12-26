@@ -286,7 +286,9 @@ describe('AlbumDetailPage manual album Discogs linking & notifications', () => {
 
         render(<AlbumDetailPage />);
 
-        expect(await screen.findByTestId('manual-match-banner')).toBeInTheDocument();
+        const banner = await screen.findByTestId('manual-match-banner');
+        expect(banner).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'notifications.searchAnother' })).not.toBeInTheDocument();
         fireEvent.click(screen.getByRole('button', { name: 'notifications.matchNow' }));
 
         expect(navigate).toHaveBeenCalledWith('/app/master/888?rematchItemId=item-1&format=Vinyl');

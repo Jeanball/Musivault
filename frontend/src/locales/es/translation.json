@@ -1153,7 +1153,6 @@
         "dismissFailed": "No se pudo ignorar la notificación.",
         "albumBannerTitle": "Este álbum manual se ha encontrado en Discogs",
         "matchNow": "Emparejar con Discogs",
-        "searchAnother": "Buscar otra edición",
         "discogsSyncLabel": "Sincronización de Discogs"
     }
 }

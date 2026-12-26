@@ -10,6 +10,7 @@ import MasterPage from './pages/MasterPage';
 import ReleasePage from './pages/ReleasePage';
 import ArtistAlbumsPage from './pages/ArtistAlbumsPage';
 import SettingsPage from './pages/SettingsPage';
+import NotificationsPage from './pages/NotificationsPage';
 import AdminPage from './pages/AdminPage';
 import AdminTasksPage from './pages/AdminTasksPage';
 import AdminTaskLogsPage from './pages/AdminTaskLogsPage';
@@ -71,6 +72,7 @@ const App = () => {
               <Route path="master/:masterId" element={<MasterPage />} />
               <Route path="release/:releaseId" element={<ReleasePage />} />
               <Route path="artist/:artistId" element={<ArtistAlbumsPage />} />
+              <Route path="notifications" element={<NotificationsPage />} />
               <Route path="settings" element={<SettingsPage />} />
               <Route path="admin" element={<AdminPage />} />
               <Route path="admin/tasks" element={<AdminTasksPage />} />

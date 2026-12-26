@@ -32,7 +32,7 @@ const Navbar: React.FC<NavbarProps> = ({ username, isAdmin, onLogout }) => {
   const isCollectionActive = startsWithAny('/app/collection', '/app/album');
   const isWantlistActive = startsWithAny('/app/wantlist');
   const isStatsActive = startsWithAny('/app/stats');
-  const isAccountActive = startsWithAny('/app/settings', '/app/admin');
+  const isAccountActive = startsWithAny('/app/settings', '/app/admin', '/app/notifications');
 
   return (
     <>
@@ -101,7 +101,8 @@ const Navbar: React.FC<NavbarProps> = ({ username, isAdmin, onLogout }) => {
             <ul tabIndex={0} className="mt-3 z-1 p-2 shadow-dropdown menu menu-sm dropdown-content bg-base-200/90 backdrop-blur-md rounded-box w-52 border border-base-300">
               <li className="menu-title px-4 py-2">{t('nav.signedInAs', 'Signed in as')} <span className="text-primary truncate block">{username}</span></li>
               <div className="divider my-0"></div>
-              <li><Link to="/app/settings" className="flex justify-between">{t('nav.settings', 'Settings')}{pending > 0 && <span className="badge badge-primary badge-sm rounded-full tabular-nums" aria-label={t('discogsPending.badge', { count: pending })}>{pending}</span>}</Link></li>
+              <li><Link to="/app/notifications" className="flex justify-between">{t('notifications.title', 'Notifications')}{pending > 0 && <span className="badge badge-primary badge-sm rounded-full tabular-nums" aria-label={t('notifications.badge', { count: pending })}>{pending}</span>}</Link></li>
+              <li><Link to="/app/settings">{t('nav.settings', 'Settings')}</Link></li>
               {isAdmin && <li><Link to="/app/admin">{t('nav.administration', 'Administration')}</Link></li>}
               <li><a onClick={onLogout} className="text-error hover:bg-error/10">{t('nav.logout', 'Logout')}</a></li>
             </ul>
@@ -159,7 +160,8 @@ const Navbar: React.FC<NavbarProps> = ({ username, isAdmin, onLogout }) => {
                   and pushes the menu past the edge of a phone screen. */}
               <li className="menu-title text-center break-all">{t('nav.hi', 'Hi')}, {username}</li>
               <div className="divider my-0"></div>
-              <li><Link to="/app/settings" className="flex justify-between">{t('nav.settings', 'Settings')}{pending > 0 && <span className="badge badge-primary badge-sm rounded-full tabular-nums" aria-label={t('discogsPending.badge', { count: pending })}>{pending}</span>}</Link></li>
+              <li><Link to="/app/notifications" className="flex justify-between">{t('notifications.title', 'Notifications')}{pending > 0 && <span className="badge badge-primary badge-sm rounded-full tabular-nums" aria-label={t('notifications.badge', { count: pending })}>{pending}</span>}</Link></li>
+              <li><Link to="/app/settings">{t('nav.settings', 'Settings')}</Link></li>
               {isAdmin && <li><Link to="/app/admin">{t('nav.administration', 'Administration')}</Link></li>}
               <li><a onClick={onLogout} className="text-error">{t('nav.logout', 'Logout')}</a></li>
             </ul>

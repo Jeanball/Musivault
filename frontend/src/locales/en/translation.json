@@ -1176,7 +1176,6 @@
         "dismissFailed": "Could not dismiss the notification.",
         "albumBannerTitle": "This manual album was found on Discogs",
         "matchNow": "Match with Discogs",
-        "searchAnother": "Search another release",
         "discogsSyncLabel": "Discogs sync"
     }
 }

@@ -19,9 +19,10 @@ Contents: [First steps](#first-steps) · [The collection](#the-collection) · [A
 2. The first administrator is created by the server's owner during setup.
 3. After signing in you land on the home page: recently added records and a quick search.
 
-**Navigation.** On a computer, the top menu has Search, Collection, Wantlist, Stats, Discover and your account. On a
+**Navigation.** On a computer, the top menu has Search, Collection, Wantlist, Stats, Discover and your account (with **Notifications**, Settings, Administration and Logout). On a
 phone, a bar at the bottom has Search, Discover, Collection, Stats and Account. **Collection** and **Wantlist** share
-one entry there, with a switch at the top of both pages.
+one entry there, with a switch at the top of both pages. **Notifications** centralizes pending Discogs sync changes
+(linking to Settings → Discogs) and manually added albums found on Discogs (linking to the album page to rematch).
 
 **Install it** on a phone or computer from your browser's menu ("Add to Home Screen" or "Install"). It then opens
 like an app. Musivault also offers it: a bar near the top of the page (on a computer or phone, until you dismiss it or
@@ -192,8 +193,8 @@ added only in Musivault to its Discogs entry when it finds it there. It also not
 entry and which album (master) each of your records belongs to. It runs in the background (it reads your Discogs
 collection and then your wantlist, a page of 100 at a time), so you can leave the page. Only one Discogs job
 runs at a time on a server, because Discogs limits how fast it can be asked; a second one shows "Waiting for another
-check to finish". The server also checks every connected user weekly, and pending changes appear in **Settings →
-Notifications** with a **Review** button.
+check to finish". The server also checks every connected user weekly, and pending changes appear in **Notifications**
+(from the account menu) with a **Review** button.
 
 The report starts with a summary ("*N* releases on Discogs, *M* of them already in Musivault", the date of the last
 check, and how many matched items have a different date added than on Discogs), then shows the sections below. A
@@ -228,7 +229,6 @@ Your token is stored encrypted, never sent back to the browser, and deleted when
 | Password | Change it (this signs out your other sessions) |
 | Appearance | Theme (light, dark and more), language, wide-screen mode |
 | Preferences | Language, preferred currency, wide-screen mode, ignore "The/A/An" when sorting by artist |
-| Notifications | Centralizes pending Discogs sync changes (with a **Review** link to Settings → Discogs) and manually added albums found on Discogs (click one to open the album and rematch it, dismiss the suggestion, or stop checking that album) |
 | Condition grading | Switch on media and sleeve condition for your records |
 | Public collection | Make it public, copy the link, set a password |
 | Custom fields | Add your own fields |

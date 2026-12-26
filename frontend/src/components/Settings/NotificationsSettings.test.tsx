@@ -64,11 +64,12 @@ const sampleNotification = (overrides: Partial<UserNotification> = {}): UserNoti
   ...overrides,
 });
 
-const renderPanel = (onOpenDiscogs?: () => void) =>
+const renderPanel = () =>
   render(
-    <MemoryRouter initialEntries={['/app/settings?section=notifications']}>
+    <MemoryRouter initialEntries={['/app/notifications']}>
       <Routes>
-        <Route path="/app/settings" element={<NotificationsSettings onOpenDiscogs={onOpenDiscogs} />} />
+        <Route path="/app/notifications" element={<NotificationsSettings />} />
+        <Route path="/app/settings" element={<div data-testid="settings-page" />} />
         <Route path="/app/album/:itemId" element={<div data-testid="album-page" />} />
       </Routes>
     </MemoryRouter>
@@ -143,7 +144,7 @@ describe('NotificationsSettings', () => {
     });
   });
 
-  it('centralizes pending Discogs sync changes in the list and opens Settings → Discogs on review', async () => {
+  it('centralizes pending Discogs sync changes in the list and navigates to Settings → Discogs on review', async () => {
     vi.mocked(getNotifications).mockResolvedValue([]);
     vi.mocked(useDiscogsPending).mockReturnValue({
       ...emptyDiscogsPending(),
@@ -155,9 +156,8 @@ describe('NotificationsSettings', () => {
       count: 8,
       showNotice: true,
     });
-    const onOpenDiscogs = vi.fn();
 
-    renderPanel(onOpenDiscogs);
+    renderPanel();
 
     const row = await screen.findByTestId('discogs-sync-notification');
     expect(row).toHaveTextContent('"count":8');
@@ -167,6 +167,6 @@ describe('NotificationsSettings', () => {
     fireEvent.click(screen.getByRole('button', { name: 'discogsPending.review' }));
 
     expect(dismissNotice).toHaveBeenCalledTimes(1);
-    expect(onOpenDiscogs).toHaveBeenCalledTimes(1);
+    expect(await screen.findByTestId('settings-page')).toBeInTheDocument();
   });
 });

@@ -1149,7 +1149,6 @@
         "dismissFailed": "Benachrichtigung konnte nicht ignoriert werden.",
         "albumBannerTitle": "Dieses manuelle Album wurde auf Discogs gefunden",
         "matchNow": "Mit Discogs abgleichen",
-        "searchAnother": "Andere Veröffentlichung suchen",
         "discogsSyncLabel": "Discogs-Synchronisierung"
     }
 }

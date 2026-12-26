@@ -22,13 +22,13 @@ describe('Navbar Discogs badge', () => {
         vi.mocked(useNotifications).mockReturnValue({ count: 0, refresh: vi.fn() });
     });
 
-    it('shows the number of changes waiting next to Settings, in both menus', () => {
+    it('shows the number of changes waiting next to Notifications, in both menus', () => {
         vi.mocked(useDiscogsPending).mockReturnValue(pending(4));
 
         renderNavbar();
 
-        expect(screen.getAllByLabelText('discogsPending.badge:{"count":4}')).toHaveLength(2);
-        // Desktop avatar, desktop Settings link, mobile dock Account icon, mobile Settings link.
+        expect(screen.getAllByLabelText('notifications.badge:{"count":4}')).toHaveLength(2);
+        // Desktop avatar, desktop Notifications link, mobile dock Account icon, mobile Notifications link.
         expect(screen.getAllByText('4')).toHaveLength(4);
     });
 
@@ -38,7 +38,7 @@ describe('Navbar Discogs badge', () => {
         renderNavbar();
 
         expect(screen.getAllByText('99+')).toHaveLength(2);
-        expect(screen.getAllByLabelText('discogsPending.badge:{"count":120}')).toHaveLength(2);
+        expect(screen.getAllByLabelText('notifications.badge:{"count":120}')).toHaveLength(2);
     });
 
     it('keeps showing it while the notice is dismissed: it follows what is left to do', () => {
@@ -46,7 +46,7 @@ describe('Navbar Discogs badge', () => {
 
         renderNavbar();
 
-        expect(screen.getAllByLabelText(/discogsPending.badge/).length).toBeGreaterThan(0);
+        expect(screen.getAllByLabelText(/notifications.badge/).length).toBeGreaterThan(0);
     });
 
     it('shows no badge when nothing is waiting', () => {
@@ -54,16 +54,17 @@ describe('Navbar Discogs badge', () => {
 
         renderNavbar();
 
-        expect(screen.queryByLabelText(/discogsPending.badge/)).not.toBeInTheDocument();
+        expect(screen.queryByLabelText(/notifications.badge/)).not.toBeInTheDocument();
     });
 
-    it('includes unread notifications in the Settings badge even when Discogs sync has none', () => {
+    it('includes unread notifications in the Notifications badge even when Discogs sync has none', () => {
         vi.mocked(useDiscogsPending).mockReturnValue(pending(0));
         vi.mocked(useNotifications).mockReturnValue({ count: 3, refresh: vi.fn() });
 
         renderNavbar();
 
         expect(screen.getAllByText('3')).toHaveLength(4);
+        expect(screen.getAllByRole('link', { name: /notifications\.title/ })).toHaveLength(2);
     });
 });
 

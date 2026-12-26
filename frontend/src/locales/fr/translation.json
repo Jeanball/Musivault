@@ -1175,7 +1175,6 @@
         "dismissFailed": "Impossible d'ignorer la notification.",
         "albumBannerTitle": "Cet album manuel a été trouvé sur Discogs",
         "matchNow": "Matcher avec Discogs",
-        "searchAnother": "Chercher une autre édition",
         "discogsSyncLabel": "Synchronisation Discogs"
     }
 }

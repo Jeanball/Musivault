@@ -1139,7 +1139,6 @@
         "dismissFailed": "无法忽略通知。",
         "albumBannerTitle": "此手动专辑已在 Discogs 上找到",
         "matchNow": "匹配到 Discogs",
-        "searchAnother": "搜索其他版本",
         "discogsSyncLabel": "Discogs 同步"
     }
 }

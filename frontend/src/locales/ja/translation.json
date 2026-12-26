@@ -1176,7 +1176,6 @@
         "dismissFailed": "通知を無視できませんでした。",
         "albumBannerTitle": "この手動アルバムがDiscogsで見つかりました",
         "matchNow": "Discogsと照合",
-        "searchAnother": "別のリリースを検索",
         "discogsSyncLabel": "Discogs同期"
     }
 }

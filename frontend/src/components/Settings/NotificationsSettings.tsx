@@ -9,11 +9,6 @@ import type { UserNotification } from '../../types/notification.types';
 import { toastService } from '../../utils/toast';
 import EmptyState from '../Common/EmptyState';
 
-interface NotificationsSettingsProps {
-  /** Switch Settings to the Discogs section when reviewing pending Discogs sync changes. */
-  onOpenDiscogs?: () => void;
-}
-
 /** Build the external Discogs URL for a master or release candidate. */
 function discogsCandidateUrl(notification: UserNotification): string {
   const { discogsType, discogsId } = notification.payload.candidate;
@@ -23,12 +18,12 @@ function discogsCandidateUrl(notification: UserNotification): string {
 }
 
 /**
- * Settings → Notifications panel.
+ * Notifications panel rendered on `/app/notifications`.
  * Centralizes all user notifications in one place: pending changes from the Discogs account sync
  * (clicking opens Settings → Discogs to review and apply them) and manual albums found on Discogs
  * (clicking opens the album page to rematch it).
  */
-const NotificationsSettings: React.FC<NotificationsSettingsProps> = ({ onOpenDiscogs }) => {
+const NotificationsSettings: React.FC = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { refresh: refreshCount } = useNotifications();
@@ -57,16 +52,12 @@ const NotificationsSettings: React.FC<NotificationsSettingsProps> = ({ onOpenDis
   }, [load]);
 
   const handleOpenAlbum = (itemId: string) => {
-    navigate(`/app/album/${itemId}`, { state: { backTo: '/app/settings?section=notifications' } });
+    navigate(`/app/album/${itemId}`, { state: { backTo: '/app/notifications' } });
   };
 
   const handleReviewDiscogs = () => {
     discogsPending.dismissNotice();
-    if (onOpenDiscogs) {
-      onOpenDiscogs();
-    } else {
-      navigate('/app/settings?section=discogs');
-    }
+    navigate('/app/settings?section=discogs');
   };
 
   const hasDiscogsPending = discogsPending.count > 0;
@@ -241,7 +232,7 @@ const NotificationsSettings: React.FC<NotificationsSettingsProps> = ({ onOpenDis
                         href={discogsCandidateUrl(notification)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="btn btn-ghost btn-xs btn-square"
+                        className="btn btn-outline bg-base-100 btn-xs btn-square"
                         title={t('discogsCheck.openOnDiscogs')}
                         aria-label={t('discogsCheck.openOnDiscogs')}
                       >
@@ -257,7 +248,7 @@ const NotificationsSettings: React.FC<NotificationsSettingsProps> = ({ onOpenDis
                       </button>
                       <button
                         type="button"
-                        className="btn btn-ghost btn-xs"
+                        className="btn btn-outline bg-base-100 btn-xs"
                         disabled={isBusy}
                         onClick={() => void handleDismiss(notification._id, false)}
                         title={t('notifications.dismiss')}
@@ -267,7 +258,7 @@ const NotificationsSettings: React.FC<NotificationsSettingsProps> = ({ onOpenDis
                       </button>
                       <button
                         type="button"
-                        className="btn btn-ghost btn-xs text-base-content/60"
+                        className="btn btn-outline bg-base-100 btn-xs text-base-content/75"
                         disabled={isBusy}
                         onClick={() => void handleDismiss(notification._id, true)}
                         title={t('notifications.stopCheckingHint')}

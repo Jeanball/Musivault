@@ -3,26 +3,15 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Outlet, Route, Routes } from 'react-router';
 import SettingsPage from './SettingsPage';
 import { getDiscogsAccount } from '../api/discogsAccount';
-import { useDiscogsPending } from '../context/DiscogsPendingContext';
-import { useNotifications } from '../context/useNotifications';
 import type { DiscogsAccountStatus } from '../types/discogsAccount.types';
 
 vi.mock('react-i18next', () => ({
     useTranslation: () => ({ t: (key: string) => key })
 }));
 vi.mock('../api/discogsAccount', () => ({ getDiscogsAccount: vi.fn() }));
-vi.mock('../context/DiscogsPendingContext', () => ({ useDiscogsPending: vi.fn() }));
-vi.mock('../context/useNotifications', () => ({ useNotifications: vi.fn() }));
 // The sections have their own tests; here they only have to appear or not.
 vi.mock('../components/Settings/ProfileSettings', () => ({ default: () => <div data-testid="profile" /> }));
 vi.mock('../components/Settings/PreferencesSettings', () => ({ default: () => null }));
-vi.mock('../components/Settings/NotificationsSettings', () => ({
-    default: ({ onOpenDiscogs }: { onOpenDiscogs?: () => void }) => (
-        <div data-testid="notifications-settings">
-            <button type="button" onClick={onOpenDiscogs}>open-discogs</button>
-        </div>
-    )
-}));
 vi.mock('../components/Settings/AboutSettings', () => ({ default: () => null }));
 vi.mock('../components/Settings/ImportSettings', () => ({ default: () => null }));
 vi.mock('../components/Settings/ExportSettings', () => ({ default: () => null }));
@@ -48,8 +37,6 @@ const openDiscogs = () => fireEvent.click(screen.getAllByRole('button', { name: 
 describe('SettingsPage, Discogs section', () => {
     beforeEach(() => {
         vi.clearAllMocks();
-        vi.mocked(useDiscogsPending).mockReturnValue({ count: 0 } as never);
-        vi.mocked(useNotifications).mockReturnValue({ count: 0, refresh: vi.fn() });
     });
 
     it('lists Discogs even when the server has no encryption key, and tells a member to ask an administrator', async () => {
@@ -151,25 +138,5 @@ describe('SettingsPage, Discogs section', () => {
         renderPage({ url: '/app/settings?section=nope' });
 
         expect(await screen.findByTestId('profile')).toBeInTheDocument();
-    });
-
-    it('opens the Notifications section via ?section=notifications', async () => {
-        vi.mocked(getDiscogsAccount).mockResolvedValue(available);
-        renderPage({ url: '/app/settings?section=notifications' });
-
-        expect(await screen.findAllByTestId('notifications-settings')).toHaveLength(2);
-    });
-
-    it('centralizes Discogs sync and manual match counts on the Notifications badge and switches to Discogs from Notifications', async () => {
-        vi.mocked(getDiscogsAccount).mockResolvedValue(available);
-        vi.mocked(useDiscogsPending).mockReturnValue({ count: 3 } as never);
-        vi.mocked(useNotifications).mockReturnValue({ count: 2, refresh: vi.fn() });
-        renderPage({ url: '/app/settings?section=notifications' });
-
-        expect(screen.getAllByLabelText('notifications.badge')).toHaveLength(1);
-        expect(screen.getByLabelText('notifications.badge')).toHaveTextContent('5');
-
-        fireEvent.click(screen.getAllByRole('button', { name: 'open-discogs' })[0]);
-        expect((await screen.findAllByTestId('discogs-settings')).length).toBeGreaterThan(0);
     });
 });

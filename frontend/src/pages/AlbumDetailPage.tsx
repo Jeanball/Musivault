@@ -468,46 +468,44 @@ const AlbumDetailPage: React.FC = () => {
                         ].filter(Boolean).join(' · ');
 
                         return (
-                            <div className="alert alert-info mb-4 items-start" data-testid="manual-match-banner">
-                                <Disc3 size={20} className="mt-0.5 shrink-0" />
-                                <div className="flex-1 min-w-0">
-                                    <p className="font-semibold">{t('notifications.albumBannerTitle')}</p>
-                                    <p className="text-sm opacity-90 mt-0.5">
-                                        {candidate.artist} — {candidate.title}
-                                        {meta && <span> · {meta}</span>}
-                                    </p>
-                                    <div className="mt-3 flex flex-wrap items-center gap-2">
-                                        <button
-                                            type="button"
-                                            onClick={handleOpenSuggestedMatch}
-                                            className="btn btn-sm btn-primary"
-                                        >
-                                            {t('notifications.matchNow')}
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => setIsLinkingDiscogs(true)}
-                                            className="btn btn-sm btn-outline bg-base-100"
-                                        >
-                                            {t('notifications.searchAnother')}
-                                        </button>
-                                        <a
-                                            href={discogsUrl}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="btn btn-sm btn-ghost gap-1"
-                                        >
-                                            <ExternalLink size={14} />
-                                            {t('discogsCheck.openOnDiscogs')}
-                                        </a>
-                                        <button
-                                            type="button"
-                                            onClick={() => void handleDismissSuggestedMatch(false)}
-                                            className="btn btn-sm btn-ghost"
-                                            disabled={isDismissingMatch}
-                                        >
-                                            {t('notifications.dismiss')}
-                                        </button>
+                            <div
+                                className="rounded-box border border-info/50 bg-base-200 px-3 py-2.5 mb-4"
+                                data-testid="manual-match-banner"
+                            >
+                                <div className="flex items-start gap-2.5">
+                                    <Disc3 size={18} className="text-info mt-0.5 shrink-0" />
+                                    <div className="flex-1 min-w-0">
+                                        <p className="font-semibold text-sm leading-snug">{t('notifications.albumBannerTitle')}</p>
+                                        <p className="text-xs text-base-content/75 mt-0.5 wrap-break-word">
+                                            {candidate.artist} — {candidate.title}
+                                            {meta && <span> · {meta}</span>}
+                                        </p>
+                                        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                                            <button
+                                                type="button"
+                                                onClick={handleOpenSuggestedMatch}
+                                                className="btn btn-xs sm:btn-sm btn-primary"
+                                            >
+                                                {t('notifications.matchNow')}
+                                            </button>
+                                            <a
+                                                href={discogsUrl}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="btn btn-xs sm:btn-sm btn-outline bg-base-100 gap-1"
+                                            >
+                                                <ExternalLink size={13} />
+                                                {t('discogsCheck.openOnDiscogs')}
+                                            </a>
+                                            <button
+                                                type="button"
+                                                onClick={() => void handleDismissSuggestedMatch(false)}
+                                                className="btn btn-xs sm:btn-sm btn-outline bg-base-100"
+                                                disabled={isDismissingMatch}
+                                            >
+                                                {t('notifications.dismiss')}
+                                            </button>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
