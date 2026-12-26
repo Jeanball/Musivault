@@ -127,6 +127,7 @@ backend/src/
 | `/api/spotify` | Read an album from a Spotify link (needs [`SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET`](configuration.md#spotify_client_id-and-spotify_client_secret)) |
 | `/api/preferences` | Per-user settings (currency, language, display, location) |
 | `/api/custom-fields` | Definitions of custom fields |
+| `/api/notifications` | Per-user unread notifications (such as Discogs matches found for manual albums) and dismissal |
 | `/api/public` | Public collections, readable without login |
 | `/api/admin` | Users, background tasks and their logs |
 | `/api/version`, `/api/health` | Version and build info; health probe used by Docker |
@@ -154,6 +155,7 @@ All collections are in one MongoDB database. The important ones:
 | `ValueSnapshot` | The collection's value over time, for the chart | Written by the price refresh task and when the collection's value changes |
 | `ReleasePriceSnapshot` | The prices of a Discogs release for every condition on one day, for the price history and the value changes | Keyed by `discogsId`, not by item, so owners of the same pressing share one history; one per release per day, and only written when a price differs from the latest one, so an unchanged release adds nothing. Written when a price is fetched: adding, importing, rematching, restoring, the weekly refresh, a Discogs check apply and a single "sync price" |
 | `DiscogsSyncReport` | The last Discogs check of a user | |
+| `Notification` | Unread and dismissed user notifications (e.g. a Discogs match found for a manual album) | Indexed by `user`, `status` and `itemId`; cleared on rematch or deletion |
 | `ExchangeRates` | Cached currency rates | Refreshed daily |
 | `UpcomingRelease`, `RecordShopCache`, `ConcertCache` | Caches for Discover | Time-to-live based |
 | `ImportLog` | The row-by-row log of a CSV import | |
@@ -208,6 +210,7 @@ instance of a task runs at a time. Administrators can run them from **Administra
 |---|---|---|
 | `refresh-prices` | [`PRICE_CACHE_TTL_HOURS`](configuration.md#price_cache_ttl_hours) (7 days by default) | Refreshes Discogs prices of items whose price is stale |
 | `check-discogs-collections` | 7 days | Runs the collection check for every connected user |
+| `check-manual-albums` | 7 days | Searches Discogs for manually added albums across all users using server API keys and notifies owners when a match is found |
 | `refresh-exchange-rates` | 1 day | Updates currency rates |
 | `refresh-upcoming-releases` | 7 days | Updates the "On your radar" releases from MusicBrainz |
 

@@ -78,6 +78,7 @@ Opening a record shows the cover, details, tracklist, labels and formats, with:
 - **Edit locally:** correct a title, artist, year, label, genre, style, tracklist or cover on **your** copy only.
   Other users' copies are unchanged. A small icon marks edited records, and one click restores the Discogs data.
 - **Refresh from Discogs:** update the details from Discogs. Your condition, notes, custom fields and price are kept.
+- **Link to Discogs (manual albums):** search Discogs (by artist/title, catalogue number or Discogs id) and pick your exact pressing to convert a manually added album into a Discogs-synced one. When the weekly check finds a match, a banner appears right on the album page. Matching clears any hand-entered manual value so Discogs pricing and price history take over, while keeping your condition, custom fields and date added.
 - **Price:** the value for the chosen condition, see below.
 - **Format check:** if Discogs says the format differs from what you stored, the page tells you and lets you accept
   or ignore it.
@@ -227,6 +228,7 @@ Your token is stored encrypted, never sent back to the browser, and deleted when
 | Password | Change it (this signs out your other sessions) |
 | Appearance | Theme (light, dark and more), language, wide-screen mode |
 | Preferences | Language, preferred currency, wide-screen mode, ignore "The/A/An" when sorting by artist |
+| Notifications | Alerts when a manually added album is found on Discogs; click one to open the album and rematch it, dismiss the suggestion, or stop checking that album |
 | Condition grading | Switch on media and sleeve condition for your records |
 | Public collection | Make it public, copy the link, set a password |
 | Custom fields | Add your own fields |
@@ -246,7 +248,7 @@ Administrators see **Administration** in the account menu.
 
 - **Users:** add a user (username, email, password, administrator or not), edit one, make or remove an administrator,
   delete a user, copy their public link. You cannot demote or delete yourself.
-- **Tasks:** the background jobs (refresh prices, check Discogs collections, refresh exchange rates, refresh upcoming
+- **Tasks:** the background jobs (refresh prices, check Discogs collections, check manual albums on Discogs, refresh exchange rates, refresh upcoming
   releases), when each last ran and runs next, a button to run it now with live progress, and the logs of past runs.
 - **Statistics** about the server: users, albums, public collections.
 
