@@ -8,6 +8,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { toastService } from '../../utils/toast';
 import { CollectionProvider } from '../../context/CollectionContext';
 import { DiscogsPendingProvider } from '../../context/DiscogsPendingContext';
+import { NotificationsProvider } from '../../context/NotificationsContext';
 import type { PrivateOutletContext } from '../../types/auth.types';
 import { verify, logout } from '../../api/auth';
 import { contentWidthClass } from '../../constants/layout';
@@ -99,6 +100,7 @@ const PrivateLayout: React.FC = () => {
 
     return (
         <DiscogsPendingProvider>
+        <NotificationsProvider>
         <div className="flex flex-col min-h-screen">
             <div className={`flex-1 min-w-0 w-full p-4 md:p-8 ${contentWidthClass(wideScreenMode)}`}>
                 <Navbar username={username} isAdmin={isAdmin} onLogout={handleLogout} />
@@ -113,6 +115,7 @@ const PrivateLayout: React.FC = () => {
                 <Footer />
             </div>
         </div>
+        </NotificationsProvider>
         </DiscogsPendingProvider>
     );
 };

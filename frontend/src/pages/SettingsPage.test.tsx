@@ -10,9 +10,11 @@ vi.mock('react-i18next', () => ({
 }));
 vi.mock('../api/discogsAccount', () => ({ getDiscogsAccount: vi.fn() }));
 vi.mock('../context/DiscogsPendingContext', () => ({ useDiscogsPending: () => ({ count: 0 }) }));
+vi.mock('../context/useNotifications', () => ({ useNotifications: () => ({ count: 0, refresh: vi.fn() }) }));
 // The sections have their own tests; here they only have to appear or not.
 vi.mock('../components/Settings/ProfileSettings', () => ({ default: () => <div data-testid="profile" /> }));
 vi.mock('../components/Settings/PreferencesSettings', () => ({ default: () => null }));
+vi.mock('../components/Settings/NotificationsSettings', () => ({ default: () => <div data-testid="notifications-settings" /> }));
 vi.mock('../components/Settings/AboutSettings', () => ({ default: () => null }));
 vi.mock('../components/Settings/ImportSettings', () => ({ default: () => null }));
 vi.mock('../components/Settings/ExportSettings', () => ({ default: () => null }));
@@ -140,5 +142,12 @@ describe('SettingsPage, Discogs section', () => {
         renderPage({ url: '/app/settings?section=nope' });
 
         expect(await screen.findByTestId('profile')).toBeInTheDocument();
+    });
+
+    it('opens the Notifications section via ?section=notifications', async () => {
+        vi.mocked(getDiscogsAccount).mockResolvedValue(available);
+        renderPage({ url: '/app/settings?section=notifications' });
+
+        expect(await screen.findAllByTestId('notifications-settings')).toHaveLength(2);
     });
 });

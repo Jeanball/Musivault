@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router';
 import { MusivaultMark } from '../Common/BrandIcons';
 import { useTranslation } from 'react-i18next';
 import { useDiscogsPending } from '../../context/DiscogsPendingContext';
+import { useNotifications } from '../../context/useNotifications';
 
 interface NavbarProps {
   username: string;
@@ -14,7 +15,9 @@ interface NavbarProps {
 const Navbar: React.FC<NavbarProps> = ({ username, isAdmin, onLogout }) => {
   const location = useLocation();
   const { t } = useTranslation();
-  const { count: pending } = useDiscogsPending();
+  const { count: discogsPending } = useDiscogsPending();
+  const { count: unreadNotifications } = useNotifications();
+  const pending = discogsPending + unreadNotifications;
 
   /**
    * Which dock entry owns the current page. Detail pages live outside their

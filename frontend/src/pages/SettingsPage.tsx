@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ArrowLeft, User, Settings, Upload, Info, Disc3 } from 'lucide-react';
+import { ArrowLeft, Bell, User, Settings, Upload, Info, Disc3 } from 'lucide-react';
 import { useNavigate, useOutletContext, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import ProfileSettings from '../components/Settings/ProfileSettings';
@@ -10,14 +10,16 @@ import ExportSettings from '../components/Settings/ExportSettings';
 import DiscogsSettings from '../components/Settings/DiscogsSettings';
 import DiscogsPendingNotice from '../components/Settings/DiscogsPendingNotice';
 import DiscogsUnavailableNotice from '../components/Settings/DiscogsUnavailableNotice';
+import NotificationsSettings from '../components/Settings/NotificationsSettings';
 import { useDiscogsPending } from '../context/DiscogsPendingContext';
+import { useNotifications } from '../context/useNotifications';
 import { getDiscogsAccount } from '../api/discogsAccount';
 import type { DiscogsAccountStatus } from '../types/discogsAccount.types';
 import type { PrivateOutletContext } from '../types/auth.types';
 
-type SettingsSection = 'profile' | 'preferences' | 'discogs' | 'import' | 'about';
+type SettingsSection = 'profile' | 'preferences' | 'notifications' | 'discogs' | 'import' | 'about';
 
-const SECTIONS: SettingsSection[] = ['profile', 'preferences', 'discogs', 'import', 'about'];
+const SECTIONS: SettingsSection[] = ['profile', 'preferences', 'notifications', 'discogs', 'import', 'about'];
 
 /** The section named by `?section=` (links such as the wantlist's open Discogs directly); Profile otherwise. */
 const sectionFrom = (value: string | null): SettingsSection | null =>
@@ -33,6 +35,7 @@ const SettingsPage: React.FC = () => {
     const navigate = useNavigate();
     const { t } = useTranslation();
     const { count: pending } = useDiscogsPending();
+    const { count: unreadNotifications } = useNotifications();
     const isAdmin = useOutletContext<PrivateOutletContext | undefined>()?.isAdmin ?? false;
     const [searchParams] = useSearchParams();
     const linkedSection = sectionFrom(searchParams.get('section'));
@@ -59,6 +62,7 @@ const SettingsPage: React.FC = () => {
     const menuItems: MenuItem[] = [
         { id: 'profile', labelKey: 'settings.profile', icon: <User size={18} /> },
         { id: 'preferences', labelKey: 'settings.preferences', icon: <Settings size={18} /> },
+        { id: 'notifications', labelKey: 'notifications.title', icon: <Bell size={18} /> },
         // Listed even when the server can't store tokens (no ENCRYPTION_KEY): the section then says why.
         { id: 'discogs', labelKey: 'discogsAccount.title', icon: <Disc3 size={18} /> },
         { id: 'import', labelKey: 'settings.import', icon: <Upload size={18} /> },
@@ -71,6 +75,8 @@ const SettingsPage: React.FC = () => {
                 return <ProfileSettings />;
             case 'preferences':
                 return <PreferencesSettings />;
+            case 'notifications':
+                return <NotificationsSettings />;
             case 'discogs':
                 // The section is always listed, so say what is going on while its status loads, or if it can't.
                 if (!discogsStatus) {
@@ -121,18 +127,29 @@ const SettingsPage: React.FC = () => {
         setShowMobileMenu(false);
     };
 
-    // The count belongs on the Discogs entry of the menu; while that section is open the notice is redundant.
-    const pendingBadgeText = pending > 99 ? '99+' : String(pending);
-    const pendingBadge = (id: SettingsSection) => id === 'discogs' && pending > 0
-        ? (
-            <span
-                className="badge badge-primary badge-sm rounded-full ml-auto tabular-nums"
-                aria-label={t('discogsPending.badge', { count: pending })}
-            >
-                {pending}
-            </span>
-        )
-        : null;
+    // Each section carries its own count: Discogs sync changes vs. user notifications.
+    const sectionBadgeCount = (id: SettingsSection) => {
+        if (id === 'discogs') return pending;
+        if (id === 'notifications') return unreadNotifications;
+        return 0;
+    };
+    const sectionBadgeLabel = (id: SettingsSection, count: number) =>
+        id === 'notifications'
+            ? t('notifications.badge', { count })
+            : t('discogsPending.badge', { count });
+    const pendingBadge = (id: SettingsSection) => {
+        const count = sectionBadgeCount(id);
+        return count > 0
+            ? (
+                <span
+                    className="badge badge-primary badge-sm rounded-full ml-auto tabular-nums"
+                    aria-label={sectionBadgeLabel(id, count)}
+                >
+                    {count}
+                </span>
+            )
+            : null;
+    };
     const notice = activeSection === 'discogs' && !showMobileMenu ? null : <DiscogsPendingNotice onReview={openDiscogs} />;
 
     const activeItemLabel = menuItems.find(i => i.id === activeSection)?.labelKey || 'settings.title';
@@ -201,14 +218,18 @@ const SettingsPage: React.FC = () => {
                                 onClick={() => handleMobileMenuClick(item.id)}
                                 className="relative card bg-base-200 shadow-card active:scale-95 transition-all w-full h-full min-h-40 flex flex-col items-center justify-center gap-3 p-4 hover:bg-base-300"
                             >
-                                {item.id === 'discogs' && pending > 0 && (
-                                    <span
-                                        className="absolute top-3 right-3 min-w-5 h-5 px-1.5 rounded-full bg-primary text-primary-content text-xs font-bold leading-none inline-flex items-center justify-center tabular-nums"
-                                        aria-label={t('discogsPending.badge', { count: pending })}
-                                    >
-                                        {pendingBadgeText}
-                                    </span>
-                                )}
+                                {(() => {
+                                    const badgeCount = sectionBadgeCount(item.id);
+                                    if (badgeCount <= 0) return null;
+                                    return (
+                                        <span
+                                            className="absolute top-3 right-3 min-w-5 h-5 px-1.5 rounded-full bg-primary text-primary-content text-xs font-bold leading-none inline-flex items-center justify-center tabular-nums"
+                                            aria-label={sectionBadgeLabel(item.id, badgeCount)}
+                                        >
+                                            {badgeCount > 99 ? '99+' : String(badgeCount)}
+                                        </span>
+                                    );
+                                })()}
                                 <span className="bg-base-100 p-4 rounded-full text-primary shadow-panel">
                                     {React.cloneElement(item.icon, { size: 32 })}
                                 </span>

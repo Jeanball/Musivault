@@ -3,11 +3,13 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import Navbar from './Navbar';
 import { useDiscogsPending } from '../../context/DiscogsPendingContext';
+import { useNotifications } from '../../context/useNotifications';
 
 vi.mock('react-i18next', () => ({
     useTranslation: () => ({ t: (key: string, options?: unknown) => (typeof options === 'object' ? `${key}:${JSON.stringify(options)}` : key) })
 }));
 vi.mock('../../context/DiscogsPendingContext', () => ({ useDiscogsPending: vi.fn() }));
+vi.mock('../../context/useNotifications', () => ({ useNotifications: vi.fn() }));
 
 const pending = (count: number) => ({
     newOnDiscogs: count, merged: 0, flagged: 0, wantsNew: 0, wantsRemoved: 0, count, showNotice: false, dismissNotice: vi.fn(), refresh: vi.fn()
@@ -15,7 +17,10 @@ const pending = (count: number) => ({
 const renderNavbar = (path = '/app') => render(<MemoryRouter initialEntries={[path]}><Navbar username="alex" isAdmin={false} onLogout={vi.fn()} /></MemoryRouter>);
 
 describe('Navbar Discogs badge', () => {
-    beforeEach(() => vi.clearAllMocks());
+    beforeEach(() => {
+        vi.clearAllMocks();
+        vi.mocked(useNotifications).mockReturnValue({ count: 0, refresh: vi.fn() });
+    });
 
     it('shows the number of changes waiting next to Settings, in both menus', () => {
         vi.mocked(useDiscogsPending).mockReturnValue(pending(4));
@@ -51,12 +56,22 @@ describe('Navbar Discogs badge', () => {
 
         expect(screen.queryByLabelText(/discogsPending.badge/)).not.toBeInTheDocument();
     });
+
+    it('includes unread notifications in the Settings badge even when Discogs sync has none', () => {
+        vi.mocked(useDiscogsPending).mockReturnValue(pending(0));
+        vi.mocked(useNotifications).mockReturnValue({ count: 3, refresh: vi.fn() });
+
+        renderNavbar();
+
+        expect(screen.getAllByText('3')).toHaveLength(4);
+    });
 });
 
 describe('Navbar Wantlist entry', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         vi.mocked(useDiscogsPending).mockReturnValue(pending(0));
+        vi.mocked(useNotifications).mockReturnValue({ count: 0, refresh: vi.fn() });
     });
 
     const collectionLinks = () => screen.getAllByRole('link', { name: /nav\.collection/ });
