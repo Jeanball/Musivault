@@ -6,6 +6,7 @@ import type { PopulatedCollectionItem } from '../controllers/collection.controll
 import { getPriceTTLHours } from '../utils/price.utils';
 import { recordAllUserSnapshots } from './valueSnapshot.service';
 import { checkAllUsers } from './discogsSync.service';
+import { checkAllManualAlbums } from './manualAlbumMatch.service';
 import ExchangeRates from '../models/ExchangeRates';
 import UpcomingRelease from '../models/UpcomingRelease';
 import { getAllDistinctStyles } from './collection.service';
@@ -125,6 +126,33 @@ const ADMIN_TASKS: AdminTaskDefinition[] = [
         onProgress({ type: 'progress', current, total, label: username })
       );
       const summary = `Checked ${result.checked} Discogs collection(s), ${result.failed} failed, ${result.skipped} skipped (busy).`;
+      if (result.checked === 0 && result.failed > 0) {
+        throw new Error(summary);
+      }
+      onProgress({ type: 'complete', message: summary });
+      return summary;
+    },
+  },
+  {
+    id: 'check-manual-albums',
+    intervalMs: 7 * 24 * 60 * 60 * 1000,
+    get intervalLabel() { return '7 days'; },
+    getNextExecutionAt: async (lastExecution) => {
+      if (!lastExecution) return new Date();
+      return rollForward(lastExecution.executedAt, 7 * 24 * 60 * 60 * 1000);
+    },
+    // Searches Discogs' global catalog for manually added albums across all users (no Discogs account needed)
+    // and notifies owners when a match is found; never modifies any collection item automatically.
+    runBackground: async (onProgress) => {
+      const result = await checkAllManualAlbums((current, total, label) =>
+        onProgress({ type: 'progress', current, total, label })
+      );
+      if (result.credentialsMissing) {
+        const summary = 'Skipped manual album check: Discogs API credentials are not configured.';
+        onProgress({ type: 'complete', message: summary });
+        return summary;
+      }
+      const summary = `Checked ${result.checked} manual album(s): ${result.matched} match(es) found, ${result.skipped} skipped, ${result.failed} failed.`;
       if (result.checked === 0 && result.failed > 0) {
         throw new Error(summary);
       }

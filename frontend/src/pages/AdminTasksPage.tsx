@@ -135,6 +135,8 @@ const AdminTasksPage: React.FC = () => {
                 return t('admin.tasks.items.refreshUpcomingReleases.name', 'Refresh Upcoming Releases');
             case 'check-discogs-collections':
                 return t('admin.tasks.items.checkDiscogsCollections.name', 'Check Discogs Collections');
+            case 'check-manual-albums':
+                return t('admin.tasks.items.checkManualAlbums.name', 'Check Manual Albums on Discogs');
             default:
                 return taskId;
         }
@@ -161,6 +163,11 @@ const AdminTasksPage: React.FC = () => {
                 return t(
                     'admin.tasks.items.checkDiscogsCollections.description',
                     'Compare the Discogs collection of every connected user with Musivault and refresh their report in Settings. Read-only: nothing is added or changed until the user applies it.'
+                );
+            case 'check-manual-albums':
+                return t(
+                    'admin.tasks.items.checkManualAlbums.description',
+                    'Search Discogs for manually added albums across all users using the server API keys and send a notification when a match is found. Nothing is modified until the user matches it.'
                 );
             default:
                 return t('admin.tasks.defaultDescription', 'No description available yet.');
