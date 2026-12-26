@@ -68,10 +68,15 @@ const MAX_MASTER_VERSION_PAGES = 3;
 const MIN_SEARCH_MATCH_SCORE = 50;
 const REPORTS_DIR = path.join(__dirname, '../../logs/audits');
 
+export type IssueStatus = 'mismatch' | 'unknown' | 'error';
+
+const ALL_ISSUE_STATUSES: readonly IssueStatus[] = ['mismatch', 'unknown', 'error'];
+
 export interface CliOptions {
     user: string | null;
     apply: boolean;
     format: string | null;
+    statuses: IssueStatus[];
     includeIgnored: boolean;
     limit: number | null;
     delayMs: number;
@@ -126,6 +131,7 @@ export function parseArgs(argv: string[]): CliOptions {
         user: null,
         apply: false,
         format: null,
+        statuses: [...ALL_ISSUE_STATUSES],
         includeIgnored: false,
         limit: null,
         delayMs: DEFAULT_DELAY_MS,
@@ -152,6 +158,18 @@ export function parseArgs(argv: string[]): CliOptions {
             args.user = raw.slice('--user='.length).trim() || null;
         } else if (raw.startsWith('--format=')) {
             args.format = raw.slice('--format='.length).trim() || null;
+        } else if (raw.startsWith('--status=')) {
+            const value = raw.slice('--status='.length).trim().toLowerCase();
+            if (value === 'all') {
+                args.statuses = [...ALL_ISSUE_STATUSES];
+            } else {
+                const parts = value.split(',').map(p => p.trim()).filter(Boolean);
+                const invalid = parts.filter(p => !(ALL_ISSUE_STATUSES as readonly string[]).includes(p));
+                if (parts.length === 0 || invalid.length > 0) {
+                    throw new Error(`Invalid --status value: ${raw} (expected all or comma-separated mismatch,unknown,error)`);
+                }
+                args.statuses = Array.from(new Set(parts)) as IssueStatus[];
+            }
         } else if (raw.startsWith('--limit=')) {
             const parsed = Number.parseInt(raw.slice('--limit='.length), 10);
             if (!Number.isFinite(parsed) || parsed <= 0) {
@@ -182,6 +200,7 @@ Options:
   --user=<username|email>   Required. Only process this user's mismatched items.
   --apply                   Write changes to MongoDB (omit for dry-run).
   --format=<CD|Vinyl|...>   Only process items whose Musivault format normalizes to this value.
+  --status=<list>           Issue statuses to process: all (default: mismatch,unknown,error) or comma-separated subset.
   --include-ignored         Also process items whose format alert was ignored.
   --limit=<N>               Process at most N items.
   --delay-ms=<ms>           Minimum delay between Discogs requests (default: ${DEFAULT_DELAY_MS}).
@@ -573,7 +592,7 @@ async function run(): Promise<void> {
 
         const filter: Record<string, unknown> = {
             user: user._id,
-            'formatVerification.status': 'mismatch',
+            'formatVerification.status': { $in: args.statuses },
         };
         if (!args.includeIgnored) {
             filter.$or = [
@@ -594,28 +613,31 @@ async function run(): Promise<void> {
         }
 
         stats.totalCandidates = items.length;
-        logger.info(`Found ${items.length} mismatched collection item(s) to process.`);
+        logger.info(
+            `Found ${items.length} format-issue collection item(s) to process (statuses: ${args.statuses.join(', ')}).`
+        );
 
         for (let i = 0; i < items.length; i++) {
             const item = items[i];
             const album = item.album;
             const prefix = `[${i + 1}/${items.length}]`;
 
-            if (!album || !album.discogsId) {
-                logger.info(`${prefix} SKIP item ${item._id}: missing album or discogsId`);
+            if (!album) {
+                logger.info(`${prefix} SKIP item ${item._id}: missing album reference`);
                 stats.notFound++;
                 reportEntries.push({
                     itemId: String(item._id),
                     action: 'not_found',
-                    reason: 'missing_album_or_discogs_id',
+                    reason: 'missing_album',
                 });
                 continue;
             }
 
             const targetFormat = normalizeStoredFormat(item.format?.name);
-            const oldDiscogsId = album.discogsId;
+            const oldDiscogsId = album.discogsId ?? 0;
+            const issueStatus = item.formatVerification?.status || 'unknown';
             logger.info(
-                `${prefix} ${album.artist} - ${album.title} | Musivault: ${item.format?.name} (target: ${targetFormat}) | current Discogs ID: ${oldDiscogsId}`
+                `${prefix} [${issueStatus}] ${album.artist} - ${album.title} | Musivault: ${item.format?.name} (target: ${targetFormat}) | current Discogs ID: ${oldDiscogsId || 'none'}`
             );
 
             if (targetFormat === 'Unknown') {
@@ -634,25 +656,27 @@ async function run(): Promise<void> {
             }
 
             try {
-                // 1) Fetch current Discogs release to confirm format & get master_id.
+                // 1) If linked to a Discogs release, fetch it to confirm format & get master_id.
                 let currentRelease: DiscogsReleaseResponse | null = null;
                 let currentDetectedFormat = item.formatVerification?.detectedDiscogsFormat || 'Unknown';
-                try {
-                    currentRelease = await discogsGet<DiscogsReleaseResponse>(
-                        `/releases/${oldDiscogsId}`,
-                        {},
-                        args.delayMs
-                    );
-                    currentDetectedFormat = detectDiscogsFormat(currentRelease.formats);
-                } catch (err) {
-                    if (axios.isAxiosError(err) && err.response?.status === 404) {
-                        logger.warn(`  Current Discogs release ${oldDiscogsId} returned 404; falling back to search.`);
-                    } else {
-                        throw err;
+                if (oldDiscogsId > 0) {
+                    try {
+                        currentRelease = await discogsGet<DiscogsReleaseResponse>(
+                            `/releases/${oldDiscogsId}`,
+                            {},
+                            args.delayMs
+                        );
+                        currentDetectedFormat = detectDiscogsFormat(currentRelease.formats);
+                    } catch (err) {
+                        if (axios.isAxiosError(err) && err.response?.status === 404) {
+                            logger.warn(`  Current Discogs release ${oldDiscogsId} returned 404; falling back to search.`);
+                        } else {
+                            throw err;
+                        }
                     }
                 }
 
-                if (currentDetectedFormat === targetFormat) {
+                if (oldDiscogsId > 0 && currentDetectedFormat === targetFormat) {
                     logger.info(
                         `  -> ALREADY MATCHES (${currentDetectedFormat}). ${args.apply ? 'Updating formatVerification to match.' : 'Would mark as match.'}`
                     );
@@ -910,6 +934,7 @@ async function run(): Promise<void> {
             user: { id: String(user._id), username: user.username, email: user.email },
             options: {
                 format: formatFilter,
+                statuses: args.statuses,
                 includeIgnored: args.includeIgnored,
                 limit: args.limit,
                 skipPrices: args.skipPrices,

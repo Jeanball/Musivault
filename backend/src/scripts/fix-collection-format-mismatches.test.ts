@@ -13,10 +13,11 @@ import type { DiscogsSearchResultExtended } from '../types/discogs.types';
 
 describe('fix-collection-format-mismatches helpers', () => {
     describe('parseArgs', () => {
-        it('defaults to dry-run mode and requires explicit --apply', () => {
+        it('defaults to dry-run mode and processes all active issue statuses', () => {
             const args = parseArgs(['--user=alice']);
             expect(args.user).toBe('alice');
             expect(args.apply).toBe(false);
+            expect(args.statuses).toEqual(['mismatch', 'unknown', 'error']);
             expect(args.includeIgnored).toBe(false);
             expect(args.skipPrices).toBe(false);
             expect(args.keepOverrides).toBe(false);
@@ -27,6 +28,7 @@ describe('fix-collection-format-mismatches helpers', () => {
                 '--user=alice@example.com',
                 '--apply',
                 '--format=CD',
+                '--status=unknown,error',
                 '--include-ignored',
                 '--limit=10',
                 '--delay-ms=1500',
@@ -38,6 +40,7 @@ describe('fix-collection-format-mismatches helpers', () => {
                 user: 'alice@example.com',
                 apply: true,
                 format: 'CD',
+                statuses: ['unknown', 'error'],
                 includeIgnored: true,
                 limit: 10,
                 delayMs: 1500,
@@ -47,10 +50,11 @@ describe('fix-collection-format-mismatches helpers', () => {
             });
         });
 
-        it('rejects unknown flags and invalid numeric options', () => {
+        it('rejects unknown flags and invalid options', () => {
             expect(() => parseArgs(['--bogus'])).toThrow(/Unknown argument/);
             expect(() => parseArgs(['--limit=0'])).toThrow(/Invalid --limit/);
             expect(() => parseArgs(['--delay-ms=100'])).toThrow(/Invalid --delay-ms/);
+            expect(() => parseArgs(['--status=bogus'])).toThrow(/Invalid --status/);
         });
     });
 
