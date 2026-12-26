@@ -532,7 +532,9 @@ const MasterPage: React.FC = () => {
                                                 const details = releaseDetailsCache.get(version.id);
                                                 const formats = details?.availableFormats ?? [];
                                                 if (!details || formats.length === 0) return;
-                                                const catno = version.catno ?? '';
+                                                const rawCatno = (version.catno ?? '').trim();
+                                                // Discogs fills missing catalogue numbers with "none"; hide that placeholder.
+                                                const catno = rawCatno.toLowerCase() === 'none' ? '' : rawCatno;
                                                 if (isRematchMode) {
                                                     formats.forEach(format => rows.push({ details, format, versionId: version.id, catno, otherFormats: [] }));
                                                 } else {

@@ -307,4 +307,19 @@ describe('MasterPage, barcode pre-filter', () => {
         expect(links.map(link => link.getAttribute('href'))).toEqual(['/app/release/101', '/app/release/102', '/app/release/103']);
         expect(screen.queryByTestId('barcode-filter-banner')).not.toBeInTheDocument();
     });
+
+    it('hides placeholder "none" catalogue numbers on versions while keeping real ones', async () => {
+        vi.mocked(getMasterVersions).mockResolvedValue({
+            masterTitle: 'World Painted Blood', masterArtist: 'Slayer', coverImage: '', formatCounts: { Vinyl: 2 }, countryCounts: { US: 2 },
+            versions: [
+                { ...version(101), catno: 'none' },
+                { ...version(102), catno: 'AR-2009' }
+            ]
+        });
+
+        renderPage('/app/master/1');
+
+        expect(await screen.findByText('AR-2009')).toBeInTheDocument();
+        expect(screen.queryByText('none')).not.toBeInTheDocument();
+    });
 });
