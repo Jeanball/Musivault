@@ -11,6 +11,7 @@ import { csvExportService } from '../services/export.service';
 import { fetchByReleaseId, getMarketplaceStats, mapReleaseToAlbumUpdate } from '../services/discogs.service';
 import { buildPriceCache, getPriceTTLHours, isPriceStale } from '../utils/price.utils';
 import { dropUpdatedRelease } from '../services/discogsSync.service';
+import { clearItemNotifications } from '../services/notifications.service';
 import { getUserStyles } from '../services/collection.service';
 import { discogsRequest, stripArtistSuffixes } from '../utils/discogs.utils';
 import type { DiscogsReleaseResponse } from '../types/discogs.types';
@@ -594,6 +595,7 @@ export async function deleteFromCollection(req: Request, res: Response) {
 
     // A cover uploaded for a local edit belongs to this item alone.
     await removeStoredCover(itemToDelete.albumOverrides?.cover_image);
+    await clearItemNotifications(req.user._id, itemToDelete._id as mongoose.Types.ObjectId);
 
     res.status(200).json({ message: 'Album removed from your collection.' });
   } catch (error) {
@@ -740,11 +742,14 @@ export async function restoreFormatVerificationAlert(req: Request, res: Response
 // ===== Album Rematch =====
 
 /**
- * Point one collection item at another Discogs release the user picked. Only this item changes: the target
- * album is found or created (never overwritten, since other records and users share album entries). A
- * format sent with the request replaces the item's; the price, the format check and local album edits are
- * reset, and the stored Discogs instance id is cleared when the release changes, or the next check would
- * offer to undo the rematch. A custom cover is deleted only once the item is saved.
+ * Point one collection item at another Discogs release the user picked (works for both Discogs and
+ * manually added albums). Only this item changes: the target album is found or created (never
+ * overwritten, since other records and users share album entries). A format sent with the request
+ * replaces the item's; the price, the format check and local album edits are reset, and the stored
+ * Discogs instance id is cleared when the release changes, or the next check would offer to undo the
+ * rematch. When a manual album is linked to Discogs, its hand-entered `manualValue` and match-check
+ * state are cleared so Discogs pricing takes over, any orphaned manual album entry and its local
+ * cover are deleted once the save succeeds, and pending notifications for the item are removed.
  * Replies 404 when the item or release is not found, and 409, with nothing changed, when the user has
  * another item on that release in the same format.
  */
@@ -777,6 +782,7 @@ export async function rematchAlbum(req: Request, res: Response) {
     const releaseData = await discogsRequest<DiscogsReleaseResponse>(`/releases/${newDiscogsId}`);
 
     const current = item.album as unknown as IAlbum;
+    const wasManual = Boolean(current.isManual);
     const releaseChanged = current.discogsId !== newDiscogsId;
     // Only the artist falls back to the old album: its cover, year and genres belong to the old pressing.
     const mapped = mapReleaseToAlbumUpdate(releaseData, {
@@ -812,6 +818,11 @@ export async function rematchAlbum(req: Request, res: Response) {
     item.albumOverrides = null;
     item.locallyModified = false;
     item.formatVerification = null;
+    if (wasManual) {
+      // Clear manual valuation so Discogs prices and price history take over on the matched record.
+      item.manualValue = null;
+      item.manualMatchCheck = undefined;
+    }
     if (releaseChanged) item.discogsInstanceId = undefined;
     item.album = albumId;
 
@@ -825,6 +836,19 @@ export async function rematchAlbum(req: Request, res: Response) {
     if (customCover && customCover !== current.cover_image && customCover !== album.cover_image) {
       await removeStoredCover(customCover);
     }
+
+    // Remove the orphaned manual Album and its uploaded cover once no collection item points to it.
+    if (wasManual && current._id && String(current._id) !== String(albumId)) {
+      const stillReferenced = await CollectionItem.exists({ album: current._id });
+      if (!stillReferenced) {
+        await Album.deleteOne({ _id: current._id });
+        if (current.cover_image && current.cover_image !== album.cover_image) {
+          await removeStoredCover(current.cover_image);
+        }
+      }
+    }
+
+    await clearItemNotifications(req.user._id, item._id as mongoose.Types.ObjectId);
 
     // Return the updated item
     const updatedItem = await CollectionItem.findById(itemId).populate('album');

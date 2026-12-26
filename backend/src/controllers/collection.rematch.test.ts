@@ -2,15 +2,23 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Request, Response } from 'express';
 import fs from 'fs';
 import { rematchAlbum } from './collection.controller';
+import Album from '../models/Album';
 import CollectionItem from '../models/CollectionItem';
 import { upsertAlbumFromDiscogs } from '../services/import.service';
+import { clearItemNotifications } from '../services/notifications.service';
 import { discogsRequest } from '../utils/discogs.utils';
 
 vi.mock('../config/logger.config', () => ({
     logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
+vi.mock('../models/Album', () => ({
+    default: { deleteOne: vi.fn().mockResolvedValue({ deletedCount: 1 }) },
+}));
 vi.mock('../models/CollectionItem', () => ({
     default: { findOne: vi.fn(), findById: vi.fn(), exists: vi.fn(), updateMany: vi.fn() },
+}));
+vi.mock('../services/notifications.service', () => ({
+    clearItemNotifications: vi.fn().mockResolvedValue(undefined),
 }));
 vi.mock('../services/import.service', () => ({ csvImportService: {}, upsertAlbumFromDiscogs: vi.fn() }));
 vi.mock('../utils/discogs.utils', async importOriginal => ({
@@ -150,5 +158,83 @@ describe('rematchAlbum', () => {
         await rematch(item, { newDiscogsId: 123 });
 
         expect(item.discogsInstanceId).toBe(100);
+    });
+
+    it('clears manualValue, manualMatchCheck, orphaned manual album, cover, and notifications when rematching a manual album', async () => {
+        const manualAlbum = {
+            _id: 'album-manual',
+            isManual: true,
+            discogsId: undefined,
+            artist: 'Local Band',
+            title: 'First Pressing',
+            year: '2026',
+            cover_image: '/uploads/covers/manual-cover.jpg',
+            thumb: '/uploads/covers/manual-cover.jpg',
+            genres: [],
+            styles: [],
+        };
+        const item = createItem({
+            album: manualAlbum,
+            albumOverrides: null,
+            locallyModified: false,
+            manualValue: 35,
+            manualMatchCheck: { ignoredDiscogsIds: [999], lastCheckedAt: new Date() },
+            discogsInstanceId: undefined,
+        });
+        // First exists() is the duplicate check (null), second is the orphan-album check (null).
+        vi.mocked(CollectionItem.exists)
+            .mockResolvedValueOnce(null)
+            .mockResolvedValueOnce(null);
+
+        const res = await rematch(item);
+
+        expect(res.status).toHaveBeenCalledWith(200);
+        expect(item.manualValue).toBeNull();
+        expect(item.manualMatchCheck).toBeUndefined();
+        expect(Album.deleteOne).toHaveBeenCalledWith({ _id: 'album-manual' });
+        expect(unlink).toHaveBeenCalledWith(expect.stringContaining('manual-cover.jpg'));
+        expect(clearItemNotifications).toHaveBeenCalledWith('user-1', 'item-1');
+    });
+
+    it('keeps the manual album and cover when another collection item still references it', async () => {
+        const manualAlbum = {
+            _id: 'album-manual',
+            isManual: true,
+            artist: 'Local Band',
+            title: 'First Pressing',
+            year: '2026',
+            cover_image: '/uploads/covers/manual-cover.jpg',
+            thumb: '/uploads/covers/manual-cover.jpg',
+            genres: [],
+            styles: [],
+        };
+        const item = createItem({
+            album: manualAlbum,
+            albumOverrides: null,
+            locallyModified: false,
+            manualValue: 20,
+        });
+        vi.mocked(CollectionItem.exists)
+            .mockResolvedValueOnce(null)
+            .mockResolvedValueOnce({ _id: 'other-item' } as never);
+
+        const res = await rematch(item);
+
+        expect(res.status).toHaveBeenCalledWith(200);
+        expect(item.manualValue).toBeNull();
+        expect(Album.deleteOne).not.toHaveBeenCalled();
+        expect(unlink).not.toHaveBeenCalled();
+        expect(clearItemNotifications).toHaveBeenCalledWith('user-1', 'item-1');
+    });
+
+    it('keeps manualValue untouched when rematching an existing Discogs album', async () => {
+        const item = createItem({ manualValue: 45 });
+
+        const res = await rematch(item);
+
+        expect(res.status).toHaveBeenCalledWith(200);
+        expect(item.manualValue).toBe(45);
+        expect(Album.deleteOne).not.toHaveBeenCalled();
+        expect(clearItemNotifications).toHaveBeenCalledWith('user-1', 'item-1');
     });
 });

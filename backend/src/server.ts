@@ -28,6 +28,7 @@ import customFieldsRoute from './routes/customFields.route'
 import systemRoute from './routes/system.route'
 import discoverRoute from './routes/discover.route'
 import spotifyRoute from './routes/spotify.route'
+import notificationsRoute from './routes/notifications.route'
 
 // Scripts
 import { seedAdminUser } from "./scripts/seed"
@@ -105,6 +106,7 @@ app.use('/api/discover', discoverRoute)
 app.use('/api/spotify', spotifyRoute)
 app.use('/api/preferences', preferencesRoute)
 app.use('/api/custom-fields', customFieldsRoute)
+app.use('/api/notifications', notificationsRoute)
 app.use('/api/admin', adminRoute)
 
 // Serve uploaded files (cover images for manual albums)

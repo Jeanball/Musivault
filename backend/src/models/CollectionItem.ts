@@ -24,6 +24,19 @@ export interface IFormatVerification {
 }
 
 /**
+ * State kept for the weekly Discogs check of a manually added album.
+ * Absent on Discogs albums and on manual albums that have not been checked or dismissed yet.
+ */
+export interface IManualMatchCheck {
+  /** Discogs release or master ids the user dismissed as wrong matches for this item. */
+  ignoredDiscogsIds?: number[];
+  /** True when the user asked to stop checking this manual album on Discogs. */
+  disabled?: boolean;
+  /** When the weekly manual-album check last queried Discogs for this item. */
+  lastCheckedAt?: Date;
+}
+
+/**
  * Album data edited on this user's copy of a Discogs album. The Album document
  * is shared by every user who owns the release, so local edits live here and
  * are laid over it when the item is read. Only fields that differ from the
@@ -74,6 +87,8 @@ export interface ICollectionItem extends Document {
    * releases, so a stored id shows which entry an item became. Set by the Discogs sync.
    */
   discogsInstanceId?: number;
+  /** Tracking for weekly Discogs matching of manually added albums. */
+  manualMatchCheck?: IManualMatchCheck;
 }
 
 const priceCacheSchema = new Schema<IPriceCache>({
@@ -99,6 +114,12 @@ const formatVerificationSchema = new Schema<IFormatVerification>({
   detectedDiscogsFormat: { type: String, default: null },
   checkedAt: { type: Date, default: null },
   ignoredAt: { type: Date, default: null },
+}, { _id: false });
+
+const manualMatchCheckSchema = new Schema<IManualMatchCheck>({
+  ignoredDiscogsIds: { type: [Number], default: undefined },
+  disabled: { type: Boolean, default: undefined },
+  lastCheckedAt: { type: Date, default: undefined },
 }, { _id: false });
 
 // `default: undefined` keeps unedited fields out of the document, so the stored
@@ -170,6 +191,10 @@ const collectionItemSchema = new Schema<ICollectionItem>({
   locallyModified: {
     type: Boolean,
     default: false,
+  },
+  manualMatchCheck: {
+    type: manualMatchCheckSchema,
+    default: undefined,
   },
 });
 
