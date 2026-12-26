@@ -1157,11 +1157,11 @@
     },
     "notifications": {
         "title": "通知",
-        "description": "手動で追加したアルバムがDiscogsで見つかった際の通知です。クリックするとアルバム画面が開き、プレスを照合できます。",
+        "description": "Discogs同期の保留中の変更や、Discogsで見つかった手動追加アルバムの通知です。クリックして確認・照合できます。",
         "badge_one": "未読の通知 {{count}}件",
         "badge_other": "未読の通知 {{count}}件",
         "emptyTitle": "通知はありません",
-        "emptyDescription": "すべて確認済みです。手動で追加したアルバムがDiscogsで見つかると、ここに表示されます。",
+        "emptyDescription": "すべて確認済みです。Discogs同期の保留中の変更や、Discogsで見つかった手動アルバムがここに表示されます。",
         "loadFailed": "通知を読み込めませんでした。",
         "manualMatchLabel": "Discogsで発見",
         "foundOnDiscogs": "一致: {{artist}} — {{title}}",
@@ -1176,6 +1176,7 @@
         "dismissFailed": "通知を無視できませんでした。",
         "albumBannerTitle": "この手動アルバムがDiscogsで見つかりました",
         "matchNow": "Discogsと照合",
-        "searchAnother": "別のリリースを検索"
+        "searchAnother": "別のリリースを検索",
+        "discogsSyncLabel": "Discogs同期"
     }
 }

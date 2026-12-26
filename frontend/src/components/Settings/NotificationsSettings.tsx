@@ -3,10 +3,16 @@ import { Bell, BellOff, Disc3, ExternalLink, X } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { dismissAllNotifications, dismissNotification, getNotifications } from '../../api/notifications';
+import { useDiscogsPending } from '../../context/DiscogsPendingContext';
 import { useNotifications } from '../../context/useNotifications';
 import type { UserNotification } from '../../types/notification.types';
 import { toastService } from '../../utils/toast';
 import EmptyState from '../Common/EmptyState';
+
+interface NotificationsSettingsProps {
+  /** Switch Settings to the Discogs section when reviewing pending Discogs sync changes. */
+  onOpenDiscogs?: () => void;
+}
 
 /** Build the external Discogs URL for a master or release candidate. */
 function discogsCandidateUrl(notification: UserNotification): string {
@@ -18,14 +24,15 @@ function discogsCandidateUrl(notification: UserNotification): string {
 
 /**
  * Settings → Notifications panel.
- * Lists unread notifications (currently Discogs matches found for manual albums). Clicking a
- * notification opens the manual album's page so the user can rematch it; dismissing hides the
- * suggestion and prevents the weekly check from repeating it.
+ * Centralizes all user notifications in one place: pending changes from the Discogs account sync
+ * (clicking opens Settings → Discogs to review and apply them) and manual albums found on Discogs
+ * (clicking opens the album page to rematch it).
  */
-const NotificationsSettings: React.FC = () => {
+const NotificationsSettings: React.FC<NotificationsSettingsProps> = ({ onOpenDiscogs }) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { refresh: refreshCount } = useNotifications();
+  const discogsPending = useDiscogsPending();
   const [notifications, setNotifications] = useState<UserNotification[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -52,6 +59,18 @@ const NotificationsSettings: React.FC = () => {
   const handleOpenAlbum = (itemId: string) => {
     navigate(`/app/album/${itemId}`, { state: { backTo: '/app/settings?section=notifications' } });
   };
+
+  const handleReviewDiscogs = () => {
+    discogsPending.dismissNotice();
+    if (onOpenDiscogs) {
+      onOpenDiscogs();
+    } else {
+      navigate('/app/settings?section=discogs');
+    }
+  };
+
+  const hasDiscogsPending = discogsPending.count > 0;
+  const hasAny = hasDiscogsPending || notifications.length > 0;
 
   const handleDismiss = async (notificationId: string, disableItemChecks = false) => {
     setBusyId(notificationId);
@@ -124,7 +143,7 @@ const NotificationsSettings: React.FC = () => {
           </div>
         )}
 
-        {!loading && !loadError && notifications.length === 0 && (
+        {!loading && !loadError && !hasAny && (
           <EmptyState
             icon={Bell}
             title={t('notifications.emptyTitle')}
@@ -132,8 +151,48 @@ const NotificationsSettings: React.FC = () => {
           />
         )}
 
-        {!loading && !loadError && notifications.length > 0 && (
+        {!loading && !loadError && hasAny && (
           <ul className="divide-y divide-base-300 mt-2">
+            {hasDiscogsPending && (
+              <li className="py-3 first:pt-1 last:pb-1" data-testid="discogs-sync-notification">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={handleReviewDiscogs}
+                    className="flex items-center gap-3 text-left flex-1 min-w-0 group cursor-pointer"
+                  >
+                    <div className="w-14 h-14 rounded border border-base-300 bg-base-100 flex items-center justify-center text-primary shrink-0">
+                      <Disc3 size={24} />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5 text-xs font-semibold text-primary">
+                        <span>{t('notifications.discogsSyncLabel')}</span>
+                        <span className="badge badge-primary badge-xs tabular-nums">{discogsPending.count}</span>
+                      </div>
+                      <p className="text-sm mt-0.5 group-hover:text-primary transition-colors">
+                        {t('discogsPending.message', {
+                          count: discogsPending.count,
+                          newOnDiscogs: discogsPending.newOnDiscogs,
+                          merged: discogsPending.merged,
+                          flagged: discogsPending.flagged,
+                          wants: discogsPending.wantsNew + discogsPending.wantsRemoved,
+                        })}
+                      </p>
+                    </div>
+                  </button>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-xs"
+                      onClick={handleReviewDiscogs}
+                    >
+                      {t('discogsPending.review')}
+                    </button>
+                  </div>
+                </div>
+              </li>
+            )}
             {notifications.map((notification) => {
               const { albumArtist, albumTitle, albumFormat, candidate } = notification.payload;
               const isBusy = busyId === notification._id || dismissingAll;

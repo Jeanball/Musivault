@@ -1130,11 +1130,11 @@
     },
     "notifications": {
         "title": "Benachrichtigungen",
-        "description": "Hinweise, wenn ein manuell hinzugefügtes Album auf Discogs gefunden wird. Klicke auf eine Benachrichtigung, um das Album zu öffnen und deine Pressung zuzuordnen.",
+        "description": "Ausstehende Änderungen der Discogs-Synchronisierung und manuelle Alben, die auf Discogs gefunden wurden. Klicke auf eine Benachrichtigung, um sie zu prüfen oder zuzuordnen.",
         "badge_one": "{{count}} ungelesene Benachrichtigung",
         "badge_other": "{{count}} ungelesene Benachrichtigungen",
         "emptyTitle": "Keine Benachrichtigungen",
-        "emptyDescription": "Alles erledigt. Sobald ein manuell hinzugefügtes Album auf Discogs gefunden wird, erscheint es hier.",
+        "emptyDescription": "Alles erledigt. Ausstehende Discogs-Synchronisierungen und auf Discogs gefundene manuelle Alben erscheinen hier.",
         "loadFailed": "Benachrichtigungen konnten nicht geladen werden.",
         "manualMatchLabel": "Auf Discogs gefunden",
         "foundOnDiscogs": "Treffer: {{artist}} — {{title}}",
@@ -1149,6 +1149,7 @@
         "dismissFailed": "Benachrichtigung konnte nicht ignoriert werden.",
         "albumBannerTitle": "Dieses manuelle Album wurde auf Discogs gefunden",
         "matchNow": "Mit Discogs abgleichen",
-        "searchAnother": "Andere Veröffentlichung suchen"
+        "searchAnother": "Andere Veröffentlichung suchen",
+        "discogsSyncLabel": "Discogs-Synchronisierung"
     }
 }

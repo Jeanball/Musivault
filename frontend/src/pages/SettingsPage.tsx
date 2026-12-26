@@ -8,7 +8,6 @@ import AboutSettings from '../components/Settings/AboutSettings';
 import ImportSettings from '../components/Settings/ImportSettings';
 import ExportSettings from '../components/Settings/ExportSettings';
 import DiscogsSettings from '../components/Settings/DiscogsSettings';
-import DiscogsPendingNotice from '../components/Settings/DiscogsPendingNotice';
 import DiscogsUnavailableNotice from '../components/Settings/DiscogsUnavailableNotice';
 import NotificationsSettings from '../components/Settings/NotificationsSettings';
 import { useDiscogsPending } from '../context/DiscogsPendingContext';
@@ -76,7 +75,7 @@ const SettingsPage: React.FC = () => {
             case 'preferences':
                 return <PreferencesSettings />;
             case 'notifications':
-                return <NotificationsSettings />;
+                return <NotificationsSettings onOpenDiscogs={openDiscogs} />;
             case 'discogs':
                 // The section is always listed, so say what is going on while its status loads, or if it can't.
                 if (!discogsStatus) {
@@ -127,30 +126,18 @@ const SettingsPage: React.FC = () => {
         setShowMobileMenu(false);
     };
 
-    // Each section carries its own count: Discogs sync changes vs. user notifications.
-    const sectionBadgeCount = (id: SettingsSection) => {
-        if (id === 'discogs') return pending;
-        if (id === 'notifications') return unreadNotifications;
-        return 0;
-    };
-    const sectionBadgeLabel = (id: SettingsSection, count: number) =>
-        id === 'notifications'
-            ? t('notifications.badge', { count })
-            : t('discogsPending.badge', { count });
-    const pendingBadge = (id: SettingsSection) => {
-        const count = sectionBadgeCount(id);
-        return count > 0
-            ? (
-                <span
-                    className="badge badge-primary badge-sm rounded-full ml-auto tabular-nums"
-                    aria-label={sectionBadgeLabel(id, count)}
-                >
-                    {count}
-                </span>
-            )
-            : null;
-    };
-    const notice = activeSection === 'discogs' && !showMobileMenu ? null : <DiscogsPendingNotice onReview={openDiscogs} />;
+    // All pending items (Discogs sync changes + manual album matches) are centralized under Notifications.
+    const totalNotifications = unreadNotifications + pending;
+    const pendingBadge = (id: SettingsSection) => id === 'notifications' && totalNotifications > 0
+        ? (
+            <span
+                className="badge badge-primary badge-sm rounded-full ml-auto tabular-nums"
+                aria-label={t('notifications.badge', { count: totalNotifications })}
+            >
+                {totalNotifications}
+            </span>
+        )
+        : null;
 
     const activeItemLabel = menuItems.find(i => i.id === activeSection)?.labelKey || 'settings.title';
 
@@ -201,14 +188,12 @@ const SettingsPage: React.FC = () => {
                         <h1 className="text-2xl font-bold">{t('settings.title')}</h1>
                     </div>
 
-                    {notice}
                     {renderContent()}
                 </div>
             </div>
 
             {/* Mobile Layout (Hidden on Desktop) */}
             <div className="md:hidden">
-                {notice}
                 {showMobileMenu ? (
                     /* Mobile Menu Grid */
                     <div className="grid grid-cols-2 auto-rows-fr gap-4 p-2">
@@ -218,18 +203,14 @@ const SettingsPage: React.FC = () => {
                                 onClick={() => handleMobileMenuClick(item.id)}
                                 className="relative card bg-base-200 shadow-card active:scale-95 transition-all w-full h-full min-h-40 flex flex-col items-center justify-center gap-3 p-4 hover:bg-base-300"
                             >
-                                {(() => {
-                                    const badgeCount = sectionBadgeCount(item.id);
-                                    if (badgeCount <= 0) return null;
-                                    return (
-                                        <span
-                                            className="absolute top-3 right-3 min-w-5 h-5 px-1.5 rounded-full bg-primary text-primary-content text-xs font-bold leading-none inline-flex items-center justify-center tabular-nums"
-                                            aria-label={sectionBadgeLabel(item.id, badgeCount)}
-                                        >
-                                            {badgeCount > 99 ? '99+' : String(badgeCount)}
-                                        </span>
-                                    );
-                                })()}
+                                {item.id === 'notifications' && totalNotifications > 0 && (
+                                    <span
+                                        className="absolute top-3 right-3 min-w-5 h-5 px-1.5 rounded-full bg-primary text-primary-content text-xs font-bold leading-none inline-flex items-center justify-center tabular-nums"
+                                        aria-label={t('notifications.badge', { count: totalNotifications })}
+                                    >
+                                        {totalNotifications > 99 ? '99+' : String(totalNotifications)}
+                                    </span>
+                                )}
                                 <span className="bg-base-100 p-4 rounded-full text-primary shadow-panel">
                                     {React.cloneElement(item.icon, { size: 32 })}
                                 </span>

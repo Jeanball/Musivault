@@ -1156,11 +1156,11 @@
     },
     "notifications": {
         "title": "Notifications",
-        "description": "Alertes lorsqu'un album ajouté manuellement est trouvé sur Discogs. Cliquez sur une notification pour ouvrir l'album et matcher votre pressage.",
+        "description": "Changements en attente de la synchronisation Discogs et albums manuels trouvés sur Discogs. Cliquez sur une notification pour consulter ou matcher.",
         "badge_one": "{{count}} notification non lue",
         "badge_other": "{{count}} notifications non lues",
         "emptyTitle": "Aucune notification",
-        "emptyDescription": "Vous êtes à jour. Lorsqu'un album ajouté manuellement sera trouvé sur Discogs, il apparaîtra ici.",
+        "emptyDescription": "Vous êtes à jour. Les changements de synchronisation Discogs et les albums manuels trouvés sur Discogs apparaîtront ici.",
         "loadFailed": "Impossible de charger vos notifications.",
         "manualMatchLabel": "Trouvé sur Discogs",
         "foundOnDiscogs": "Correspondance : {{artist}} — {{title}}",
@@ -1175,6 +1175,7 @@
         "dismissFailed": "Impossible d'ignorer la notification.",
         "albumBannerTitle": "Cet album manuel a été trouvé sur Discogs",
         "matchNow": "Matcher avec Discogs",
-        "searchAnother": "Chercher une autre édition"
+        "searchAnother": "Chercher une autre édition",
+        "discogsSyncLabel": "Synchronisation Discogs"
     }
 }

@@ -192,8 +192,8 @@ added only in Musivault to its Discogs entry when it finds it there. It also not
 entry and which album (master) each of your records belongs to. It runs in the background (it reads your Discogs
 collection and then your wantlist, a page of 100 at a time), so you can leave the page. Only one Discogs job
 runs at a time on a server, because Discogs limits how fast it can be asked; a second one shows "Waiting for another
-check to finish". The server also checks every connected user weekly, and a notice with a **Review** button tells you
-when changes are waiting.
+check to finish". The server also checks every connected user weekly, and pending changes appear in **Settings →
+Notifications** with a **Review** button.
 
 The report starts with a summary ("*N* releases on Discogs, *M* of them already in Musivault", the date of the last
 check, and how many matched items have a different date added than on Discogs), then shows the sections below. A
@@ -228,7 +228,7 @@ Your token is stored encrypted, never sent back to the browser, and deleted when
 | Password | Change it (this signs out your other sessions) |
 | Appearance | Theme (light, dark and more), language, wide-screen mode |
 | Preferences | Language, preferred currency, wide-screen mode, ignore "The/A/An" when sorting by artist |
-| Notifications | Alerts when a manually added album is found on Discogs; click one to open the album and rematch it, dismiss the suggestion, or stop checking that album |
+| Notifications | Centralizes pending Discogs sync changes (with a **Review** link to Settings → Discogs) and manually added albums found on Discogs (click one to open the album and rematch it, dismiss the suggestion, or stop checking that album) |
 | Condition grading | Switch on media and sleeve condition for your records |
 | Public collection | Make it public, copy the link, set a password |
 | Custom fields | Add your own fields |

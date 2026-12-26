@@ -1157,11 +1157,11 @@
     },
     "notifications": {
         "title": "Notifiche",
-        "description": "Avvisi quando un album aggiunto manualmente viene trovato su Discogs. Fai clic su una notifica per aprire l'album e abbinare la tua edizione.",
+        "description": "Modifiche in sospeso dalla sincronizzazione Discogs e album manuali trovati su Discogs. Fai clic su una notifica per verificarla o abbinarla.",
         "badge_one": "{{count}} notifica non letta",
         "badge_other": "{{count}} notifiche non lette",
         "emptyTitle": "Nessuna notifica",
-        "emptyDescription": "Tutto aggiornato. Quando un album aggiunto manualmente viene trovato su Discogs, apparirà qui.",
+        "emptyDescription": "Tutto aggiornato. Le modifiche in sospeso di Discogs e gli album manuali trovati su Discogs appariranno qui.",
         "loadFailed": "Impossibile caricare le notifiche.",
         "manualMatchLabel": "Trovato su Discogs",
         "foundOnDiscogs": "Corrispondenza: {{artist}} — {{title}}",
@@ -1176,6 +1176,7 @@
         "dismissFailed": "Impossibile ignorare la notifica.",
         "albumBannerTitle": "Questo album manuale è stato trovato su Discogs",
         "matchNow": "Abbina con Discogs",
-        "searchAnother": "Cerca un'altra edizione"
+        "searchAnother": "Cerca un'altra edizione",
+        "discogsSyncLabel": "Sincronizzazione Discogs"
     }
 }

@@ -1121,10 +1121,10 @@
     },
     "notifications": {
         "title": "通知",
-        "description": "当手动添加的专辑在 Discogs 上找到时的提醒。点击通知即可打开专辑页面并匹配您的版本。",
+        "description": "Discogs 同步的待处理更改以及在 Discogs 上找到的手动添加专辑。点击通知即可查看或匹配。",
         "badge_other": "{{count}} 条未读通知",
         "emptyTitle": "暂无通知",
-        "emptyDescription": "您已查看所有通知。当手动添加的专辑在 Discogs 上找到时，会显示在这里。",
+        "emptyDescription": "您已查看所有通知。待处理的 Discogs 同步更改和在 Discogs 上找到的手动专辑会显示在这里。",
         "loadFailed": "无法加载通知。",
         "manualMatchLabel": "已在 Discogs 找到",
         "foundOnDiscogs": "匹配：{{artist}} — {{title}}",
@@ -1139,6 +1139,7 @@
         "dismissFailed": "无法忽略通知。",
         "albumBannerTitle": "此手动专辑已在 Discogs 上找到",
         "matchNow": "匹配到 Discogs",
-        "searchAnother": "搜索其他版本"
+        "searchAnother": "搜索其他版本",
+        "discogsSyncLabel": "Discogs 同步"
     }
 }

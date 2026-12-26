@@ -1157,11 +1157,11 @@
     },
     "notifications": {
         "title": "Notifications",
-        "description": "Alerts when a manually added album is found on Discogs. Click a notification to open the album and match your pressing.",
+        "description": "Pending Discogs sync changes and manually added albums found on Discogs. Click a notification to review or match it.",
         "badge_one": "{{count}} unread notification",
         "badge_other": "{{count}} unread notifications",
         "emptyTitle": "No notifications",
-        "emptyDescription": "You are all caught up. When a manually added album is found on Discogs, it will appear here.",
+        "emptyDescription": "You are all caught up. Pending Discogs sync changes and manual albums found on Discogs will appear here.",
         "loadFailed": "Could not load your notifications.",
         "manualMatchLabel": "Found on Discogs",
         "foundOnDiscogs": "Match: {{artist}} — {{title}}",
@@ -1176,6 +1176,7 @@
         "dismissFailed": "Could not dismiss the notification.",
         "albumBannerTitle": "This manual album was found on Discogs",
         "matchNow": "Match with Discogs",
-        "searchAnother": "Search another release"
+        "searchAnother": "Search another release",
+        "discogsSyncLabel": "Discogs sync"
     }
 }
