@@ -167,6 +167,8 @@ Both sides use **Vitest**; run everything with `npm run test` at the root.
   `api/` modules, not `fetch`. Put logic in `utils/` and test it without rendering.
 - **Charts do not render** under jsdom (Recharts). Pull the data and format code out into a pure helper
   (`utils/valueHistoryChart.ts` is the pattern), test that, and check the drawn chart by eye.
+- **Container entrypoints:** `backend/src/docker/entrypoints.test.ts` runs both with stubbed programs. Extend it
+  when you change one. It does not start a container, so also build and run the images.
 - **Also try it for real** when the change is something you can use: run the app and the exact steps a user would take.
   Say what you ran in the pull request, and which parts you checked by hand only.
 - Do not make a test depend on the date, the order of unsorted results, or the network.
