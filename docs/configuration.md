@@ -14,7 +14,7 @@ not re-read `.env`.
 Contents: [Quick reference](#quick-reference) · [Required](#required) · [Security and sessions](#security-and-sessions) ·
 [Network and reverse proxy](#network-and-reverse-proxy) · [Accounts and sign-in](#accounts-and-sign-in) ·
 [Discogs](#discogs) · [Other integrations](#other-integrations) · [Logging, time and build info](#logging-time-and-build-info) ·
-[Frontend container](#frontend-container) · [Variables that look like settings but are not](#variables-that-look-like-settings-but-are-not) ·
+[Frontend container](#frontend-container) · [Running as a non-root user](#running-as-a-non-root-user) · [Variables that look like settings but are not](#variables-that-look-like-settings-but-are-not) ·
 [Examples](#examples)
 
 ## Quick reference
@@ -284,6 +284,33 @@ Where the frontend's nginx sends `/api` and `/uploads`. The compose files defaul
 container's name) and `5000`; the image itself falls back to `backend` when run without Compose. Change them only if you rename the backend service or
 run it elsewhere. They are filled into the nginx configuration at container start, so changing them needs the
 frontend container recreated.
+
+## Running as a non-root user
+
+By default both containers start as root; the backend then drops to user `1001` on its own. To run them without root
+from the start, give them a user in `docker-compose.yml`. This also allows dropping every capability:
+
+```yaml
+  backend:
+    user: "1001:1001"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+  frontend:
+    user: "101:101"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+```
+
+Any user and group ID works. The backend's `logs` and `uploads` folders must belong to the one you choose, and the
+container can no longer fix that itself, so set it once on the host, before the first start or when you change user:
+
+```bash
+mkdir -p logs uploads
+sudo chown -R 1001:1001 logs uploads
+```
+
+If a folder is not writable, the backend stops and names it. The frontend needs no folder. It still listens on port
+80, which Docker allows a non-root user to do; some other platforms do not. The database container is not affected.
 
 ## Variables that look like settings but are not
 

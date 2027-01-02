@@ -46,6 +46,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Update `i18next` to 27 and `react-i18next` to 18 (the old `i18next` has a prototype-pollution advisory), and fix the `cross-spawn` advisory in both lockfiles
 
 ### Fixed
+- Start both images as any non-root user (`user:` in compose), also with every capability dropped: the backend skips its ownership fix and user switch and names a folder it cannot write, and the frontend keeps its nginx configuration, pid and temporary files in `/tmp`; started as root, as before, nothing changes
 - Hide Discogs' placeholder `none` catalogue number on an album's versions list, matching how release and album pages already display it
 - Fix login failing with `Not allowed by CORS` when the web app is served on a port other than 80 or 443, such as the default `docker-compose.yml` on port 3000 or a LAN address: nginx now forwards the `Host` header with its port, so the same-origin check added in the CORS fix compares the same host as the browser's `Origin`
 - Say why the login does not work when the password was right but the browser did not keep the session: over plain HTTP at an address other than `localhost` (the login cookie is HTTPS-only), or with cookies blocked, the login page used to go back to itself with no message; it now shows a message that says to use HTTPS or allow cookies
